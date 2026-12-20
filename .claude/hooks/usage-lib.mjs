@@ -28,6 +28,25 @@ export const bindingWindow = (rateLimits, threshold, nowMs) => {
   return best;
 };
 
+/** A snapshot younger than this is reused instead of asking the usage endpoint again. */
+export const FRESH_MS = 60_000;
+
+export const isFresh = (state, nowMs) => {
+  const at = Date.parse(state?.capturedAt ?? '');
+  return Number.isFinite(at) && nowMs - at < FRESH_MS;
+};
+
+/** Maps the account usage endpoint ({five_hour: {utilization, resets_at}, ...}) to statusline-shaped rate limits. */
+export const fromOauthUsage = (body) => {
+  const out = {};
+  for (const name of ['five_hour', 'seven_day']) {
+    const w = body?.[name];
+    if (Number.isFinite(w?.utilization))
+      out[name] = { used_percentage: w.utilization, resets_at: w.resets_at };
+  }
+  return Object.keys(out).length ? out : null;
+};
+
 // While over the limit, only the work needed to hand off cleanly is allowed.
 const HANDOFF_PATH = /(^|[\\/])(docs[\\/](handoff|devlog)[\\/]|CHANGELOG\.md$)/;
 const HANDOFF_BASH =
