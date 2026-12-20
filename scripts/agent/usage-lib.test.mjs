@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { bindingWindow, decide, isHandoffAction, toMs } from '../../.claude/hooks/usage-lib.mjs';
+import {
+  bindingWindow,
+  decide,
+  fromOauthUsage,
+  isFresh,
+  isHandoffAction,
+  toMs,
+} from '../../.claude/hooks/usage-lib.mjs';
 
 const NOW = Date.parse('2026-12-19T20:00:00Z');
 const inOneHour = Math.floor((NOW + 3600_000) / 1000); // epoch seconds, as the API sends
@@ -80,4 +87,34 @@ test('no snapshot means no enforcement', () => {
     decide({ state: null, tool: 'Bash', input: { command: 'x' }, nowMs: NOW }).action,
     'allow',
   );
+});
+
+test('fromOauthUsage maps utilization to used_percentage and ignores other keys', () => {
+  const rl = fromOauthUsage({
+    five_hour: { utilization: 81, resets_at: '2026-12-19T21:00:00+00:00' },
+    seven_day: { utilization: 27, resets_at: '2026-12-26T03:00:00+00:00' },
+    extra_usage: { utilization: null },
+    limits: {},
+  });
+  assert.deepEqual(rl, {
+    five_hour: { used_percentage: 81, resets_at: '2026-12-19T21:00:00+00:00' },
+    seven_day: { used_percentage: 27, resets_at: '2026-12-26T03:00:00+00:00' },
+  });
+  assert.equal(
+    decide({ state: { rateLimits: rl }, tool: 'Edit', input: {}, nowMs: NOW }).action,
+    'deny',
+  );
+});
+
+test('fromOauthUsage returns null for an unusable body', () => {
+  assert.equal(fromOauthUsage(null), null);
+  assert.equal(fromOauthUsage({ five_hour: { utilization: null } }), null);
+});
+
+test('isFresh accepts a recent snapshot and rejects old or missing ones', () => {
+  const at = (msAgo) => ({ capturedAt: new Date(NOW - msAgo).toISOString() });
+  assert.equal(isFresh(at(30_000), NOW), true);
+  assert.equal(isFresh(at(120_000), NOW), false);
+  assert.equal(isFresh(null, NOW), false);
+  assert.equal(isFresh({}, NOW), false);
 });
