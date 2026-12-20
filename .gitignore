@@ -67,6 +67,7 @@ supabase/.branches/
 .tldr/
 .impeccable/
 
-# Owner-only local documents (never published): source blueprint and personal learning guides
+# Owner-only local documents (never published): source blueprint, personal learning guides and owner notes
 docs/blueprint/
 docs/learning/
+docs/owner/
