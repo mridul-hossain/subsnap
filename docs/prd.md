@@ -101,7 +101,7 @@ FR · test cases incl. false-positive cases for any rule · fits in ≤2 days.
 Acceptance criteria met · unit/component tests pass and coverage targets hold · TypeScript, ESLint, Prettier clean ·
 EN + FR strings · accessibility labels and font scaling checked · RLS and migration tests pass · no secrets/personal data
 in logs · rule changes bump ruleVersion and pass golden personas · diff reviewed by the AI review subagents and by the owner ·
-Conventional Commit, squash merge · preview build smoke-tested on Android and iPhone · docs and ADRs updated.
+Conventional Commits, merged with a merge commit (branch kept) · preview build smoke-tested on Android and iPhone · docs and ADRs updated.
 
 ## Manual QA checklist (each release candidate)
 Fresh install EN and FR · notifications denied then granted · reminder fires in airplane mode · time-zone/DST changes keep
