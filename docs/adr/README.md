@@ -17,3 +17,4 @@ Format: Context, Decision, Alternatives, Consequences, Revisit trigger. New ADRs
 | 011 | Neutral suggestions, no paid placement | Accepted |
 | 012 | Raw Android usage stays on the device | Accepted |
 | 013 | Smart suggestions are opt-in | Accepted |
+| 014 | Liquid Glass visual language with platform fallbacks | Accepted |
