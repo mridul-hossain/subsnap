@@ -1,0 +1,18 @@
+# Sprint 1: Auth and app shell (weeks 3–4)
+
+Goal: sign in and pick a language. Exit: sign-in works on both platforms, the French toggle works, and the profile
+RLS tests pass.
+
+| # | Ticket | Owner | Status |
+|---|---|---|---|
+| S1-1 | Design tokens and theme: light/dark palettes, glass and fallback surfaces, Reduce Transparency (ADR-014) | Dev | In progress |
+| S1-2 | App shell: native tabs (Home, Subscriptions, Savings, Settings) replacing the starter screens | Dev | To do |
+| S1-3 | Language picker in Settings, persisted on the device (en-CA, en-US, fr-CA) | Dev | To do |
+| S1-4 | State wiring: Zustand for UI state, TanStack Query provider | Dev | To do |
+| S1-5 | Local-only mode skeleton: the app works without an account | Dev | To do |
+| S1-6 | Supabase client with sessions in expo-secure-store; email one-time-code sign-in | Dev | Blocked on S0-13 |
+| S1-7 | Sign in with Apple and Google | Owner + Dev | Blocked on S0-11 |
+| S1-8 | Profile RLS tests extended for sign-in flows | Dev | To do |
+
+Definition of Done for UI tickets: EN and FR strings, accessibility labels and roles, 44 pt targets, light and dark
+mode, Reduce Transparency checked, and an accessibility and localization review with no blockers.
