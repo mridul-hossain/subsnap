@@ -48,7 +48,7 @@ Specs: docs/prd.md, docs/recommendations.md, docs/architecture.md, docs/adr/.
 
 ## Working agreements (SDLC, handoff, usage, CI budget)
 - Start of every session: read docs/handoff/HANDOFF.md, then the latest docs/devlog entry.
-- Branch per ticket: feat/*, fix/*, chore/*, docs/* off main. Open a PR with the template; squash-merge only after CI is green
+- Branch per ticket: feat/*, fix/*, chore/*, docs/* off main. Open a PR with the template; merge with a merge commit (never squash, never delete the branch) only after CI is green
   and the security-reviewer (plus a11y-i18n-reviewer for UI, suggestion-reviewer for engine changes) found no blockers.
 - Never push to main directly, never force-push.
 - Log every working session in docs/devlog/YYYY-MM.md (newest first) and user-visible changes in CHANGELOG.md.
