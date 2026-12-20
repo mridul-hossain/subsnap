@@ -6,12 +6,16 @@
 - **Updated:** 2026-12-19 (session 1)
 - **Sprint:** 0 — Setup (docs/sprints/sprint-00.md)
 - **Branch in flight:** `feat/supabase-schema` (S0-10) — PR not opened yet
-- **Repo:** https://github.com/mridul-hossain/subsnap (private) · CI: `CI` (every PR/main), `DB` (supabase/** only)
+- **Repo:** https://github.com/mridul-hossain/subsnap (public; `main` protected: PR + `Typecheck, lint, test` required, linear history, no force-push) · CI: `CI` (every PR/main), `DB` (supabase/** only)
 
 ## Done
 - Bootstrap on `main`: Expo SDK 58 scaffold, tooling, i18n, money helpers, app variants, EAS profiles, docs, ADRs,
   agent settings/subagents/skills, usage guard (c3783ed).
-- PR #1 merged: CI typecheck fix (types shim), permission hardening, Actions v5. CI green (~1 min/run).
+- CI fix merged: types shim, permission hardening, Actions v5. CI ~1 min/run.
+- Repo made public with rewritten history (owner's no-reply identity, no AI attribution). The old private repo is
+  `mridul-hossain/subsnap-archive-private` (still has the old history): the owner can delete it. Backup bundle in the
+  session scratchpad only. Secret scanning + push protection + Dependabot alerts on.
+- `main` is red only on format:check (rewrite reworded a log line in pause.mjs); the S0-10 PR fixes it.
 
 ## In progress — S0-10 Supabase schema (`feat/supabase-schema`)
 - Migration `20261220035414_init_schema.sql` (all blueprint tables + app_config + audit_log, RLS everywhere),
@@ -40,5 +44,4 @@
   `Unregister-ScheduledTask -TaskName SubSnap-Resume`.
 
 ## Open questions for the owner
-- Keep the repo private (2,000 Actions min/month) or make it public (unlimited minutes, code visible)?
 - OK for the dev agent to squash-merge its own PRs once CI + reviewers are green (current practice), or require your approval?
