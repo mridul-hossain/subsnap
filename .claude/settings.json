@@ -10,7 +10,6 @@
       "Bash(npm run format*)",
       "Bash(npx jest*)",
       "Bash(npx tsc*)",
-      "Bash(npx expo install*)",
       "Bash(npx expo lint*)",
       "Bash(git status*)",
       "Bash(git diff*)",
@@ -29,6 +28,9 @@
       "Bash(node scripts/agent/pause.mjs)"
     ],
     "ask": [
+      "Bash(npx expo install*)",
+      "Bash(npm install*)",
+      "Bash(npm i *)",
       "Bash(git push origin main*)",
       "Bash(npx supabase db push*)",
       "Bash(npx supabase link*)",
@@ -44,7 +46,13 @@
       "Read(./**/*.p12)",
       "Bash(git push --force*)",
       "Bash(git push -f*)",
-      "Bash(npx supabase db reset --linked*)"
+      "Bash(npx supabase db reset --linked*)",
+      "Bash(git push*--force*)",
+      "Bash(git push* -f*)",
+      "Bash(git push*+*)",
+      "Bash(git push*:*)",
+      "Bash(git push*--delete*)",
+      "Bash(git push*--mirror*)"
     ]
   },
   "statusLine": {
@@ -56,14 +64,24 @@
       {
         "matcher": "*",
         "hooks": [
-          { "type": "command", "command": "node .claude/hooks/usage-guard.mjs", "timeout": 10 }
+          {
+            "type": "command",
+            "command": "node .claude/hooks/usage-guard.mjs",
+            "timeout": 10
+          }
         ]
       }
     ],
     "PostToolUse": [
       {
         "matcher": "Edit|Write|MultiEdit",
-        "hooks": [{ "type": "command", "command": "node .claude/hooks/format.mjs", "timeout": 30 }]
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node .claude/hooks/format.mjs",
+            "timeout": 30
+          }
+        ]
       }
     ]
   }
