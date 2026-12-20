@@ -98,7 +98,8 @@ scripts/        Repository automation
 ## Quality and delivery
 
 - **Every change goes through a pull request.** `main` is protected: the CI check must pass, history stays linear,
-  review conversations must be resolved, and force-pushes are blocked. Pull requests are squash-merged.
+  review conversations must be resolved, and force-pushes and deletion are blocked. Pull requests are merged with a
+  merge commit, and branches are kept after merging so every change can be traced to its individual commits.
 - **Continuous integration** runs on every pull request: type check, lint, formatting, unit tests with coverage
   thresholds, and a production dependency audit. Database changes also run every migration on a fresh Postgres
   instance, lint the schema and execute the row-level security test suite.

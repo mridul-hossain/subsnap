@@ -6,7 +6,7 @@
 - **Updated:** 2026-12-19 (session 1)
 - **Sprint:** 0 — Setup (docs/sprints/sprint-00.md)
 - **Branch in flight:** `docs/readme-license-security` (README, LICENSE, SECURITY, notices)
-- **Repo:** https://github.com/mridul-hossain/subsnap (public; `main` protected: PR + `Typecheck, lint, test` required, linear history, no force-push) · CI: `CI` (every PR/main), `DB` (supabase/** only)
+- **Repo:** https://github.com/mridul-hossain/subsnap (public; `main` protected: PR + `Typecheck, lint, test` required, merge commits only, no force-push or deletion) · CI: `CI` (every PR/main), `DB` (supabase/** only)
 
 ## Done
 - Bootstrap on `main`: Expo SDK 58 scaffold, tooling, i18n, money helpers, app variants, EAS profiles, docs, ADRs,
@@ -46,4 +46,4 @@
 - License: the repo is public but **all rights reserved** (the default when no license is granted). Say if you want an
   open-source license (e.g. MIT, Apache-2.0) instead.
 - Delete the archived private repo `subsnap-archive-private` once you no longer need the old history.
-- OK for the dev agent to squash-merge its own PRs once CI + reviewers are green (current practice), or require your approval?
+- OK for the dev agent to merge its own PRs (merge commit, branch kept) once CI + reviewers are green (current practice), or require your approval?
