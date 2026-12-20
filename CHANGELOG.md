@@ -13,3 +13,5 @@ versions follow [SemVer](https://semver.org/).
 - CI on GitHub Actions within the free-tier budget.
 - Agent tooling: usage guard with handoff and auto-resume, review subagents, skills.
 - Supabase schema with row-level security on every table, pgTAP tests and a DB CI job.
+- README, contributing guide, security policy and third-party notices; the template MIT license was replaced
+  with the project's own all-rights-reserved notice.
