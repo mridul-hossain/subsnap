@@ -86,6 +86,9 @@
         "functions": 90,
         "statements": 90
       }
+    },
+    "moduleNameMapper": {
+      "\\.css$": "<rootDir>/jest/style-stub.js"
     }
   }
 }
