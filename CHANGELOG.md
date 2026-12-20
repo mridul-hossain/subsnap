@@ -12,3 +12,4 @@ versions follow [SemVer](https://semver.org/).
 - Engineering docs: PRD, recommendations spec, architecture, ADR-001 to ADR-013, data inventory.
 - CI on GitHub Actions within the free-tier budget.
 - Agent tooling: usage guard with handoff and auto-resume, review subagents, skills.
+- Supabase schema with row-level security on every table, pgTAP tests and a DB CI job.

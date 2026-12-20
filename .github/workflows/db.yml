@@ -1,0 +1,36 @@
+# Runs only when the database changes (budget: docs/engineering/ci-budget.md). Postgres + Auth only.
+name: DB
+
+on:
+  pull_request:
+    paths: ['supabase/**', '.github/workflows/db.yml']
+  push:
+    branches: [main]
+    paths: ['supabase/**']
+  workflow_dispatch:
+
+concurrency:
+  group: db-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }} # never cancel a main run
+
+permissions:
+  contents: read
+
+jobs:
+  db:
+    name: Migrations, lint, RLS tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1
+        with:
+          version: 3.7.0
+      - name: Start Postgres + Auth (applies migrations on a fresh DB)
+        run: supabase start -x realtime,storage-api,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+      - name: Lint schema
+        run: supabase db lint --schema public --fail-on error
+      - name: pgTAP (RLS on every table)
+        run: supabase test db
