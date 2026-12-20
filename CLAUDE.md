@@ -1,0 +1,60 @@
+# SubSnap — Claude project guide
+
+@AGENTS.md
+
+## Product
+SubSnap tracks subscriptions, free trials and bills for users in Canada and the US (EN + FR-CA).
+Core promise: reminders before renewals and trial ends, one-tap cancel guides, and smart suggestions
+(cancel, keep, downgrade, upgrade, switch to annual) with reasons and yearly savings.
+v1 data entry = manual + service catalog + on-device OCR. NO bank linking, NO email scanning in v1.
+Specs: docs/prd.md, docs/recommendations.md, docs/architecture.md, docs/adr/.
+
+## Stack
+- Expo SDK 58 (React Native 0.88), TypeScript strict, Expo Router (file-based routes in src/app/)
+- State: Zustand (UI), TanStack Query (server). Local DB: expo-sqlite (+ Drizzle). Tokens: expo-secure-store only.
+- Backend: Supabase (Postgres + RLS, Auth, Edge Functions in supabase/functions, pg_cron)
+- Payments: RevenueCat. Crashes: Sentry. Analytics: PostHog (opt-in only). i18n: i18next (en-CA, en-US, fr-CA).
+
+## Commands
+- Start: `npx expo start --dev-client` | Typecheck: `npm run typecheck` | Lint: `npm run lint`
+- Tests: `npm test` | Agent tooling tests: `npm run test:agent` | E2E: `maestro test .maestro`
+- DB: `npm run db:start`, `npx supabase migration new <name>`, `npm run db:test`, `npm run db:types`
+- Builds: `npx eas-cli@latest build --profile development|preview|production --platform android|ios`
+
+## Conventions
+- Money = integer cents + ISO currency (src/domain/money.ts). Never mix currencies in one total. Renewal dates use the user's time zone.
+- Domain logic lives in src/domain (pure, fully unit-tested). Screens stay thin.
+- Every new table: RLS enabled + owner-only policy (user_id = auth.uid()) + pgTAP test.
+- Every Pressable has accessibilityRole + accessibilityLabel (EN/FR). Never hard-code user-facing strings.
+- Conventional Commits. Small PRs (under 400 changed lines).
+
+## Recommendations engine (src/domain/recommendations)
+- Pure, deterministic, offline: no network, no React, no Date.now() inside rules (inject now and cfg).
+- Rules return reason codes, never free text; every code needs EN + FR strings.
+- Never suggest cancelling an essential subscription; never suggest a plan that fails the user's stated needs.
+- Unknown needs default to the current plan's features. Phone usage can only raise the usage estimate.
+- Catalog prices older than 90 days => confidence 'low' and "about" wording.
+- Thresholds live in rules.v1.json; bump ruleVersion whenever a rule or threshold changes.
+- Raw Android usage (usage_daily) stays on the device: never sync it, log it or send it to analytics.
+- Never invent plan prices or features: leave a TODO for the owner to fill from the provider's page.
+
+## Rules (do / don't)
+- DO write tests first for domain logic; run typecheck + lint + jest before saying "done".
+- DO use `npx expo install` (not npm install) for Expo/RN packages.
+- DON'T read or print .env files, keystores or service-role keys. DON'T put secrets in EXPO_PUBLIC_* vars.
+- DON'T add dependencies without saying why and checking SDK 58 compatibility.
+- DON'T claim automatic iOS usage tracking anywhere (it isn't possible).
+- DON'T log personal data (emails, amounts tied to service names) to the console, Sentry or analytics.
+
+## Working agreements (SDLC, handoff, usage, CI budget)
+- Start of every session: read docs/handoff/HANDOFF.md, then the latest docs/devlog entry.
+- Branch per ticket: feat/*, fix/*, chore/*, docs/* off main. Open a PR with the template; squash-merge only after CI is green
+  and the security-reviewer (plus a11y-i18n-reviewer for UI, suggestion-reviewer for engine changes) found no blockers.
+- Never push to main directly, never force-push.
+- Log every working session in docs/devlog/YYYY-MM.md (newest first) and user-visible changes in CHANGELOG.md.
+- Keep docs/handoff/HANDOFF.md current at the end of every session and whenever you stop.
+- Usage guard: a PreToolUse hook denies feature work once the 5-hour or weekly Claude usage reaches 80%.
+  When it fires: update HANDOFF.md (status PAUSED), add a devlog entry, commit WIP on the feature branch,
+  run `node scripts/agent/pause.mjs`, and end the turn. A scheduled task reopens Claude after the reset.
+- GitHub Actions budget (private repo, Free plan: 2,000 min/month): see docs/engineering/ci-budget.md.
+  No macOS runners, no scheduled workflows, no EAS builds from CI without the owner's go-ahead.

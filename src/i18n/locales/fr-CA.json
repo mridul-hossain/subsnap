@@ -1,0 +1,12 @@
+{
+  "app": {
+    "name": "SubSnap",
+    "tagline": "Repérez les abonnements oubliés et les forfaits trop chers."
+  },
+  "common": {
+    "continue": "Continuer",
+    "notNow": "Pas maintenant",
+    "cancel": "Annuler",
+    "save": "Enregistrer"
+  }
+}

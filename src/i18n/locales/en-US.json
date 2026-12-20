@@ -1,0 +1,12 @@
+{
+  "app": {
+    "name": "SubSnap",
+    "tagline": "Find the subscriptions you forgot and the plans you overpay for."
+  },
+  "common": {
+    "continue": "Continue",
+    "notNow": "Not now",
+    "cancel": "Cancel",
+    "save": "Save"
+  }
+}

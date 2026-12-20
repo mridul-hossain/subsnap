@@ -1,0 +1,14 @@
+# Changelog
+
+All notable changes to SubSnap are recorded here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
+versions follow [SemVer](https://semver.org/).
+
+## [Unreleased]
+### Added
+- Project scaffold: Expo SDK 58, Expo Router, strict TypeScript, ESLint/Prettier, Jest, commitlint.
+- i18n foundation for en-CA, en-US and fr-CA.
+- Money helpers (integer cents, per-currency totals, locale formatting).
+- Build variants (development, preview, production) and EAS profiles.
+- Engineering docs: PRD, recommendations spec, architecture, ADR-001 to ADR-013, data inventory.
+- CI on GitHub Actions within the free-tier budget.
+- Agent tooling: usage guard with handoff and auto-resume, review subagents, skills.

@@ -1,0 +1,22 @@
+name: User story / ticket
+description: A unit of work that meets the Definition of Ready
+labels: [story]
+body:
+  - type: textarea
+    id: story
+    attributes: { label: User story, description: 'As a … I want … so that …' }
+    validations: { required: true }
+  - type: textarea
+    id: ac
+    attributes: { label: Acceptance criteria }
+    validations: { required: true }
+  - type: textarea
+    id: ready
+    attributes:
+      label: Definition of Ready
+      value: |
+        - [ ] Wireframe or screen description attached
+        - [ ] Data and API changes identified
+        - [ ] i18n keys listed in EN and FR
+        - [ ] Test cases outlined (incl. false-positive cases for any rule)
+        - [ ] Fits in 2 days or less
