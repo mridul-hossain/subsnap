@@ -26,6 +26,10 @@ Specs: docs/prd.md, docs/recommendations.md, docs/architecture.md, docs/adr/.
 - Domain logic lives in src/domain (pure, fully unit-tested). Screens stay thin.
 - Every new table: RLS enabled + owner-only policy (user_id = auth.uid()) + explicit least-privilege GRANTs (default privileges give clients nothing) + pgTAP test.
 - Every Pressable has accessibilityRole + accessibilityLabel (EN/FR). Never hard-code user-facing strings.
+- Visual language = iOS Liquid Glass (ADR-014): glass only on the controls layer (tab bar via NativeTabs, toolbars,
+  sheets via GlassView), solid surfaces for content and amounts, frosted token fallback on Android and iOS < 26.
+  Reduce Transparency => solid; WCAG 2.2 AA contrast; 44 pt targets; Dynamic Type; light + dark. Follow Apple HIG on
+  iOS and platform conventions on Android. Style values come from theme tokens only.
 - Conventional Commits. Small PRs (under 400 changed lines).
 
 ## Recommendations engine (src/domain/recommendations)
