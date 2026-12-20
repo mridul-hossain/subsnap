@@ -66,3 +66,7 @@ supabase/.branches/
 # Local code-analysis cache
 .tldr/
 .impeccable/
+
+# Owner-only local documents (never published): source blueprint and personal learning guides
+docs/blueprint/
+docs/learning/
