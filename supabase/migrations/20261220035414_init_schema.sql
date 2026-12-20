@@ -31,6 +31,8 @@ end $$;
 
 create trigger on_auth_user_created after insert on auth.users
   for each row execute function public.handle_new_user();
+-- Trigger-only: clients must never be able to call a security definer function.
+revoke execute on function public.handle_new_user() from public, anon, authenticated;
 
 -- ---------- public catalog (read-only for clients; written by the service role) ----------
 create table public.services_catalog (
@@ -74,7 +76,7 @@ create table public.subscriptions (
   user_id uuid not null references public.profiles on delete cascade,
   service_id text references public.services_catalog,
   plan_id text references public.service_plans,
-  custom_name text,
+  custom_name text check (custom_name is null or char_length(custom_name) between 1 and 200),
   amount_cents int not null check (amount_cents >= 0),
   currency char(3) not null check (currency in ('CAD', 'USD')),
   cycle text not null check (cycle in ('weekly', 'monthly', 'quarterly', 'yearly', 'custom')),
@@ -86,11 +88,11 @@ create table public.subscriptions (
   usage_status text not null default 'unknown'
     check (usage_status in ('daily', 'weekly', 'monthly', 'rarely', 'never', 'unknown')),
   value_rating smallint check (value_rating between 1 and 5),
-  needs jsonb,                                          -- {people, quality, ads_ok, storage_used_gb, offline}
+  needs jsonb check (needs is null or pg_column_size(needs) < 4096), -- {people, quality, ads_ok, storage_used_gb, offline}
   essential boolean not null default false,             -- never suggest cancelling
   included_via text check (included_via in ('bundle', 'phone_plan', 'credit_card', 'other')),
   reminder_days int[] not null default '{3}',
-  source text not null default 'manual' check (source in ('manual', 'ocr', 'csv', 'plaid')),
+  source text not null default 'manual' check (source in ('manual', 'ocr', 'csv')), -- v1: no bank linking (ADR-005)
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   deleted_at timestamptz,
@@ -99,6 +101,8 @@ create table public.subscriptions (
   unique (id, user_id)                                  -- target of the composite FKs below
 );
 create index subscriptions_user_idx on public.subscriptions (user_id, updated_at);
+create index subscriptions_service_idx on public.subscriptions (service_id);
+create index subscriptions_plan_idx on public.subscriptions (plan_id);
 
 -- Composite FKs (subscription_id, user_id) stop a user attaching rows to another user's subscription:
 -- FK checks bypass RLS, so a plain FK on subscription_id alone would allow that.
@@ -112,6 +116,7 @@ create table public.usage_checkins (
   foreign key (subscription_id, user_id) references public.subscriptions (id, user_id) on delete cascade
 );
 create index usage_checkins_sub_idx on public.usage_checkins (subscription_id, checked_at desc);
+create index usage_checkins_user_idx on public.usage_checkins (user_id);
 
 create table public.recommendations (
   id uuid primary key,
@@ -122,21 +127,23 @@ create table public.recommendations (
   target_plan_id text references public.service_plans,
   yearly_impact_cents int not null,                     -- positive saves money, negative costs more
   confidence text not null check (confidence in ('low', 'medium', 'high')),
-  reasons jsonb not null,                               -- [{code, params}], rendered through i18n
+  reasons jsonb not null check (pg_column_size(reasons) < 16384), -- [{code, params}], rendered through i18n
   rule_version text not null,
   status text not null default 'new'
     check (status in ('new', 'seen', 'done', 'kept', 'snoozed', 'dismissed', 'wrong')),
   snoozed_until date,
-  feedback_reason text,
+  feedback_reason text check (feedback_reason is null or char_length(feedback_reason) <= 500),
   created_at timestamptz not null default now(),
   acted_at timestamptz,
   foreign key (subscription_id, user_id) references public.subscriptions (id, user_id) on delete cascade
 );
 create index recommendations_user_idx on public.recommendations (user_id, status);
+create index recommendations_sub_idx on public.recommendations (subscription_id, user_id);
+create index recommendations_plan_idx on public.recommendations (target_plan_id);
 
 create table public.push_tokens (
   user_id uuid not null references public.profiles on delete cascade,
-  token text not null,
+  token text not null check (char_length(token) <= 4096),
   platform text not null check (platform in ('ios', 'android')),
   created_at timestamptz not null default now(),
   primary key (user_id, token)
@@ -215,10 +222,14 @@ create policy app_config_read on public.app_config for select to anon, authentic
 
 -- audit_log: no client policies (service role only).
 
--- Defence in depth: clients never get write privileges on read-only tables.
-revoke insert, update, delete, truncate on public.services_catalog, public.service_plans, public.app_config,
-  public.entitlements, public.audit_log from anon, authenticated;
-revoke all on public.audit_log from anon, authenticated;
-revoke insert, delete, truncate on public.profiles from anon, authenticated;
-revoke all on public.profiles, public.subscriptions, public.usage_checkins, public.recommendations,
-  public.push_tokens, public.entitlements from anon;
+-- ---------- privileges: least privilege on top of RLS (defence in depth) ----------
+revoke all on all tables in schema public from anon, authenticated;
+grant select on public.services_catalog, public.service_plans, public.app_config to anon, authenticated;
+grant select on public.entitlements to authenticated;
+grant select, update on public.profiles to authenticated;
+grant select, insert, update, delete on public.subscriptions, public.usage_checkins, public.recommendations,
+  public.push_tokens to authenticated;
+-- audit_log: no grants (service role only).
+
+-- Future tables start with no client privileges; each migration grants what it needs.
+alter default privileges in schema public revoke all on tables from anon, authenticated;

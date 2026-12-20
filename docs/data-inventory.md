@@ -16,6 +16,6 @@ any change that collects, stores or shares data.
 | Entitlement (tier, expiry) | Paywall | Supabase | RevenueCat | Until deletion |
 | Crash reports (scrubbed) | Stability | Sentry | Sentry | Sentry default retention |
 | Product analytics (opt-in; no service names tied to amounts) | Funnel, engine quality | PostHog | PostHog | PostHog default retention |
-| Audit log (deletion/export events) | Repudiation control | Supabase | Supabase | 1 year (lawyer to confirm) |
+| Audit log (deletion/export events) | Repudiation control | Supabase | Supabase | 1 year (lawyer to confirm); pseudonymous user id kept after deletion as proof of erasure; purge job to be scheduled with pg_cron |
 
 Status: draft from the blueprint (2026-12-19). Lawyer review before launch.

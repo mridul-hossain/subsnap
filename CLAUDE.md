@@ -24,7 +24,7 @@ Specs: docs/prd.md, docs/recommendations.md, docs/architecture.md, docs/adr/.
 ## Conventions
 - Money = integer cents + ISO currency (src/domain/money.ts). Never mix currencies in one total. Renewal dates use the user's time zone.
 - Domain logic lives in src/domain (pure, fully unit-tested). Screens stay thin.
-- Every new table: RLS enabled + owner-only policy (user_id = auth.uid()) + pgTAP test.
+- Every new table: RLS enabled + owner-only policy (user_id = auth.uid()) + explicit least-privilege GRANTs (default privileges give clients nothing) + pgTAP test.
 - Every Pressable has accessibilityRole + accessibilityLabel (EN/FR). Never hard-code user-facing strings.
 - Conventional Commits. Small PRs (under 400 changed lines).
 
