@@ -12,8 +12,8 @@ Goal: everything runs end to end. Exit: dev build on iPhone with live reload; CI
 | S0-6 | CLAUDE.md, .claude settings, subagents, skills, format hook | Dev | Done |
 | S0-7 | Usage guard (80% stop, handoff, auto-resume) | Dev | Done |
 | S0-8 | Docs: PRD, recommendations spec, architecture, 13 ADRs, data inventory | Dev | Done |
-| S0-9 | GitHub repo, CI (typecheck, lint, jest, agent tests), PR/issue templates | Dev | In progress |
-| S0-10 | Supabase init, schema migration with RLS, pgTAP tests, CI DB job | Dev | To do |
+| S0-9 | GitHub repo (public), CI (typecheck, lint, format, jest, agent tests, audit), PR/issue templates | Dev | Done |
+| S0-10 | Supabase init, schema migration with RLS, pgTAP tests, CI DB job | Dev | In review |
 | S0-11 | Accounts: Apple Developer, Google Play, Expo, Supabase, RevenueCat, Sentry | **Owner** | To do |
 | S0-12 | `eas init`, first development build on iPhone + Android | Owner + Dev | Blocked on S0-11 |
 | S0-13 | Staging Supabase project + link (asks first) | Owner + Dev | Blocked on S0-11 |

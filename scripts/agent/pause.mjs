@@ -35,7 +35,9 @@ writeFileSync(
 );
 
 if (process.platform !== 'win32') {
-  console.log(`Paused. Not on Windows: start the agent manually after ${resumeAt.toLocaleString()}.`);
+  console.log(
+    `Paused. Not on Windows: start the agent manually after ${resumeAt.toLocaleString()}.`,
+  );
   process.exit(0);
 }
 

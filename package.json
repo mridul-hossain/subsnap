@@ -45,6 +45,7 @@
     "fast-check": "^5.0.1",
     "husky": "^9.1.7",
     "prettier": "^3.10.3",
+    "supabase": "^3.7.0",
     "typescript": "~6.0.3"
   },
   "scripts": {
@@ -61,8 +62,8 @@
     "test:agent": "node --test \"scripts/agent/*.test.mjs\"",
     "db:start": "supabase start",
     "db:test": "supabase test db",
-    "db:lint": "supabase db lint --local",
-    "db:types": "supabase gen types typescript --local > src/types/db.ts",
+    "db:lint": "supabase db lint --schema public --fail-on error",
+    "db:types": "supabase gen types typescript > src/types/db.ts && prettier --write src/types/db.ts",
     "prepare": "husky"
   },
   "private": true,
