@@ -17,7 +17,8 @@ private-repo quota if the visibility ever changes.
 ## Rules we follow
 1. Linux runners only (`ubuntu-latest`). Never macOS (10×) or Windows (2×). iOS builds run on EAS, not Actions.
 2. `concurrency` with `cancel-in-progress` so superseded pushes stop burning minutes.
-3. `paths-ignore` for docs-only changes; the DB job runs only when `supabase/**` changes.
+3. CI always runs on pull requests, because it is a required check (a skipped run would block a docs-only PR). Pushes
+   to `main` skip docs-only changes. The DB job runs only when `supabase/**` changes and is not a required check.
 4. `timeout-minutes` on every job (10 for CI, 15 for DB).
 5. npm cache via `actions/setup-node`; artifacts retained 3 days max, uploaded only on failure.
 6. No `schedule:` workflow triggers. Dependabot updates GitHub Actions only, monthly, as one grouped PR (pinned SHAs stay
