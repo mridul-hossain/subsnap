@@ -5,7 +5,7 @@
 - **Status:** ACTIVE  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
 - **Updated:** 2026-12-19 (session 1)
 - **Sprint:** 0 — Setup (docs/sprints/sprint-00.md)
-- **Branch in flight:** `feat/supabase-schema` (S0-10) — PR not opened yet
+- **Branch in flight:** `docs/readme-license-security` (README, LICENSE, SECURITY, notices)
 - **Repo:** https://github.com/mridul-hossain/subsnap (public; `main` protected: PR + `Typecheck, lint, test` required, linear history, no force-push) · CI: `CI` (every PR/main), `DB` (supabase/** only)
 
 ## Done
@@ -15,15 +15,14 @@
 - Repo made public with rewritten history (owner's no-reply identity, no AI attribution). The old private repo is
   `mridul-hossain/subsnap-archive-private` (still has the old history): the owner can delete it. Backup bundle in the
   session scratchpad only. Secret scanning + push protection + Dependabot alerts on.
-- `main` is red only on format:check (rewrite reworded a log line in pause.mjs); the S0-10 PR fixes it.
+- S0-10 merged (PR #1): schema, RLS, least-privilege grants, 58 pgTAP assertions, DB CI job.
 
-## In progress — S0-10 Supabase schema (`feat/supabase-schema`)
-- Migration `20261220035414_init_schema.sql` (all blueprint tables + app_config + audit_log, RLS everywhere),
-  pgTAP 28/28 green locally, `db lint` clean, `src/types/db.ts` generated, `DB` workflow added.
-- Remaining: push branch, open PR, wait for CI + DB green, run security-reviewer, squash-merge.
+## In progress
+- Docs PR `docs/readme-license-security`: production README, contributing guide, security policy, license fix
+  (the template's Expo MIT license was replacing ours), third-party notices.
 
 ## Next (in order)
-1. Finish S0-10 (above).
+1. Merge the docs PR. Then write the local learning guides (gitignored) and copy the blueprint PDF into docs/blueprint/.
 2. Sprint 1 prep that needs no accounts: design tokens + tab shell (Home, Subscriptions, Savings, Settings) with i18n
    and a11y; language picker; local-only mode skeleton; Zustand + TanStack Query wiring. Branch per ticket.
 3. Seed `docs/catalog-services.md` (top 40 services list) and `supabase/seed/plans.csv` with EMPTY prices (prompt R1) —
@@ -44,4 +43,7 @@
   `Unregister-ScheduledTask -TaskName SubSnap-Resume`.
 
 ## Open questions for the owner
+- License: the repo is public but **all rights reserved** (the default when no license is granted). Say if you want an
+  open-source license (e.g. MIT, Apache-2.0) instead.
+- Delete the archived private repo `subsnap-archive-private` once you no longer need the old history.
 - OK for the dev agent to squash-merge its own PRs once CI + reviewers are green (current practice), or require your approval?

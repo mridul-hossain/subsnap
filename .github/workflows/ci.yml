@@ -1,9 +1,9 @@
-# Budget rules: docs/engineering/ci-budget.md (Linux only, cancel superseded runs, skip docs-only changes).
+# Budget rules: docs/engineering/ci-budget.md (Linux only, cancel superseded PR runs).
+# Pull requests always run: this job is a required check on main, so a skipped run would block docs-only PRs.
 name: CI
 
 on:
   pull_request:
-    paths-ignore: ['docs/**', '**/*.md', '.claude/agents/**', '.claude/skills/**']
   push:
     branches: [main]
     paths-ignore: ['docs/**', '**/*.md', '.claude/agents/**', '.claude/skills/**']
