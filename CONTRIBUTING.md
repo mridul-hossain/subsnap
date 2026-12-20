@@ -32,7 +32,8 @@ documentation.
    - A security review must report no blockers. UI changes also need an accessibility and localization review, and
      changes to the recommendations engine also need a rules review.
    - Every review conversation must be resolved.
-6. **Merge.** Squash merge; the branch is deleted automatically. Record user-visible changes under *Unreleased* in the
+6. **Merge.** Merge with a merge commit; squash and rebase merges are disabled. Branches are kept after merging so
+   every change can be traced back to its individual commits. Record user-visible changes under *Unreleased* in the
    [changelog](CHANGELOG.md) and add an entry to the [engineering log](docs/devlog/).
 7. **Release.** Versions follow [Semantic Versioning](https://semver.org/) and are tagged `vX.Y.Z`. Store builds are
    produced with EAS Build and submitted with EAS Submit. JavaScript-only fixes may ship through EAS Update on the
