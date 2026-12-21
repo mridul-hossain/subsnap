@@ -1,4 +1,5 @@
 import { getLocales } from 'expo-localization';
+import { Storage } from 'expo-sqlite/kv-store';
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 
@@ -26,11 +27,33 @@ export const resolveLocale = (tags: readonly string[]): AppLocale => {
   return 'en-CA';
 };
 
+/** The user's saved language if we still support it, otherwise the best match for the device languages. */
+export const pickLocale = (saved: string | null, deviceTags: readonly string[]): AppLocale =>
+  SUPPORTED_LOCALES.find((l) => l === saved) ?? resolveLocale(deviceTags);
+
+/** What the user picked in Settings: a supported locale, or 'system' to follow the device. */
+export type LanguageChoice = AppLocale | 'system';
+
+const LANGUAGE_KEY = 'language';
+const deviceTags = () => getLocales().map((l) => l.languageTag);
+const savedLanguage = () => Storage.getItemSync(LANGUAGE_KEY);
+
+export const getLanguageChoice = (): LanguageChoice =>
+  SUPPORTED_LOCALES.find((l) => l === savedLanguage()) ?? 'system';
+
+/** Saves the choice on the device (synchronous SQLite, so the next start reads it before first render). */
+export const setLanguage = (choice: LanguageChoice) => {
+  if (choice === 'system') Storage.removeItemSync(LANGUAGE_KEY);
+  else Storage.setItemSync(LANGUAGE_KEY, choice);
+  // eslint-disable-next-line import/no-named-as-default-member -- same default-instance API as initI18n
+  return i18n.changeLanguage(pickLocale(savedLanguage(), deviceTags()));
+};
+
 export const initI18n = (override?: AppLocale) =>
   // eslint-disable-next-line import/no-named-as-default-member -- i18next documents the default-instance API
   i18n.use(initReactI18next).init({
     resources,
-    lng: override ?? resolveLocale(getLocales().map((l) => l.languageTag)),
+    lng: override ?? pickLocale(savedLanguage(), deviceTags()),
     fallbackLng: 'en-CA',
     interpolation: { escapeValue: false },
   });
