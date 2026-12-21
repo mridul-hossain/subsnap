@@ -68,8 +68,8 @@ export const Radius = {
   pill: 999,
 } as const;
 
-/** Minimum touch target (Apple HIG 44 pt; Material 48 dp is met with hitSlop where needed). */
-export const MinTouchTarget = 44;
+/** Minimum touch target: Apple HIG 44 pt, Material 48 dp. */
+export const MinTouchTarget = Platform.select({ android: 48, default: 44 });
 
 export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
 
