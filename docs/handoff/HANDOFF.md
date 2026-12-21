@@ -3,10 +3,10 @@
 > Read this first in every session. Update it before you stop (and whenever the usage guard fires).
 > Completed sprints: `docs/handoff/archive/sprint-NN.md` (frozen). Each sprint runs in a new conversation.
 
-- **Status:** ACTIVE  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
+- **Status:** BLOCKED (needs owner: close Sprint 1 with S1-6/S1-7 carried over? see Open questions)  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
 - **Updated:** 2026-12-21 (session 4, auto-resumed)
 - **Sprint:** 1 — Auth and app shell (docs/sprints/sprint-01.md)
-- **Branch in flight:** `chore/s1-8-profile-rls-tests` (S1-8 PR). `main` is at PR #18.
+- **Branch in flight:** none. `main` is at PR #19 (plus this handoff update).
 - **Repo:** https://github.com/mridul-hossain/subsnap (public; `main` protected: PR + `Typecheck, lint, test` required, merge commits only, no force-push or deletion) · CI: `CI` (every PR/main), `DB` (supabase/** only)
 
 ## Done
@@ -40,14 +40,13 @@
   renamed by sprint. Sprint handoffs archived in `docs/handoff/archive/` (Sprint 0 archived).
 
 ## In progress
-- S1-8 PR: tests pass locally (`npm run db:test`), docs done. If unmerged on resume: check its CI (`CI` + `DB`),
-  merge with `--merge` (keep the branch).
+- Nothing in flight: S1-8 merged (PR #19). Sprint 1 is done except S1-6/S1-7 (blocked on the owner's accounts).
 - Learning guides: only 01 (TypeScript) is written in `docs/learning/` (gitignored); 02–12 remain.
 
 ## Next (in order)
-1. Merge the S1-8 PR (see In progress). Sprint 1 then has only S1-6/S1-7 left, both blocked on the owner's
-   accounts (S0-11 to S0-13).
-2. Seed `docs/catalog-services.md` and `supabase/seed/plans.csv` with EMPTY prices (never guess prices).
+1. Owner decision: close Sprint 1 now (archive this file as `archive/sprint-01.md`, carry S1-6/S1-7 into
+   Sprint 2, new conversation), or keep Sprint 1 open until the accounts exist.
+2. Sprint 2 (new conversation): seed `docs/catalog-services.md` and `supabase/seed/plans.csv` with EMPTY prices (never guess prices).
 3. Learning guides 02–12, one at a time (single thread).
 
 ## Local environment (this laptop)
@@ -78,6 +77,8 @@
   `Unregister-ScheduledTask -TaskName SubSnap-Resume`.
 
 ## Open questions for the owner
+- Sprint 1 has only S1-6/S1-7 left, both waiting on your accounts. Close it now and carry them into Sprint 2
+  (recommended, so work can move on to the catalog and offline tracking), or wait?
 - License: the repo is public but **all rights reserved** (the default when no license is granted). Say if you want an
   open-source license (e.g. MIT, Apache-2.0) instead.
 - Delete the archived private repo `subsnap-archive-private` once you no longer need the old history.
