@@ -27,6 +27,8 @@
   start), radio rows on a GlassCard in Settings, `MinTouchTarget` now 44 pt iOS / 48 dp Android. Verified on the
   emulator: live switch (tab labels too) and the choice survives a restart. Dev client rebuilt for expo-sqlite.
 
+- S1-4: one shared TanStack Query client (`src/state/query.ts`) provided in the root layout; queries treat
+  "app in the foreground" as focus. Zustand deferred to S1-5 (no UI state existed yet to put in a store).
 - Agent workflow (owner request, 2026-12-20): auto-resume stays unattended in Windows Terminal, names the
   conversation `SubSnap · Sprint N · Auto-resume <date>` and opens the project in VS Code; existing conversations
   renamed by sprint. Sprint handoffs archived in `docs/handoff/archive/` (Sprint 0 archived).
@@ -35,8 +37,8 @@
 - Learning guides: only 01 (TypeScript) is written in `docs/learning/` (gitignored); 02–12 remain.
 
 ## Next (in order)
-1. S1-4 Zustand + TanStack Query providers.
-2. S1-5 local-only mode skeleton.
+1. S1-5 local-only mode skeleton: add Zustand (`npx expo install zustand`) for the account-mode store
+   (local vs signed in); the app must work fully without an account.
 3. Learning guides 02–12, one at a time (single thread).
 4. Seed `docs/catalog-services.md` and `supabase/seed/plans.csv` with EMPTY prices (never guess prices).
 
