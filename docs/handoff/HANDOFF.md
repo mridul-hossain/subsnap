@@ -3,10 +3,11 @@
 > Read this first in every session. Update it before you stop (and whenever the usage guard fires).
 > Completed sprints: `docs/handoff/archive/sprint-NN.md` (frozen). Each sprint runs in a new conversation.
 
-- **Status:** BLOCKED (needs owner: close Sprint 1 with S1-6/S1-7 carried over? see Open questions)  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
-- **Updated:** 2026-12-21 (session 4, auto-resumed)
-- **Sprint:** 1 — Auth and app shell (docs/sprints/sprint-01.md)
-- **Branch in flight:** none. `main` is at PR #19 (plus this handoff update).
+- **Status:** PAUSED (usage limit: 5-hour window at 80%, resets 2026-12-21 07:40 EST)  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
+- **Updated:** 2026-12-21 (session 4, end)
+- **Sprint:** 1 — Auth and app shell (docs/sprints/sprint-01.md). Owner: sign-in is required; finish S1-6 and S1-7
+  in Sprint 1 (no sprint close yet).
+- **Branch in flight:** `feat/s1-6-supabase-auth` (WIP commit, no PR yet). `main` is at PR #20.
 - **Repo:** https://github.com/mridul-hossain/subsnap (public; `main` protected: PR + `Typecheck, lint, test` required, merge commits only, no force-push or deletion) · CI: `CI` (every PR/main), `DB` (supabase/** only)
 
 ## Done
@@ -40,13 +41,26 @@
   renamed by sprint. Sprint handoffs archived in `docs/handoff/archive/` (Sprint 0 archived).
 
 ## In progress
-- Nothing in flight: S1-8 merged (PR #19). Sprint 1 is done except S1-6/S1-7 (blocked on the owner's accounts).
+- S1-6 part 1 on `feat/s1-6-supabase-auth` (tests, typecheck, lint pass; flow verified with curl on local Auth):
+  `src/state/secure-storage.ts` (chunked Keychain/Keystore storage), `src/state/supabase.ts` (client, `null`
+  without `EXPO_PUBLIC_SUPABASE_URL` / `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`; `startAuthSync` in the root
+  layout), `useAccount` now carries `email`, code-only bilingual email template (`supabase/templates/`), OTP expiry
+  600 s. Remaining for this PR: add a "Sign-in against local Supabase" section to CONTRIBUTING (after "Local
+  Android development"; the edit was cut off by the guard): the two env vars, `npx supabase status` for the key,
+  URL `http://10.0.2.2:54321` on the emulator, Mailpit at http://127.0.0.1:54324. Then open the PR and merge
+  when CI (`CI` + `DB`) is green. `.env*` files are blocked for the agent; pass the env vars to Metro's shell.
 - Learning guides: only 01 (TypeScript) is written in `docs/learning/` (gitignored); 02–12 remain.
 
 ## Next (in order)
-1. Owner decision: close Sprint 1 now (archive this file as `archive/sprint-01.md`, carry S1-6/S1-7 into
-   Sprint 2, new conversation), or keep Sprint 1 open until the accounts exist.
-2. Sprint 2 (new conversation): seed `docs/catalog-services.md` and `supabase/seed/plans.csv` with EMPTY prices (never guess prices).
+1. Finish S1-6 part 1 (see In progress).
+2. S1-6 part 2: sign-in in the Settings Account card: email → "Email me a code" → 6-digit code → signed in
+   (shows the email) → Sign out. EN/FR, a11y, errors (wrong/expired code, rate limit, offline). Verify on the
+   emulator against local Supabase (check whether supabase-js needs `react-native-url-polyfill` on RN 0.88).
+3. S1-6 part 3: in-app account deletion (App Store rule 5.1.1(v)): Edge Function with the service role writes
+   `audit_log` 'account_deleted' then deletes the auth user (cascade already tested in S1-8).
+4. S1-7: Apple (`expo-apple-authentication`) and Google sign-in via `signInWithIdToken`; code can be written now,
+   testing waits on the Apple/Google accounts (S0-11).
+5. Sprint 2 (new conversation): seed `docs/catalog-services.md` and `supabase/seed/plans.csv` with EMPTY prices (never guess prices).
 3. Learning guides 02–12, one at a time (single thread).
 
 ## Local environment (this laptop)
@@ -77,8 +91,6 @@
   `Unregister-ScheduledTask -TaskName SubSnap-Resume`.
 
 ## Open questions for the owner
-- Sprint 1 has only S1-6/S1-7 left, both waiting on your accounts. Close it now and carry them into Sprint 2
-  (recommended, so work can move on to the catalog and offline tracking), or wait?
 - License: the repo is public but **all rights reserved** (the default when no license is granted). Say if you want an
   open-source license (e.g. MIT, Apache-2.0) instead.
 - Delete the archived private repo `subsnap-archive-private` once you no longer need the old history.
