@@ -8,5 +8,25 @@
     "notNow": "Not now",
     "cancel": "Cancel",
     "save": "Save"
+  },
+  "tabs": {
+    "home": "Home",
+    "subscriptions": "Subscriptions",
+    "savings": "Savings",
+    "settings": "Settings"
+  },
+  "screens": {
+    "home": {
+      "empty": "Add your first subscription to see what you spend each month."
+    },
+    "subscriptions": {
+      "empty": "No subscriptions yet."
+    },
+    "savings": {
+      "empty": "Suggestions appear here once you track a few subscriptions."
+    },
+    "settings": {
+      "version": "SubSnap version {{version}}"
+    }
   }
 }
