@@ -13,7 +13,7 @@ RLS tests pass.
 | S1-5 | Local-only mode skeleton: the app works without an account (first Zustand store: account mode) | Dev | Done |
 | S1-6 | Supabase client with sessions in expo-secure-store; email one-time-code sign-in | Dev | Blocked on S0-13 |
 | S1-7 | Sign in with Apple and Google | Owner + Dev | Blocked on S0-11 |
-| S1-8 | Profile RLS tests extended for sign-in flows | Dev | To do |
+| S1-8 | Profile RLS tests extended for sign-in flows | Dev | Done |
 
 Definition of Done for UI tickets: EN and FR strings, accessibility labels and roles, 44 pt targets, light and dark
 mode, Reduce Transparency checked, and an accessibility and localization review with no blockers.
