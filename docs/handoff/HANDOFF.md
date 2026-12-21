@@ -2,10 +2,10 @@
 
 > Read this first in every session. Update it before you stop (and whenever the usage guard fires).
 
-- **Status:** ACTIVE  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
-- **Updated:** 2026-12-20 (session 2)
+- **Status:** PAUSED (usage limit: 5-hour window at 80%, resets 2026-12-20 21:40 EST)  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
+- **Updated:** 2026-12-20 (session 2, end)
 - **Sprint:** 1 — Auth and app shell (docs/sprints/sprint-01.md)
-- **Branch in flight:** none (all work merged to `main`, through PR #13)
+- **Branch in flight:** `feat/s1-3-language-picker` (WIP, pushed, no PR yet). `main` is at PR #14.
 - **Repo:** https://github.com/mridul-hossain/subsnap (public; `main` protected: PR + `Typecheck, lint, test` required, merge commits only, no force-push or deletion) · CI: `CI` (every PR/main), `DB` (supabase/** only)
 
 ## Done
@@ -23,11 +23,19 @@
   and list groups as real data screens arrive (Sprint 2).
 
 ## In progress
-- Nothing open. Learning guides: only 01 (TypeScript) is written in `docs/learning/` (gitignored); 02–12 remain.
+- S1-3 on `feat/s1-3-language-picker`: `pickLocale(saved, deviceTags)` in `src/i18n/index.ts` with tests (done).
+  Next on this branch:
+  1. `npx expo install expo-sqlite` (blocked by the guard mid-call; not installed yet). Reason for the PR: ADR-003
+     already chose SQLite; `expo-sqlite/kv-store` stores the language preference without a second storage library.
+     It is a native module, so rebuild the dev client (`npm run android`).
+  2. Save/read the preference via kv-store; `initI18n` uses `pickLocale(saved, device tags)`.
+  3. Settings: language list (system default, English (Canada), English (US), Français (Canada)) as accessible
+     radio rows on a `GlassCard`, EN/FR strings, 44 pt rows, `accessibilityState.selected`.
+  4. Tests (selection changes language and persists), emulator check, PR with security + a11y reviews.
+- Learning guides: only 01 (TypeScript) is written in `docs/learning/` (gitignored); 02–12 remain.
 
 ## Next (in order)
-1. S1-3 language picker in Settings, persisted on the device (needs a storage choice: expo-secure-store is for tokens
-   only; use expo-sqlite key-value or AsyncStorage, check SDK 58 compatibility and record the reason in the PR).
+1. Finish S1-3 (see In progress).
 2. S1-4 Zustand + TanStack Query providers. S1-5 local-only mode skeleton.
 3. Learning guides 02–12, one at a time (single thread).
 4. Seed `docs/catalog-services.md` and `supabase/seed/plans.csv` with EMPTY prices (never guess prices).
