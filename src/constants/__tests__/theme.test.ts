@@ -1,5 +1,5 @@
-import { contrastRatio } from '@/constants/contrast';
-import { Colors } from '@/constants/theme';
+import { composite, contrastRatio } from '@/constants/contrast';
+import { Backdrop, Colors } from '@/constants/theme';
 
 describe('contrastRatio', () => {
   it('matches the WCAG reference values', () => {
@@ -35,5 +35,25 @@ describe.each(['light', 'dark'] as const)('%s theme', (scheme) => {
 
   it('white text on the tint fill meets 4.5:1 (primary buttons)', () => {
     expect(contrastRatio(c.onTint, c.tint)).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe('composite', () => {
+  it('blends an rgba colour over an opaque one', () => {
+    expect(composite('rgba(255,255,255,0.5)', '#000000')).toBe('#808080');
+    expect(composite('rgba(0,0,0,0)', '#123456')).toBe('#123456');
+    expect(composite('#ABCDEF', '#000000')).toBe('#ABCDEF');
+  });
+});
+
+// Glass cards float over the app-owned backdrop (ADR-014): text must stay legible over every backdrop stop.
+describe.each(['light', 'dark'] as const)('%s glass over the backdrop', (scheme) => {
+  const c = Colors[scheme];
+  const cases = TEXT.flatMap((fg) => Backdrop[scheme].stops.map((stop) => [fg, stop] as const));
+  it.each(cases)('%s on glass over %s meets 4.5:1', (fg, stop) => {
+    expect(contrastRatio(c[fg], composite(c.glassFill, stop))).toBeGreaterThanOrEqual(4.5);
+  });
+  it.each(Backdrop[scheme].stops)('large title text directly on %s meets 4.5:1', (stop) => {
+    expect(contrastRatio(c.text, stop)).toBeGreaterThanOrEqual(4.5);
   });
 });
