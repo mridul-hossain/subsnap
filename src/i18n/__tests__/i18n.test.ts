@@ -1,4 +1,14 @@
-import { pickLocale, resolveLocale, resources } from '..';
+import { getLocales } from 'expo-localization';
+import { Storage } from 'expo-sqlite/kv-store';
+
+import i18n, {
+  getLanguageChoice,
+  initI18n,
+  pickLocale,
+  resolveLocale,
+  resources,
+  setLanguage,
+} from '..';
 
 const keysOf = (obj: object, prefix = ''): string[] =>
   Object.entries(obj).flatMap(([k, v]) =>
@@ -33,5 +43,38 @@ describe('pickLocale', () => {
   it('falls back to the device language when nothing valid is saved', () => {
     expect(pickLocale(null, ['en-US'])).toBe('en-US');
     expect(pickLocale('de-DE', ['fr-FR'])).toBe('fr-CA');
+  });
+});
+
+describe('language preference', () => {
+  const deviceLocale = () => resolveLocale(getLocales().map((l) => l.languageTag));
+
+  beforeEach(() => Storage.removeItemSync('language'));
+
+  it('defaults to the system language when nothing is saved', async () => {
+    expect(getLanguageChoice()).toBe('system');
+    await initI18n();
+    expect(i18n.language).toBe(deviceLocale());
+  });
+
+  it('saves a chosen language, switches to it and uses it on the next start', async () => {
+    await initI18n();
+    await setLanguage('fr-CA');
+    expect(i18n.language).toBe('fr-CA');
+    expect(getLanguageChoice()).toBe('fr-CA');
+    await initI18n();
+    expect(i18n.language).toBe('fr-CA');
+  });
+
+  it('forgets the saved language when the user picks the system default', async () => {
+    await setLanguage('en-US');
+    await setLanguage('system');
+    expect(getLanguageChoice()).toBe('system');
+    expect(i18n.language).toBe(deviceLocale());
+  });
+
+  it('ignores a saved value it no longer supports', () => {
+    Storage.setItemSync('language', 'de-DE');
+    expect(getLanguageChoice()).toBe('system');
   });
 });

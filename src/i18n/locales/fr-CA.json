@@ -26,7 +26,14 @@
       "empty": "Les suggestions s’afficheront ici dès que vous suivrez quelques abonnements."
     },
     "settings": {
-      "version": "SubSnap version {{version}}"
+      "version": "SubSnap version {{version}}",
+      "language": "Langue",
+      "languageSystem": "Langue de l’appareil",
+      "languageNames": {
+        "en-CA": "English (Canada)",
+        "en-US": "English (US)",
+        "fr-CA": "Français (Canada)"
+      }
     }
   }
 }

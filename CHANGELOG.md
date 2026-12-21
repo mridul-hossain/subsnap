@@ -20,6 +20,8 @@ versions follow [SemVer](https://semver.org/).
 - Design tokens for light and dark mode with WCAG 2.2 AA contrast enforced by tests, and a glass surface that
   respects Reduce Transparency.
 - Liquid Glass look: soft gradient backdrop with frosted cards on every tab.
+- Language picker in Settings (device language, English (Canada), English (US), Français (Canada)). The choice
+  is saved on the device and used from the next launch.
 
 ### Changed
 - `npm run android` and `npm run ios` build and run the development client.
