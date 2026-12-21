@@ -3,10 +3,10 @@
 > Read this first in every session. Update it before you stop (and whenever the usage guard fires).
 > Completed sprints: `docs/handoff/archive/sprint-NN.md` (frozen). Each sprint runs in a new conversation.
 
-- **Status:** PAUSED (usage limit: 5-hour window at 80%, resets 2026-12-21 02:40 EST)  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
-- **Updated:** 2026-12-20 (session 3, end)
+- **Status:** ACTIVE  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
+- **Updated:** 2026-12-21 (session 4, auto-resumed)
 - **Sprint:** 1 — Auth and app shell (docs/sprints/sprint-01.md)
-- **Branch in flight:** `feat/s1-4-providers`, PR #17 open, CI not yet checked. `main` is at PR #16.
+- **Branch in flight:** `feat/s1-5-local-mode` (S1-5 PR). `main` is at PR #17.
 - **Repo:** https://github.com/mridul-hossain/subsnap (public; `main` protected: PR + `Typecheck, lint, test` required, merge commits only, no force-push or deletion) · CI: `CI` (every PR/main), `DB` (supabase/** only)
 
 ## Done
@@ -28,20 +28,23 @@
   emulator: live switch (tab labels too) and the choice survives a restart. Dev client rebuilt for expo-sqlite.
 
 - S1-4: one shared TanStack Query client (`src/state/query.ts`) provided in the root layout; queries treat
-  "app in the foreground" as focus. Zustand deferred to S1-5 (no UI state existed yet to put in a store).
+  "app in the foreground" as focus (PR #17, merged).
+- S1-5 local-only mode skeleton: Zustand 5 store `useAccount` (`src/state/account.ts`, mode `local` by default;
+  S1-6 sets `signedIn` from the Supabase session) and an Account card in Settings, EN/FR. Not persisted: the
+  signed-in state will come from the stored session.
 - Agent workflow (owner request, 2026-12-20): auto-resume stays unattended in Windows Terminal, names the
   conversation `SubSnap · Sprint N · Auto-resume <date>` and opens the project in VS Code; existing conversations
   renamed by sprint. Sprint handoffs archived in `docs/handoff/archive/` (Sprint 0 archived).
 
 ## In progress
-- PR #17 (S1-4): code, tests, emulator check, inline security review and docs are all done. On resume: check
-  `gh pr checks 17`; if green, `gh pr merge 17 --merge` (keep the branch), then start S1-5 off a fresh `main`.
+- S1-5 PR: code, tests, inline security and a11y/i18n review, docs done. If unmerged on resume: check its CI,
+  merge with `--merge` (keep the branch).
 - Learning guides: only 01 (TypeScript) is written in `docs/learning/` (gitignored); 02–12 remain.
 
 ## Next (in order)
-1. Merge PR #17 (see In progress).
-2. S1-5 local-only mode skeleton: add Zustand (`npx expo install zustand`) for the account-mode store
-   (local vs signed in); the app must work fully without an account.
+1. Merge the S1-5 PR (see In progress).
+2. S1-8 profile RLS tests for sign-in flows (needs local Supabase: `npm run db:start`). S1-6/S1-7 stay blocked
+   on the owner's accounts.
 3. Learning guides 02–12, one at a time (single thread).
 4. Seed `docs/catalog-services.md` and `supabase/seed/plans.csv` with EMPTY prices (never guess prices).
 

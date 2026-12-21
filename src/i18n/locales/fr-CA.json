@@ -33,6 +33,11 @@
         "en-CA": "English (Canada)",
         "en-US": "English (US)",
         "fr-CA": "Français (Canada)"
+      },
+      "account": "Compte",
+      "accountMode": {
+        "local": "Non connecté. Vos abonnements restent sur ce téléphone.",
+        "signedIn": "Connecté. Vos abonnements se synchronisent avec votre compte."
       }
     }
   }

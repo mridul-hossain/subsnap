@@ -33,6 +33,13 @@ it('settings shows the app version', async () => {
   expect(screen.getByText('SubSnap version 1.2.3')).toBeTruthy();
 });
 
+it('settings says the user is in local-only mode', async () => {
+  await i18n.changeLanguage('en-CA');
+  await render(<SettingsScreen />);
+  expect(screen.getByRole('header', { name: 'Account' })).toBeTruthy();
+  expect(screen.getByText('Not signed in. Your subscriptions stay on this phone.')).toBeTruthy();
+});
+
 it('settings language picker switches the language and saves it', async () => {
   await setLanguage('en-CA');
   await render(<SettingsScreen />);
