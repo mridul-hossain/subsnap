@@ -11,7 +11,7 @@ RLS tests pass.
 | S1-3 | Language picker in Settings, persisted on the device (en-CA, en-US, fr-CA) | Dev | Done |
 | S1-4 | State wiring: TanStack Query provider (refetch on return to foreground). Zustand moved to S1-5 | Dev | Done |
 | S1-5 | Local-only mode skeleton: the app works without an account (first Zustand store: account mode) | Dev | Done |
-| S1-6 | Supabase client with sessions in expo-secure-store; email one-time-code sign-in | Dev | Blocked on S0-13 |
+| S1-6 | Supabase client with sessions in expo-secure-store; email one-time-code sign-in | Dev | In progress (built on local Supabase; staging waits on S0-13) |
 | S1-7 | Sign in with Apple and Google | Owner + Dev | Blocked on S0-11 |
 | S1-8 | Profile RLS tests extended for sign-in flows | Dev | Done |
 
