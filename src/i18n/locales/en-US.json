@@ -33,6 +33,11 @@
         "en-CA": "English (Canada)",
         "en-US": "English (US)",
         "fr-CA": "Français (Canada)"
+      },
+      "account": "Account",
+      "accountMode": {
+        "local": "Not signed in. Your subscriptions stay on this phone.",
+        "signedIn": "Signed in. Your subscriptions sync to your account."
       }
     }
   }

@@ -22,6 +22,8 @@ versions follow [SemVer](https://semver.org/).
 - Liquid Glass look: soft gradient backdrop with frosted cards on every tab.
 - Language picker in Settings (device language, English (Canada), English (US), Français (Canada)). The choice
   is saved on the device and used from the next launch.
+- Settings shows an Account card: without an account, the app works fully and your subscriptions stay on the
+  phone.
 
 ### Changed
 - `npm run android` and `npm run ios` build and run the development client.
