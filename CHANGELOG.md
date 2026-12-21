@@ -25,6 +25,8 @@ versions follow [SemVer](https://semver.org/).
 
 ### Changed
 - `npm run android` and `npm run ios` build and run the development client.
+- Agent auto-resume names its conversation by sprint and also opens the project in VS Code; finished sprint
+  handoffs are archived in `docs/handoff/archive/`.
 
 ### Removed
 - Expo starter screens and components.
