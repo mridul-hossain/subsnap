@@ -1,7 +1,9 @@
 import { create } from 'zustand';
 
-/** local: no account, data only on this device (PRD: local-only mode). signedIn arrives with S1-6. */
+/** local: no account, data only on this device (PRD: local-only mode). signedIn: a Supabase session exists. */
 export type AccountMode = 'local' | 'signedIn';
 
-/** UI state for the account mode. Sign-in (S1-6) sets it from the Supabase session via useAccount.setState. */
-export const useAccount = create<{ mode: AccountMode }>(() => ({ mode: 'local' }));
+export type Account = { mode: AccountMode; email: string | null };
+
+/** UI state for the account; startAuthSync (src/state/supabase.ts) keeps it in step with the stored session. */
+export const useAccount = create<Account>(() => ({ mode: 'local', email: null }));
