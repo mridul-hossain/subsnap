@@ -3,42 +3,55 @@
 > Read this first in every session. Update it before you stop (and whenever the usage guard fires).
 
 - **Status:** ACTIVE  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
-- **Updated:** 2026-12-19 (session 1)
-- **Sprint:** 0 — Setup (docs/sprints/sprint-00.md)
-- **Branch in flight:** `docs/readme-license-security` (README, LICENSE, SECURITY, notices)
+- **Updated:** 2026-12-20 (session 2)
+- **Sprint:** 1 — Auth and app shell (docs/sprints/sprint-01.md)
+- **Branch in flight:** none (all work merged to `main`; latest merge c44a71f, PR #11)
 - **Repo:** https://github.com/mridul-hossain/subsnap (public; `main` protected: PR + `Typecheck, lint, test` required, merge commits only, no force-push or deletion) · CI: `CI` (every PR/main), `DB` (supabase/** only)
 
 ## Done
-- Bootstrap on `main`: Expo SDK 58 scaffold, tooling, i18n, money helpers, app variants, EAS profiles, docs, ADRs,
-  agent settings/subagents/skills, usage guard (c3783ed).
-- CI fix merged: types shim, permission hardening, Actions v5. CI ~1 min/run.
-- Repo made public with rewritten history (owner's no-reply identity, no AI attribution). The old private repo is
-  `mridul-hossain/subsnap-archive-private` (still has the old history): the owner can delete it. Backup bundle in the
-  session scratchpad only. Secret scanning + push protection + Dependabot alerts on.
-- S0-10 merged (PR #1): schema, RLS, least-privilege grants, 58 pgTAP assertions, DB CI job.
+- Sprint 0 (except owner-blocked S0-11 to S0-13): scaffold, tooling, i18n, money helpers, variants, docs, 13 ADRs,
+  CI, Supabase schema with RLS and 58 pgTAP assertions, README/CONTRIBUTING/SECURITY, merge-commit policy.
+- Native Android dev setup (PR #7): `npm run android` builds the dev client; Windows notes in CONTRIBUTING (CMake
+  3.31.6 long-path fix, x86_64-only builds, software rendering, memory).
+- Usage guard works in the VS Code extension (PR #8): falls back to the account usage endpoint when no statusline
+  snapshot exists. Owner approved reading the local login token; it is never printed or stored.
+- ADR-014 Liquid Glass visual language and the Sprint 1 board (PR #9).
+- S1-1 design tokens, WCAG contrast tests, `useReduceTransparency`, `GlassSurface` (PR #10).
+- S1-2 four-tab shell (Home, Subscriptions, Savings, Settings), EN/FR, starter code removed (PR #11).
 
 ## In progress
-- Docs PR `docs/readme-license-security`: production README, contributing guide, security policy, license fix
-  (the template's Expo MIT license was replacing ours), third-party notices.
+- Nothing open. Learning guides: only 01 (TypeScript) is written in `docs/learning/` (gitignored); 02–12 remain.
 
 ## Next (in order)
-1. Merge the docs PR. Then write the local learning guides (gitignored) and copy the blueprint PDF into docs/blueprint/.
-2. Sprint 1 prep that needs no accounts: design tokens + tab shell (Home, Subscriptions, Savings, Settings) with i18n
-   and a11y; language picker; local-only mode skeleton; Zustand + TanStack Query wiring. Branch per ticket.
-3. Seed `docs/catalog-services.md` (top 40 services list) and `supabase/seed/plans.csv` with EMPTY prices (prompt R1) —
-   never guess prices.
+1. S1-2b glass visual pass from the owner's reference (`docs/owner/glass-ui-reference.webp`, ADR-014 amended):
+   gradient backdrop (needs `expo-linear-gradient` via `npx expo install`, justify in the PR), glass cards/tiles on
+   Home, contrast tests for text on glass composited over the backdrop.
+2. S1-3 language picker in Settings, persisted on the device (needs a storage choice: expo-secure-store is for tokens
+   only; use expo-sqlite key-value or AsyncStorage, check SDK 58 compatibility and record the reason in the PR).
+3. S1-4 Zustand + TanStack Query providers. S1-5 local-only mode skeleton.
+4. Learning guides 02–12, one at a time (single thread).
+5. Seed `docs/catalog-services.md` and `supabase/seed/plans.csv` with EMPTY prices (never guess prices).
+
+## Local environment (this laptop)
+- Emulator: `emulator -avd SubSnap_Lean -gpu swiftshader_indirect -no-boot-anim -no-audio` (host GPU rendering leaves
+  the window black on Intel Iris Xe). Metro: `npx expo start --dev-client`. Owner notes: `docs/owner/` (gitignored).
+- Stopped to free RAM: local Supabase (`npm run db:start` to restart) and the owner's automarket containers
+  (`docker compose up` in that project).
+- `android/local.properties` holds `cmake.dir` for CMake 3.31.6; re-add it after `npx expo prebuild --clean`.
 
 ## Blocked on the owner (cannot be done by the dev agent)
 - S0-11 accounts: Apple Developer (US$99/yr), Google Play Console (US$25), Expo (free), Supabase (free → Pro at launch),
   RevenueCat, Sentry. Then: `npx eas-cli@latest login`, `eas init` (S0-12), staging Supabase project (S0-13).
+  S1-6 (email sign-in) and S1-7 (Apple/Google sign-in) wait on these.
 - Confirm GitHub billing spending limit is $0 (docs/engineering/ci-budget.md).
 - Final bundle ID root (placeholder `com.subsnap.app` in app.config.ts).
 
 ## How auto-pause / auto-resume works
-- Statusline writes `.claude/state/usage.json` (5-hour + weekly %). PreToolUse hook `usage-guard.mjs` denies feature work
-  at ≥80% → update this file (Status: PAUSED), devlog entry, commit WIP on the feature branch,
-  `node scripts/agent/pause.mjs` → Windows task `SubSnap-Resume` runs `scripts/agent/resume.ps1` 3 min after the reset
-  and opens the coding agent in Windows Terminal with a resume prompt. Log: `.claude/state/resume.log`.
+- Usage source: the statusline snapshot (terminal CLI) or, when it is missing or older than 60 s, the account usage
+  endpoint (VS Code). Both write `.claude/state/usage.json`. PreToolUse hook `usage-guard.mjs` denies feature work at
+  ≥80% of the 5-hour or weekly limit → update this file (Status: PAUSED), devlog entry, commit WIP on the feature
+  branch, `node scripts/agent/pause.mjs` → Windows task `SubSnap-Resume` runs `scripts/agent/resume.ps1` 3 min after
+  the reset and opens the coding agent in Windows Terminal with a resume prompt. Log: `.claude/state/resume.log`.
 - Threshold override: env `SUBSNAP_USAGE_THRESHOLD` (default 80). Cancel a scheduled resume:
   `Unregister-ScheduledTask -TaskName SubSnap-Resume`.
 
@@ -46,4 +59,5 @@
 - License: the repo is public but **all rights reserved** (the default when no license is granted). Say if you want an
   open-source license (e.g. MIT, Apache-2.0) instead.
 - Delete the archived private repo `subsnap-archive-private` once you no longer need the old history.
-- OK for the dev agent to merge its own PRs (merge commit, branch kept) once CI + reviewers are green (current practice), or require your approval?
+- OK for the dev agent to merge its own PRs (merge commit, branch kept) once CI + reviews are green (current practice), or require your approval?
+- iPhone: run the app on your iPhone with Expo Go, or wait for the Apple Developer account and an EAS development build?
