@@ -1,4 +1,4 @@
-import { resolveLocale, resources } from '..';
+import { pickLocale, resolveLocale, resources } from '..';
 
 const keysOf = (obj: object, prefix = ''): string[] =>
   Object.entries(obj).flatMap(([k, v]) =>
@@ -23,5 +23,15 @@ describe('resolveLocale', () => {
     [[], 'en-CA'],
   ])('%j -> %s', (tags, expected) => {
     expect(resolveLocale(tags)).toBe(expected);
+  });
+});
+
+describe('pickLocale', () => {
+  it('uses a saved choice when it is supported', () => {
+    expect(pickLocale('fr-CA', ['en-US'])).toBe('fr-CA');
+  });
+  it('falls back to the device language when nothing valid is saved', () => {
+    expect(pickLocale(null, ['en-US'])).toBe('en-US');
+    expect(pickLocale('de-DE', ['fr-FR'])).toBe('fr-CA');
   });
 });

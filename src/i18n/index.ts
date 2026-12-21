@@ -26,6 +26,10 @@ export const resolveLocale = (tags: readonly string[]): AppLocale => {
   return 'en-CA';
 };
 
+/** The user's saved language if we still support it, otherwise the best match for the device languages. */
+export const pickLocale = (saved: string | null, deviceTags: readonly string[]): AppLocale =>
+  SUPPORTED_LOCALES.find((l) => l === saved) ?? resolveLocale(deviceTags);
+
 export const initI18n = (override?: AppLocale) =>
   // eslint-disable-next-line import/no-named-as-default-member -- i18next documents the default-instance API
   i18n.use(initReactI18next).init({
