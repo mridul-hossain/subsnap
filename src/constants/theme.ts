@@ -46,6 +46,21 @@ export const Colors = {
   },
 } as const;
 
+/**
+ * App-owned backdrop behind glass layers (ADR-014). `stops` are listed so contrast tests can check text on glass
+ * composited over every stop; keep them in sync with `gradient`.
+ */
+export const Backdrop = {
+  light: {
+    stops: ['#D9E4EE', '#E9EFF4', '#F6F8FA'],
+    gradient: 'linear-gradient(180deg, #D9E4EE 0%, #E9EFF4 50%, #F6F8FA 100%)',
+  },
+  dark: {
+    stops: ['#1A2633', '#111921', '#0A0E12'],
+    gradient: 'linear-gradient(180deg, #1A2633 0%, #111921 50%, #0A0E12 100%)',
+  },
+} as const;
+
 export const Radius = {
   small: 8,
   medium: 12,
