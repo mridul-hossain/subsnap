@@ -15,3 +15,13 @@ versions follow [SemVer](https://semver.org/).
 - Supabase schema with row-level security on every table, pgTAP tests and a DB CI job.
 - README, contributing guide, security policy and third-party notices; the template MIT license was replaced
   with the project's own all-rights-reserved notice.
+- Four-tab app shell (Home, Subscriptions, Savings, Settings) in English and French, with the system tab bar
+  (Liquid Glass on iOS 26). Settings shows the app version.
+- Design tokens for light and dark mode with WCAG 2.2 AA contrast enforced by tests, and a glass surface that
+  respects Reduce Transparency.
+
+### Changed
+- `npm run android` and `npm run ios` build and run the development client.
+
+### Removed
+- Expo starter screens and components.
