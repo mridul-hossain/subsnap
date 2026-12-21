@@ -3,8 +3,8 @@
 > Read this first in every session. Update it before you stop (and whenever the usage guard fires).
 > Completed sprints: `docs/handoff/archive/sprint-NN.md` (frozen). Each sprint runs in a new conversation.
 
-- **Status:** PAUSED (usage limit: 5-hour window at 80%, resets 2026-12-21 07:40 EST)  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
-- **Updated:** 2026-12-21 (session 4, end)
+- **Status:** ACTIVE  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
+- **Updated:** 2026-12-21 (session 5, auto-resumed)
 - **Sprint:** 1 — Auth and app shell (docs/sprints/sprint-01.md). Owner: sign-in is required; finish S1-6 and S1-7
   in Sprint 1 (no sprint close yet).
 - **Branch in flight:** `feat/s1-6-supabase-auth` (WIP commit, no PR yet). `main` is at PR #20.

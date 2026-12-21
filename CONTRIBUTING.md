@@ -61,6 +61,20 @@ On Windows:
 - **Memory.** The emulator needs about 2 GB of free RAM. Stop unused Docker containers (`npx supabase stop` for the local
   Supabase stack) before starting it.
 
+## Sign-in against local Supabase
+
+Without Supabase settings the app runs local-only: everything stays on the phone and nobody can sign in. To test
+sign-in, run the local stack and point the app at it:
+
+1. `npm run db:start`, then `npx supabase status` and copy the publishable key.
+2. Set both variables in the shell that starts Metro (or in your own `.env.local`, which is gitignored):
+   - `EXPO_PUBLIC_SUPABASE_URL=http://10.0.2.2:54321` on the Android emulator (`10.0.2.2` is the host machine;
+     use your computer's LAN IP on a real device).
+   - `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<publishable key>`. Only the publishable key belongs in the app, never
+     the secret or service-role key.
+3. `npx expo start --dev-client`. Sign-in codes arrive in Mailpit at http://127.0.0.1:54324 (no real email is sent).
+   A code is 6 digits and expires after 10 minutes.
+
 ## Engineering standards
 
 - **Money** is stored as integer cents plus an ISO 4217 currency code (`src/domain/money.ts`). Never add amounts in
