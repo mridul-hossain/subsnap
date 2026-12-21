@@ -11,9 +11,12 @@ Expo Router's `NativeTabs` (`expo-router/native-tabs`, SDK 58) renders the syste
 iOS 26.
 
 ## Decision
-1. **Glass is for the controls layer, not content.** Navigation bars, the tab bar, toolbars, floating actions and
-   sheets use glass. Lists, cards with prices and forms stay on solid, high-contrast surfaces so amounts stay legible.
-   This follows Apple's Human Interface Guidelines for Liquid Glass.
+1. **Layered glass over a controlled backdrop** (amended 2026-12-20 after the owner shared a reference design).
+   Screens sit on a soft, muted gradient backdrop that the app owns. Content cards (overview, summary tiles, list
+   groups), the search field, icon chips, the tab bar and sheets are frosted glass layers above it, with large, light
+   titles. Because the backdrop is ours, not arbitrary imagery, text contrast on glass is measured against the glass
+   fill composited over the backdrop's worst-case stop and tested like every other token pair. Dense data entry
+   (forms, amount fields) uses a more opaque glass fill so values stay legible.
 2. **Native first.** The tab bar uses `NativeTabs`. Custom floating chrome uses `GlassView`, gated by
    `isGlassEffectAPIAvailable()`.
 3. **One fallback surface.** Where native glass is unavailable (iOS 25 and earlier, Android), the same components
@@ -34,6 +37,8 @@ iOS 26.
 
 ## Consequences
 - The full effect appears only on iOS 26 and later. Other platforms get a consistent frosted approximation.
+- The backdrop gradient needs a gradient primitive (for example `expo-linear-gradient`); adding it is a separate,
+  justified dependency change.
 - Every screen needs a contrast check in light and dark mode, and with Reduce Transparency on, as part of the
   accessibility review.
 - Components must take their surfaces from theme tokens, which adds a small upfront cost in Sprint 1.
