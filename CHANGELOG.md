@@ -19,6 +19,7 @@ versions follow [SemVer](https://semver.org/).
   (Liquid Glass on iOS 26). Settings shows the app version.
 - Design tokens for light and dark mode with WCAG 2.2 AA contrast enforced by tests, and a glass surface that
   respects Reduce Transparency.
+- Liquid Glass look: soft gradient backdrop with frosted cards on every tab.
 
 ### Changed
 - `npm run android` and `npm run ios` build and run the development client.
