@@ -8,5 +8,25 @@
     "notNow": "Pas maintenant",
     "cancel": "Annuler",
     "save": "Enregistrer"
+  },
+  "tabs": {
+    "home": "Accueil",
+    "subscriptions": "Abonnements",
+    "savings": "Économies",
+    "settings": "Paramètres"
+  },
+  "screens": {
+    "home": {
+      "empty": "Ajoutez votre premier abonnement pour voir ce que vous dépensez chaque mois."
+    },
+    "subscriptions": {
+      "empty": "Aucun abonnement pour l’instant."
+    },
+    "savings": {
+      "empty": "Les suggestions s’afficheront ici dès que vous suivrez quelques abonnements."
+    },
+    "settings": {
+      "version": "SubSnap version {{version}}"
+    }
   }
 }
