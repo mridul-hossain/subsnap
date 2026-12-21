@@ -3,9 +3,9 @@
 > Read this first in every session. Update it before you stop (and whenever the usage guard fires).
 
 - **Status:** ACTIVE  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
-- **Updated:** 2026-12-20 (session 2)
+- **Updated:** 2026-12-20 (session 3, auto-resumed after the usage reset)
 - **Sprint:** 1 — Auth and app shell (docs/sprints/sprint-01.md)
-- **Branch in flight:** none (all work merged to `main`, through PR #13)
+- **Branch in flight:** `feat/s1-3-language-picker` (WIP, pushed, no PR yet). `main` is at PR #14.
 - **Repo:** https://github.com/mridul-hossain/subsnap (public; `main` protected: PR + `Typecheck, lint, test` required, merge commits only, no force-push or deletion) · CI: `CI` (every PR/main), `DB` (supabase/** only)
 
 ## Done
@@ -22,12 +22,17 @@
   contrast tests on glass over every backdrop stop. Next visual steps: pill search field, icon chips, summary tiles
   and list groups as real data screens arrive (Sprint 2).
 
+- S1-3 language picker (`feat/s1-3-language-picker`): choice saved with `expo-sqlite/kv-store` (sync read at
+  start), radio rows on a GlassCard in Settings, `MinTouchTarget` now 44 pt iOS / 48 dp Android. Verified on the
+  emulator: live switch (tab labels too) and the choice survives a restart. Dev client rebuilt for expo-sqlite.
+
 ## In progress
-- Nothing open. Learning guides: only 01 (TypeScript) is written in `docs/learning/` (gitignored); 02–12 remain.
+- Owner request (2026-12-20): auto-resume should open a Claude Code conversation in VS Code (kept in local
+  history) instead of Windows Terminal. Branch `chore/resume-in-vscode`.
+- Learning guides: only 01 (TypeScript) is written in `docs/learning/` (gitignored); 02–12 remain.
 
 ## Next (in order)
-1. S1-3 language picker in Settings, persisted on the device (needs a storage choice: expo-secure-store is for tokens
-   only; use expo-sqlite key-value or AsyncStorage, check SDK 58 compatibility and record the reason in the PR).
+1. Auto-resume in VS Code (see In progress).
 2. S1-4 Zustand + TanStack Query providers. S1-5 local-only mode skeleton.
 3. Learning guides 02–12, one at a time (single thread).
 4. Seed `docs/catalog-services.md` and `supabase/seed/plans.csv` with EMPTY prices (never guess prices).
