@@ -1,6 +1,7 @@
 # Handoff — current state
 
 > Read this first in every session. Update it before you stop (and whenever the usage guard fires).
+> Completed sprints: `docs/handoff/archive/sprint-NN.md` (frozen). Each sprint runs in a new conversation.
 
 - **Status:** ACTIVE  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
 - **Updated:** 2026-12-20 (session 3, auto-resumed after the usage reset)
@@ -26,14 +27,16 @@
   start), radio rows on a GlassCard in Settings, `MinTouchTarget` now 44 pt iOS / 48 dp Android. Verified on the
   emulator: live switch (tab labels too) and the choice survives a restart. Dev client rebuilt for expo-sqlite.
 
+- Agent workflow (owner request, 2026-12-20): auto-resume stays unattended in Windows Terminal, names the
+  conversation `SubSnap · Sprint N · Auto-resume <date>` and opens the project in VS Code; existing conversations
+  renamed by sprint. Sprint handoffs archived in `docs/handoff/archive/` (Sprint 0 archived).
+
 ## In progress
-- Owner request (2026-12-20): auto-resume should open a Claude Code conversation in VS Code (kept in local
-  history) instead of Windows Terminal. Branch `chore/resume-in-vscode`.
 - Learning guides: only 01 (TypeScript) is written in `docs/learning/` (gitignored); 02–12 remain.
 
 ## Next (in order)
-1. Auto-resume in VS Code (see In progress).
-2. S1-4 Zustand + TanStack Query providers. S1-5 local-only mode skeleton.
+1. S1-4 Zustand + TanStack Query providers.
+2. S1-5 local-only mode skeleton.
 3. Learning guides 02–12, one at a time (single thread).
 4. Seed `docs/catalog-services.md` and `supabase/seed/plans.csv` with EMPTY prices (never guess prices).
 
@@ -56,7 +59,11 @@
   endpoint (VS Code). Both write `.claude/state/usage.json`. PreToolUse hook `usage-guard.mjs` denies feature work at
   ≥80% of the 5-hour or weekly limit → update this file (Status: PAUSED), devlog entry, commit WIP on the feature
   branch, `node scripts/agent/pause.mjs` → Windows task `SubSnap-Resume` runs `scripts/agent/resume.ps1` 3 min after
-  the reset and opens the coding agent in Windows Terminal with a resume prompt. Log: `.claude/state/resume.log`.
+  the reset and opens the coding agent in Windows Terminal with a resume prompt (unattended), titled
+  `SubSnap · Sprint N · Auto-resume <date>`, and opens the project in VS Code. Every conversation is stored locally
+  (`~/.claude/projects/D--Projects-subsnap/`); open it in VS Code from Past Conversations or the
+  `vscode://anthropic.claude-code/open?session=…` link in `.claude/state/resume.log`, after the run has finished
+  or paused (never two processes on one session).
 - Threshold override: env `SUBSNAP_USAGE_THRESHOLD` (default 80). Cancel a scheduled resume:
   `Unregister-ScheduledTask -TaskName SubSnap-Resume`.
 

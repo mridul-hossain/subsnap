@@ -58,6 +58,9 @@ Specs: docs/prd.md, docs/recommendations.md, docs/architecture.md, docs/adr/.
 - Never push to main directly, never force-push.
 - Log every working session in docs/devlog/YYYY-MM.md (newest first) and user-visible changes in CHANGELOG.md.
 - Keep docs/handoff/HANDOFF.md current at the end of every session and whenever you stop.
+- Sprint close: copy the final HANDOFF.md to docs/handoff/archive/sprint-NN.md (frozen), start the next sprint's
+  HANDOFF.md fresh (carry over only open items), then stop and ask the owner to start a NEW conversation for the
+  next sprint. Name conversations `SubSnap · Sprint N · <topic>` (auto-resume does this itself).
 - Usage guard: a PreToolUse hook denies feature work once the 5-hour or weekly Claude usage reaches 80%.
   When it fires: update HANDOFF.md (status PAUSED), add a devlog entry, commit WIP on the feature branch,
   run `node scripts/agent/pause.mjs`, and end the turn. A scheduled task reopens Claude after the reset.
