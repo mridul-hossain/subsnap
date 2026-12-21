@@ -1,7 +1,7 @@
 -- RLS and privilege tests for every public table (DoD: "Row-level security and migration tests pass").
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(58);
+select plan(64);
 
 -- ---------- fixtures (as the migration owner) ----------
 insert into auth.users (id, email) values
@@ -53,6 +53,8 @@ select is_empty($$ delete from public.recommendations returning 1 $$, 'B cannot 
 select is_empty($$ delete from public.push_tokens returning 1 $$, 'B cannot delete A''s push tokens');
 select is_empty($$ update public.profiles set locale = 'fr-CA' where id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' returning 1 $$, 'B cannot update A''s profile');
 select isnt_empty($$ update public.profiles set locale = 'fr-CA' returning 1 $$, 'B can update their own profile');
+select throws_ok($$ update public.profiles set id = gen_random_uuid() $$, '42501', null,
+  'B cannot move their profile to another user id');
 
 select throws_ok($$ insert into public.subscriptions (id, user_id, service_id, amount_cents, currency, cycle, next_renewal)
   values (gen_random_uuid(), 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'netflix', 1, 'CAD', 'monthly', '2027-01-01') $$,
@@ -130,6 +132,12 @@ select is_empty($$ update public.subscriptions set amount_cents = 1 where id = '
   'A cannot update B''s subscription');
 select is((select count(*)::int from public.entitlements), 1, 'A can read their own entitlement');
 
+-- ---------- signed out: authenticated role, no user id in the token ----------
+select set_config('request.jwt.claims', '{"role":"authenticated"}', true);
+select is((select count(*)::int from public.profiles), 0, 'a token without a user id sees no profile');
+select is_empty($$ update public.profiles set locale = 'en-US' returning 1 $$,
+  'a token without a user id updates no profile');
+
 -- ---------- as anon ----------
 reset role;
 set local role anon;
@@ -141,6 +149,23 @@ select throws_ok($$ select * from public.entitlements $$, '42501', null, 'anon c
 select throws_ok($$ select * from public.audit_log $$, '42501', null, 'anon cannot read the audit log');
 select throws_ok($$ insert into public.app_config (key, value) values ('x', '1') $$, '42501', null,
   'anon cannot write app_config');
+
+-- ---------- sign-in and account lifecycle (as the auth service) ----------
+reset role;
+update auth.users set email_confirmed_at = now(), raw_app_meta_data = '{"provider":"apple","providers":["email","apple"]}'
+  where id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
+select is((select count(*)::int from public.profiles), 2, 'signing in again or linking a provider adds no profile');
+select is((select locale from public.profiles where id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'), 'fr-CA',
+  'signing in again keeps the user''s profile settings');
+
+delete from auth.users where id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+select is((select (select count(*) from public.profiles where id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa')
+                + (select count(*) from public.subscriptions where user_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa')
+                + (select count(*) from public.usage_checkins where user_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa')
+                + (select count(*) from public.recommendations where user_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa')
+                + (select count(*) from public.push_tokens where user_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa')
+                + (select count(*) from public.entitlements where user_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'))::int,
+  0, 'deleting an account removes all of its data');
 
 select * from finish();
 rollback;
