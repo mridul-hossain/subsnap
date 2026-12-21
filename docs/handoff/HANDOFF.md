@@ -5,7 +5,7 @@
 - **Status:** ACTIVE  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
 - **Updated:** 2026-12-20 (session 2)
 - **Sprint:** 1 — Auth and app shell (docs/sprints/sprint-01.md)
-- **Branch in flight:** none (all work merged to `main`; latest merge c44a71f, PR #11)
+- **Branch in flight:** none (all work merged to `main`, through PR #13)
 - **Repo:** https://github.com/mridul-hossain/subsnap (public; `main` protected: PR + `Typecheck, lint, test` required, merge commits only, no force-push or deletion) · CI: `CI` (every PR/main), `DB` (supabase/** only)
 
 ## Done
@@ -18,19 +18,19 @@
 - ADR-014 Liquid Glass visual language and the Sprint 1 board (PR #9).
 - S1-1 design tokens, WCAG contrast tests, `useReduceTransparency`, `GlassSurface` (PR #10).
 - S1-2 four-tab shell (Home, Subscriptions, Savings, Settings), EN/FR, starter code removed (PR #11).
+- S1-2b glass pass (PR #13): gradient backdrop via native `backgroundImage` (no new dependency), `GlassCard`,
+  contrast tests on glass over every backdrop stop. Next visual steps: pill search field, icon chips, summary tiles
+  and list groups as real data screens arrive (Sprint 2).
 
 ## In progress
 - Nothing open. Learning guides: only 01 (TypeScript) is written in `docs/learning/` (gitignored); 02–12 remain.
 
 ## Next (in order)
-1. S1-2b glass visual pass from the owner's reference (`docs/owner/glass-ui-reference.webp`, ADR-014 amended):
-   gradient backdrop (needs `expo-linear-gradient` via `npx expo install`, justify in the PR), glass cards/tiles on
-   Home, contrast tests for text on glass composited over the backdrop.
-2. S1-3 language picker in Settings, persisted on the device (needs a storage choice: expo-secure-store is for tokens
+1. S1-3 language picker in Settings, persisted on the device (needs a storage choice: expo-secure-store is for tokens
    only; use expo-sqlite key-value or AsyncStorage, check SDK 58 compatibility and record the reason in the PR).
-3. S1-4 Zustand + TanStack Query providers. S1-5 local-only mode skeleton.
-4. Learning guides 02–12, one at a time (single thread).
-5. Seed `docs/catalog-services.md` and `supabase/seed/plans.csv` with EMPTY prices (never guess prices).
+2. S1-4 Zustand + TanStack Query providers. S1-5 local-only mode skeleton.
+3. Learning guides 02–12, one at a time (single thread).
+4. Seed `docs/catalog-services.md` and `supabase/seed/plans.csv` with EMPTY prices (never guess prices).
 
 ## Local environment (this laptop)
 - Emulator: `emulator -avd SubSnap_Lean -gpu swiftshader_indirect -no-boot-anim -no-audio` (host GPU rendering leaves
