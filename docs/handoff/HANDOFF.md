@@ -3,10 +3,10 @@
 > Read this first in every session. Update it before you stop (and whenever the usage guard fires).
 > Completed sprints: `docs/handoff/archive/sprint-NN.md` (frozen). Each sprint runs in a new conversation.
 
-- **Status:** ACTIVE  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
-- **Updated:** 2026-12-20 (session 3, auto-resumed after the usage reset)
+- **Status:** PAUSED (usage limit: 5-hour window at 80%, resets 2026-12-21 02:40 EST)  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
+- **Updated:** 2026-12-20 (session 3, end)
 - **Sprint:** 1 — Auth and app shell (docs/sprints/sprint-01.md)
-- **Branch in flight:** `feat/s1-3-language-picker` (WIP, pushed, no PR yet). `main` is at PR #14.
+- **Branch in flight:** `feat/s1-4-providers`, PR #17 open, CI not yet checked. `main` is at PR #16.
 - **Repo:** https://github.com/mridul-hossain/subsnap (public; `main` protected: PR + `Typecheck, lint, test` required, merge commits only, no force-push or deletion) · CI: `CI` (every PR/main), `DB` (supabase/** only)
 
 ## Done
@@ -27,16 +27,21 @@
   start), radio rows on a GlassCard in Settings, `MinTouchTarget` now 44 pt iOS / 48 dp Android. Verified on the
   emulator: live switch (tab labels too) and the choice survives a restart. Dev client rebuilt for expo-sqlite.
 
+- S1-4: one shared TanStack Query client (`src/state/query.ts`) provided in the root layout; queries treat
+  "app in the foreground" as focus. Zustand deferred to S1-5 (no UI state existed yet to put in a store).
 - Agent workflow (owner request, 2026-12-20): auto-resume stays unattended in Windows Terminal, names the
   conversation `SubSnap · Sprint N · Auto-resume <date>` and opens the project in VS Code; existing conversations
   renamed by sprint. Sprint handoffs archived in `docs/handoff/archive/` (Sprint 0 archived).
 
 ## In progress
+- PR #17 (S1-4): code, tests, emulator check, inline security review and docs are all done. On resume: check
+  `gh pr checks 17`; if green, `gh pr merge 17 --merge` (keep the branch), then start S1-5 off a fresh `main`.
 - Learning guides: only 01 (TypeScript) is written in `docs/learning/` (gitignored); 02–12 remain.
 
 ## Next (in order)
-1. S1-4 Zustand + TanStack Query providers.
-2. S1-5 local-only mode skeleton.
+1. Merge PR #17 (see In progress).
+2. S1-5 local-only mode skeleton: add Zustand (`npx expo install zustand`) for the account-mode store
+   (local vs signed in); the app must work fully without an account.
 3. Learning guides 02–12, one at a time (single thread).
 4. Seed `docs/catalog-services.md` and `supabase/seed/plans.csv` with EMPTY prices (never guess prices).
 
