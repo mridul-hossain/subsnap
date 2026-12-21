@@ -6,7 +6,7 @@
 - **Status:** ACTIVE  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
 - **Updated:** 2026-12-21 (session 4, auto-resumed)
 - **Sprint:** 1 — Auth and app shell (docs/sprints/sprint-01.md)
-- **Branch in flight:** `feat/s1-5-local-mode` (S1-5 PR). `main` is at PR #17.
+- **Branch in flight:** `chore/s1-8-profile-rls-tests` (S1-8 PR). `main` is at PR #18.
 - **Repo:** https://github.com/mridul-hossain/subsnap (public; `main` protected: PR + `Typecheck, lint, test` required, merge commits only, no force-push or deletion) · CI: `CI` (every PR/main), `DB` (supabase/** only)
 
 ## Done
@@ -31,22 +31,24 @@
   "app in the foreground" as focus (PR #17, merged).
 - S1-5 local-only mode skeleton: Zustand 5 store `useAccount` (`src/state/account.ts`, mode `local` by default;
   S1-6 sets `signedIn` from the Supabase session) and an Account card in Settings, EN/FR. Not persisted: the
-  signed-in state will come from the stored session.
+  signed-in state will come from the stored session (PR #18, merged).
+- S1-8 profile RLS tests for sign-in flows (`chore/s1-8-profile-rls-tests`): 64 pgTAP assertions (was 58):
+  profile id cannot be moved, a token without a user id sees nothing, re-sign-in or provider linking keeps one
+  profile and its settings, account deletion removes all user data (audit log kept by design).
 - Agent workflow (owner request, 2026-12-20): auto-resume stays unattended in Windows Terminal, names the
   conversation `SubSnap · Sprint N · Auto-resume <date>` and opens the project in VS Code; existing conversations
   renamed by sprint. Sprint handoffs archived in `docs/handoff/archive/` (Sprint 0 archived).
 
 ## In progress
-- S1-5 PR: code, tests, inline security and a11y/i18n review, docs done. If unmerged on resume: check its CI,
+- S1-8 PR: tests pass locally (`npm run db:test`), docs done. If unmerged on resume: check its CI (`CI` + `DB`),
   merge with `--merge` (keep the branch).
 - Learning guides: only 01 (TypeScript) is written in `docs/learning/` (gitignored); 02–12 remain.
 
 ## Next (in order)
-1. Merge the S1-5 PR (see In progress).
-2. S1-8 profile RLS tests for sign-in flows (needs local Supabase: `npm run db:start`). S1-6/S1-7 stay blocked
-   on the owner's accounts.
+1. Merge the S1-8 PR (see In progress). Sprint 1 then has only S1-6/S1-7 left, both blocked on the owner's
+   accounts (S0-11 to S0-13).
+2. Seed `docs/catalog-services.md` and `supabase/seed/plans.csv` with EMPTY prices (never guess prices).
 3. Learning guides 02–12, one at a time (single thread).
-4. Seed `docs/catalog-services.md` and `supabase/seed/plans.csv` with EMPTY prices (never guess prices).
 
 ## Local environment (this laptop)
 - Emulator: `emulator -avd SubSnap_Lean -gpu swiftshader_indirect -no-boot-anim -no-audio` (host GPU rendering leaves
