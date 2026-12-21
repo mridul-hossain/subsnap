@@ -24,21 +24,21 @@ afterEach(() => jest.restoreAllMocks());
 it('uses native glass when the platform supports it', async () => {
   mockNativeGlass = true;
   reduceTransparency(false);
-  render(<GlassSurface testID="surface" />);
+  await render(<GlassSurface testID="surface" />);
   await waitFor(() => expect(screen.getByTestId('native-glass')).toBeTruthy());
 });
 
 it('falls back to the frosted fill without native glass', async () => {
   mockNativeGlass = false;
   reduceTransparency(false);
-  render(<GlassSurface testID="surface" />);
+  await render(<GlassSurface testID="surface" />);
   await waitFor(() => expect(background()).toBe(Colors.light.glassFill));
 });
 
 it('turns solid when Reduce Transparency is on, even with native glass', async () => {
   mockNativeGlass = true;
   reduceTransparency(true);
-  render(<GlassSurface testID="surface" />);
+  await render(<GlassSurface testID="surface" />);
   await waitFor(() => expect(background()).toBe(Colors.light.surface));
   expect(screen.queryByTestId('native-glass')).toBeNull();
 });
