@@ -4,6 +4,9 @@
 -- rejected.
 begin;
 create extension if not exists pgtap with schema extensions;
+-- Run as postgres: the hosted CLI login role cannot use the `extensions` schema, where pgTAP lives.
+set local role postgres;
+set local search_path = public, extensions;
 select plan(4);
 
 select lives_ok(

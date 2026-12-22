@@ -1,6 +1,9 @@
 -- RLS and privilege tests for every public table (DoD: "Row-level security and migration tests pass").
 begin;
 create extension if not exists pgtap with schema extensions;
+-- Run as postgres: the hosted CLI login role cannot use the `extensions` schema, where pgTAP lives.
+set local role postgres;
+set local search_path = public, extensions;
 select plan(64);
 
 -- ---------- fixtures (as the migration owner) ----------
@@ -142,7 +145,7 @@ select is_empty($$ update public.profiles set locale = 'en-US' returning 1 $$,
   'a token without a user id updates no profile');
 
 -- ---------- as anon ----------
-reset role;
+set local role postgres;
 set local role anon;
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
 select is((select count(*)::int from public.service_plans), 1, 'anon can read the plan catalog');
@@ -154,7 +157,7 @@ select throws_ok($$ insert into public.app_config (key, value) values ('x', '1')
   'anon cannot write app_config');
 
 -- ---------- sign-in and account lifecycle (as the auth service) ----------
-reset role;
+set local role postgres;
 create temp table profiles_before as select count(*)::int as n from public.profiles;
 update auth.users set email_confirmed_at = now(), raw_app_meta_data = '{"provider":"apple","providers":["email","apple"]}'
   where id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';

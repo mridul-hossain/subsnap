@@ -14,6 +14,6 @@ Goal: everything runs end to end. Exit: dev build on iPhone with live reload; CI
 | S0-8 | Docs: PRD, recommendations spec, architecture, 13 ADRs, data inventory | Dev | Done |
 | S0-9 | GitHub repo (public), CI (typecheck, lint, format, jest, agent tests, audit), PR/issue templates | Dev | Done |
 | S0-10 | Supabase init, schema migration with RLS, pgTAP tests, CI DB job | Dev | Done |
-| S0-11 | Accounts: Apple Developer, Google Play, Expo, Supabase, RevenueCat, Sentry | **Owner** | To do |
-| S0-12 | `eas init`, first development build on iPhone + Android | Owner + Dev | Blocked on S0-11 |
-| S0-13 | Staging Supabase project + link (asks first) | Owner + Dev | Blocked on S0-11 |
+| S0-11 | Accounts: Apple Developer, Google Play, Expo, Supabase, RevenueCat, Sentry | **Owner** | In progress: Expo and Supabase done (2026-12-22); Apple Developer, Google Play, RevenueCat, Sentry to do |
+| S0-12 | `eas init`, first development build on iPhone + Android | Owner + Dev | In progress: EAS project @mridulhossain/subsnap linked (PR #28); cloud builds deferred by the owner; iPhone needs Apple Developer |
+| S0-13 | Staging Supabase project + link (asks first) | Owner + Dev | Done: `subsnap-staging` (Canada Central), migrations applied, pgTAP suite passes on staging |

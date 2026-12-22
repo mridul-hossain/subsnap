@@ -1,6 +1,9 @@
 -- In-app account deletion (US-05, App Store 5.1.1(v)): public.delete_account() removes only the caller.
 begin;
 create extension if not exists pgtap with schema extensions;
+-- Run as postgres: the hosted CLI login role cannot use the `extensions` schema, where pgTAP lives.
+set local role postgres;
+set local search_path = public, extensions;
 select plan(11);
 
 insert into auth.users (id, email) values
@@ -29,7 +32,7 @@ select set_config('request.jwt.claims', '{"sub":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaa
 select lives_ok('select public.delete_account()', 'user A deletes their account');
 -- The old access token still works until it expires: a retry must not log a second deletion.
 select lives_ok('select public.delete_account()', 'a retry with the old token does nothing');
-reset role;
+set local role postgres;
 
 select is((select count(*)::int from auth.users where id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'), 0,
   'the auth user is gone');
