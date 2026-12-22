@@ -12,8 +12,11 @@ begin
   if uid is null then
     raise exception 'not signed in' using errcode = '42501';
   end if;
-  insert into public.audit_log (user_id, action) values (uid, 'account_deleted');
   delete from auth.users where id = uid;
+  -- A deleted user's access token stays valid until it expires; a retry must not log a second deletion.
+  if found then
+    insert into public.audit_log (user_id, action) values (uid, 'account_deleted');
+  end if;
 end;
 $$;
 

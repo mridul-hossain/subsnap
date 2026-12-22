@@ -44,6 +44,9 @@ currency, never floats.
 ## API, jobs and client state
 - CRUD via PostgREST with types from `supabase gen types`.
 - Edge Functions: `POST /sync`, `POST /revenuecat-webhook`, `POST /delete-account`, `GET /export`; v2 `POST /review-summary`.
+- Account deletion in the app calls the `public.delete_account()` RPC (security definer, caller only): one
+  transaction deletes the auth user (all user tables cascade) and writes the `audit_log` row. `POST /delete-account`
+  wraps it later to revoke the Apple token (S1-7) and to serve the public web deletion page.
 - Catalog read through PostgREST, cached in SQLite, refreshed at launch when older than 7 days.
 - Recommendations computed on device; only their status rows sync.
 - pg_cron: daily `reminder-fanout`; monthly stale-plan and cancel-link check.

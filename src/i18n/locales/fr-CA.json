@@ -53,6 +53,7 @@
         "deleteTitle": "Supprimer votre compte?",
         "deleteBody": "Votre compte SubSnap et tout ce qui y est enregistré seront supprimés définitivement. Cette action est irréversible.",
         "deleteConfirm": "Supprimer",
+        "deleted": "Votre compte a été supprimé.",
         "errors": {
           "invalidEmail": "Entrez une adresse courriel valide.",
           "badCode": "Ce code est erroné ou expiré. Vérifiez-le ou demandez-en un nouveau.",

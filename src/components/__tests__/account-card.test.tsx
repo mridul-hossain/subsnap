@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { AccessibilityInfo } from 'react-native';
 
 import { AccountCard } from '@/components/account-card';
 import i18n, { initI18n } from '@/i18n';
@@ -75,7 +76,9 @@ it('deletes the account only after one confirmation, and Cancel keeps it', async
   expect(screen.queryByRole('header', { name: 'Delete your account?' })).toBeNull();
   expect(deleteAccount).not.toHaveBeenCalled();
 
+  const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
   await press('Delete account');
   await press('Delete');
   expect(deleteAccount).toHaveBeenCalledTimes(1);
+  expect(announce).toHaveBeenCalledWith('Your account was deleted.');
 });

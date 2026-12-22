@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, TextInput, type TextInputProps } from 'react-native';
+import { AccessibilityInfo, StyleSheet, Text, TextInput, type TextInputProps } from 'react-native';
 
 import { ConfirmSheet } from '@/components/confirm-sheet';
 import { PillButton } from '@/components/pill-button';
@@ -59,7 +59,13 @@ export function AccountCard() {
   };
   const confirmDelete = () => {
     setConfirmingDelete(false);
-    void act(deleteAccount, reset);
+    // Clear now: the auth listener shows the sign-in form before deleteAccount() returns.
+    setEmail('');
+    void act(deleteAccount, () => {
+      reset();
+      // The card silently turns into the sign-in form; tell screen-reader users it worked (WCAG 4.1.3).
+      AccessibilityInfo.announceForAccessibility(t('screens.settings.signIn.deleted'));
+    });
   };
 
   const field: TextInputProps = {
@@ -82,7 +88,10 @@ export function AccountCard() {
           <PillButton
             label={t('screens.settings.signIn.signOut')}
             busy={busy}
-            onPress={() => act(signOut, reset)}
+            onPress={() => {
+              setEmail('');
+              void act(signOut, reset);
+            }}
           />
           <PillButton
             tone="danger"

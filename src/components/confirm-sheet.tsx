@@ -41,6 +41,7 @@ export function ConfirmSheet(props: Props) {
         />
         <View
           accessibilityViewIsModal
+          onAccessibilityEscape={onCancel}
           style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.glassBorder }]}>
           <ScrollView contentContainerStyle={styles.content} bounces={false}>
             <View
