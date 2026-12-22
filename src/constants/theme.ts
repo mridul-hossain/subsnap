@@ -26,6 +26,9 @@ export const Colors = {
     // Frosted fallback where native glass is unavailable (Android, iOS < 26). Reduce Transparency uses `surface`.
     glassFill: 'rgba(255,255,255,0.78)',
     glassBorder: 'rgba(0,0,0,0.08)',
+    // Destructive confirmation: soft badge behind the danger icon, and the dim behind modal sheets.
+    dangerSoft: '#FDECEA',
+    scrim: 'rgba(0,0,0,0.35)',
   },
   dark: {
     text: '#FFFFFF',
@@ -43,6 +46,8 @@ export const Colors = {
     warning: '#FFB340',
     glassFill: 'rgba(28,28,30,0.78)',
     glassBorder: 'rgba(255,255,255,0.14)',
+    dangerSoft: '#3A1D1C',
+    scrim: 'rgba(0,0,0,0.6)',
   },
 } as const;
 

@@ -36,6 +36,14 @@ describe.each(['light', 'dark'] as const)('%s theme', (scheme) => {
   it('white text on the tint fill meets 4.5:1 (primary buttons)', () => {
     expect(contrastRatio(c.onTint, c.tint)).toBeGreaterThanOrEqual(4.5);
   });
+
+  it('button text on the danger fill meets 4.5:1 (destructive buttons)', () => {
+    expect(contrastRatio(c.onTint, c.danger)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('the danger icon on its soft badge meets 3:1 (non-text contrast)', () => {
+    expect(contrastRatio(c.danger, c.dangerSoft)).toBeGreaterThanOrEqual(3);
+  });
 });
 
 describe('composite', () => {
