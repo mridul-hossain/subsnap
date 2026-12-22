@@ -49,7 +49,11 @@
   ship a fixed `plist`.
 
 ## In progress
-- S1-6 part 2 on `feat/s1-6-sign-in-ui` (just started).
+- S1-6 part 2 on `feat/s1-6-sign-in-ui`: `src/state/sign-in.ts` (request/verify code, sign out; Supabase errors
+  mapped to reason codes) and the Settings Account card (email → code → signed in as <email> → Sign out), EN/FR.
+  Verified on the emulator against local Supabase: invalid email, wrong code, real code from Mailpit, session kept
+  after a restart, French strings, sign out. supabase-js works on RN 0.88 without `react-native-url-polyfill`.
+  Remaining: open the PR, merge when CI is green.
 - Learning guides: only 01 (TypeScript) is written in `docs/learning/` (gitignored); 02–12 remain.
 
 ## Next (in order)
@@ -69,6 +73,11 @@
 - Stopped to free RAM: local Supabase (`npm run db:start` to restart) and the owner's automarket containers
   (`docker compose up` in that project).
 - `android/local.properties` holds `cmake.dir` for CMake 3.31.6; re-add it after `npx expo prebuild --clean`.
+- Dev client rebuilt 2026-12-21 with `expo-secure-store`. Local Supabase is running; the emulator test account is
+  `tester@example.test`. To start Metro with the Supabase variables, read `PUBLISHABLE_KEY` from
+  `npx supabase status -o env` into `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (never print it) and set
+  `EXPO_PUBLIC_SUPABASE_URL=http://10.0.2.2:54321`. The emulator drops fast `adb input text` keystrokes: type in
+  short chunks. Reopen the app with `adb reverse tcp:8081 tcp:8081` and the `exp+subsnap://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081` link.
 
 ## Blocked on the owner (cannot be done by the dev agent)
 - S0-11 accounts: Apple Developer (US$99/yr), Google Play Console (US$25), Expo (free), Supabase (free → Pro at launch),
