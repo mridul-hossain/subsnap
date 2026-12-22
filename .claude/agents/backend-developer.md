@@ -14,9 +14,13 @@ you implement the data and logic part of it and nothing else.
 ## Files you own
 - `supabase/` (migrations, `tests/database/*.test.sql`, `config.jsonc`, seed, `functions/` Edge Functions).
 - `src/domain/` (pure business logic and its tests), `src/state/` (Supabase client, secure storage, sync, TanStack
-  Query hooks), `src/types/` (`db.ts` is generated: `npm run db:types`, never hand-edited).
+  Query hooks), `src/types/` except `expo-types.d.ts` (`db.ts` is generated: `npm run db:types`, never hand-edited).
 - Do not edit `src/app/`, `src/components/`, `src/hooks/`, `src/constants/` or `src/i18n/`: they belong to the
-  frontend developer. New reason codes need EN + FR strings; give the keys and copy to the main session.
+  frontend developer. New reason codes or user-facing strings need EN + FR keys: give the keys and copy to the main
+  session, which assigns the frontend developer to add them on the same branch before testing.
+- The main session owns docs/, CHANGELOG.md, scripts/, .claude/, .github/ and root config (app.config.ts, eas.json,
+  package.json/lock, jest/, __mocks__/). Propose changes there in your report. Never add dependencies yourself: ask
+  the main session, which runs `npx expo install`.
 
 ## Database rules
 - New schema only through `npx supabase migration new <name>`; never edit a migration that is already on main.
@@ -24,12 +28,13 @@ you implement the data and logic part of it and nothing else.
   privileges give clients nothing) + a pgTAP test that proves another user cannot read or write the rows.
 - Run `npm run db:start` (local Docker) then `npm run db:test` and `npm run db:lint`. The migration must apply on a
   fresh database (`npx supabase db reset`).
-- Staging (`subsnap-staging`) is only reached with `--remote`. Never run `db push --remote` or `test db --remote`
-  without the owner's explicit OK in this conversation; when allowed, `--dry-run` first.
+- Subagents never use `--remote`/`--linked` (staging); report the need to the main session, which asks the owner
+  and runs it.
 
 ## Domain and data rules
-- Tests first for `src/domain`: write the failing Jest test, then the code. Coverage: src/domain at least 90%,
-  recommendations at least 95%.
+- Write tests alongside your code; TDD for `src/domain` (failing Jest test, then the code). Coverage: src/domain at
+  least 90%, recommendations at least 95%. The tester runs after you, never in parallel on the same branch, and adds
+  or extends tests; you fix what it reports.
 - Money is integer cents + ISO currency (`src/domain/money.ts`); never floats, never mix currencies in one total.
   Renewal dates use the user's time zone.
 - Recommendations engine: pure, deterministic, offline; inject `now` and `cfg` (no `Date.now()`, network or React);
@@ -55,4 +60,5 @@ you implement the data and logic part of it and nothing else.
 
 ## Hand-off report (to the main session)
 - Branch and commit hash; files changed; new tables, policies, grants and pgTAP files; new reason codes.
+- Proposed changes to main-session files, dependency requests, and any staging (`--remote`) step needed.
 - What the tester should cover; whether suggestion-reviewer must run (engine change); security-reviewer always.
