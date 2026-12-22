@@ -25,7 +25,9 @@ whenever another social sign-in is offered, using Apple's own button.
 4. **No passwords:** a trigger on `auth.users` clears every password (migration `no_password_signups`). Otherwise
    anyone could call the public sign-up API with a victim's email and a password, and that password would survive
    the victim's later code or Google sign-in (account pre-hijacking). Clearing, not rejecting, because Supabase gives
-   email-code users a random password internally.
+   email-code users a random password internally. Email confirmation is also on, so a password sign-up gets no
+   session (and no refresh token) until the emailed code is verified; both templates send the same code email.
+   Hosted projects must keep "Confirm email" on.
 5. **Google SDK session:** signed out right after the ID token is read, so sign-out and deletion need no Google call
    and the next person always sees the account chooser.
 

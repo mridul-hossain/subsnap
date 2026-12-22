@@ -46,9 +46,13 @@ export function AccountCard() {
     setError(null);
     const failure = await call();
     setBusy(false);
-    if (failure) setError(failure);
-    else next();
+    if (!failure) return next();
+    setError(failure);
+    // The alert text's live region is Android-only; VoiceOver needs an explicit announcement.
+    AccessibilityInfo.announceForAccessibility(t(`screens.settings.signIn.errors.${failure}`));
   };
+  // Apple/Google: the auth listener switches the card on success, and a cancel keeps what was typed.
+  const stay = () => undefined;
 
   const sendCode = () =>
     isEmail(email)
@@ -130,6 +134,7 @@ export function AccountCard() {
                 <Apple.AppleAuthenticationButton
                   accessibilityRole="button"
                   accessibilityLabel={t('screens.settings.signIn.apple')}
+                  accessibilityState={{ busy, disabled: busy }}
                   buttonType={Apple.AppleAuthenticationButtonType.CONTINUE}
                   buttonStyle={
                     scheme === 'dark'
@@ -139,7 +144,7 @@ export function AccountCard() {
                   cornerRadius={MinTouchTarget / 2}
                   style={styles.apple}
                   onPress={() => {
-                    if (!busy) void act(signInWithApple, reset);
+                    if (!busy) void act(signInWithApple, stay);
                   }}
                 />
               )}
@@ -149,7 +154,7 @@ export function AccountCard() {
                   tone="neutral"
                   label={t('screens.settings.signIn.google')}
                   busy={busy}
-                  onPress={() => act(signInWithGoogle, reset)}
+                  onPress={() => act(signInWithGoogle, stay)}
                 />
               )}
               <BodyText>{t('screens.settings.signIn.hint')}</BodyText>

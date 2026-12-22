@@ -75,16 +75,22 @@ it('shows a translated error when the code is wrong', async () => {
   await fireEvent.changeText(screen.getByLabelText('Email'), 'a@example.ca');
   await press('Email me a code');
   await fireEvent.changeText(screen.getByLabelText('6-digit code'), '000000');
+  const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
   await press('Sign in');
   expect(screen.getByRole('alert')).toHaveTextContent(/wrong or has expired/);
+  // VoiceOver hears it too (the live region is Android-only).
+  expect(announce).toHaveBeenCalledWith(expect.stringMatching(/wrong or has expired/));
 });
 
 it('offers Apple and Google when available, and starts each sign-in', async () => {
   await render(<AccountCard />);
+  await fireEvent.changeText(screen.getByLabelText('Email'), 'a@example.ca');
   await press('Continue with Apple');
   expect(signInWithApple).toHaveBeenCalledTimes(1);
   await press('Continue with Google');
   expect(signInWithGoogle).toHaveBeenCalledTimes(1);
+  // A cancelled or finished Apple/Google sheet keeps what was typed.
+  expect(screen.getByLabelText('Email')).toHaveDisplayValue('a@example.ca');
 });
 
 it('hides Apple when the device lacks it and Google when it is not configured', async () => {

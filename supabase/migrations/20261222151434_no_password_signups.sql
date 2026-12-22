@@ -14,5 +14,9 @@ $$;
 
 revoke all on function public.clear_password() from public, anon, authenticated;
 
+-- Also drops passwords set through the admin API (createUser/updateUser succeed, the password is ignored).
 create trigger clear_password before insert or update of encrypted_password on auth.users
   for each row execute function public.clear_password();
+
+-- Accounts that already have a password (none expected) lose it too; the trigger above clears it.
+update auth.users set encrypted_password = '' where encrypted_password <> '';

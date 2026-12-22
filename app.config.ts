@@ -64,7 +64,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   plugins: [
     'expo-router',
-    'expo-localization',
+    // Declares EN/FR so iOS shows native text (e.g. Apple's sign-in button) in French on French devices.
+    ['expo-localization', { supportedLocales: ['en', 'fr'] }],
     'expo-sqlite',
     ...googlePlugin,
     [

@@ -78,11 +78,19 @@
      password). Checked against local auth: password sign-up then password login fails (400), email-code request and
      verify work (200). Hosted needs the same migration (normal `db push`). (b) Google SDK signed out right after the
      token is read. (c) Google nonce skip recorded as an accepted risk in ADR-015; no token logging in `src/state`.
-   - Still open: Google button may not meet Google's branding rules (G logo, Roboto); Jest per-test timeout raised to
-     20 s; Apple token revocation on deletion belongs in the `/delete-account` Edge Function (needs the Apple secret
-     server-side); `GoogleSignin.revokeAccess()` on deletion not done (no Google session is kept anyway).
-   - Remaining: security-reviewer + a11y-i18n-reviewer, then the PR, merge when green. Device testing waits on the
-     owner's Apple/Google accounts, client IDs and a dev-client rebuild (S0-11).
+   - Reviews (security + a11y/i18n, parallel agents): security blocker found and fixed: with confirmations off a
+     password sign-up returned a live session the trigger didn't revoke. `auth.email.enable_confirmations` is now
+     true (both templates send the code); checked locally: password sign-up returns no session, new-user code sign-in
+     and repeat code request work. Migration also clears existing passwords. A11y fixes: errors announced on iOS,
+     Apple/Google cancel keeps the typed email, Apple button busy state, `supportedLocales` en/fr so Apple's button
+     text follows a French device.
+   - Still open before release: Google button branding (official G logo, Roboto, Google's fills) before enabling
+     Google; Apple button text vs label when the in-app language differs from the device language (check with
+     VoiceOver on a device); success announcement after social sign-in (minor); Apple token revocation in
+     `/delete-account`; hosted staging must run the migration and keep "Confirm email" on (S0-13); Jest per-test
+     timeout is 20 s.
+   - Remaining: push, open the PR, merge when green. Device testing waits on the owner's Apple/Google accounts,
+     client IDs and a dev-client rebuild (S0-11; `supportedLocales` also needs the rebuild).
 2. CLAUDE.md "private repo" line corrected to public (in the S1-7 branch).
 
 ## Next (in order)
