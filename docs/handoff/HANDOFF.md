@@ -4,11 +4,11 @@
 > Completed sprints: `docs/handoff/archive/sprint-NN.md` (frozen). Each sprint runs in a new conversation.
 
 - **Status:** PAUSED (usage limit; 5-hour window resets 2026-12-22 03:10)  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
-- **Updated:** 2026-12-21 23:25 (session 5)
+- **Updated:** 2026-12-22 10:00 (main history rewrite finished)
 - **Sprint:** 1 — Auth and app shell (docs/sprints/sprint-01.md). Owner: sign-in is required; finish S1-6 and S1-7
   in Sprint 1 (no sprint close yet).
-- **Branch in flight:** `feat/s1-7-apple-google-signin` (local only, NOT pushed; commits `741ea30`, `112dbf9`, plus
-  this handoff). `main` on GitHub is at `5743e65` (PR #25), NOT yet rewritten; see "In progress" first.
+- **Branch in flight:** `feat/s1-7-apple-google-signin` (local only, NOT pushed; rebased onto the rewritten `main`:
+  commits `1cf4a4e`, `12a6f09`, plus handoff commits). `main` on GitHub is at `8a6311a` (PR #25, history rewritten).
 - **Repo:** https://github.com/mridul-hossain/subsnap (public; `main` protected: PR + `Typecheck, lint, test` required, merge commits only, no force-push or deletion) · CI: `CI` (every PR/main), `DB` (supabase/** only)
 
 ## Done
@@ -61,24 +61,16 @@
   tooling, none ship in the app, no safe override exists; recheck at the next SDK bump.
 - Learning guides 01–12 all written in `docs/learning/` (gitignored). Guide 10 teaches RevenueCat/Sentry/PostHog from
   the ADRs (not installed yet); guide 08's Maestro part is description only.
+- Main history rewrite (owner-approved one-time exception), DONE 2026-12-22; do not run it again. Dependabot's commit
+  now carries the owner's noreply identity. `main` went from `5743e65` to `8a6311a` (60 commits, same files); force
+  pushes were allowed only for that push and are blocked again; CI and DB passed. Commit IDs quoted in older docs and
+  PRs no longer match `main`.
+  - Never merge a branch based on the old history: rebase it first. 23 older remote branches still have old commits.
+  - Local `main` still needs `git branch -f main origin/main`. Local `backup/s1-7-pre-rebase` holds S1-7 before the
+    rebase: never push it, delete it once S1-7 is merged.
 
 ## In progress
-1. **Main history rewrite (owner approved a one-time exception on 2026-12-21: "Rewrite main's history").** Goal:
-   Dependabot off the GitHub contributors list. Its only commit on main is `078dd7e` (PR #2).
-   - Done: rewritten clone at `C:/Users/mridu/AppData/Local/Temp/claude/s/246802025478/scratchpad/rewrite` (git
-     filter-repo with a mailmap: Dependabot → owner noreply identity, its `Signed-off-by` line removed). Checked:
-     60 commits, same tree as `5743e65`, zero Dependabot authors/committers. New main tip `8a6311a`. The scratchpad
-     can be wiped by a reboot; if it is gone, redo it (mailmap line:
-     `Md Mridul Hossain <59077783+mridul-hossain@users.noreply.github.com> <49699333+dependabot[bot]@users.noreply.github.com>`).
-   - Remaining: from that clone, `git push --force-with-lease=main:5743e655cbd7f76f87aee3547c430315cca91e99 origin main`.
-     Classic protection has `allow_force_pushes: false` (enforce_admins off); if GitHub rejects, briefly allow force
-     pushes, push, restore. If Claude's permissions deny the push, ask the owner to run it with `!`.
-     Rollback: `git push --force-with-lease=main:8a6311a origin 5743e655cbd7f76f87aee3547c430315cca91e99:main`.
-   - After the push: `git fetch` and `git branch -f main origin/main` locally; rebase the unpushed S1-7 branch:
-     `git rebase --onto origin/main a7d231f feat/s1-7-apple-google-signin`; check the contributors list
-     (`gh api repos/mridul-hossain/subsnap/contributors`; GitHub can take a while to refresh). Note in the devlog
-     that commit IDs quoted in older docs/PRs no longer match main.
-2. **S1-7 Apple and Google sign-in** on `feat/s1-7-apple-google-signin` (written by an agent; 162 tests, db tests
+1. **S1-7 Apple and Google sign-in** on `feat/s1-7-apple-google-signin` (written by an agent; 162 tests, db tests
    pass): `src/state/social-sign-in.ts`, account card buttons, ADR-015, `expo-apple-authentication`, `expo-crypto`,
    `@react-native-google-signin/google-signin` 17, `supabase/config.jsonc` providers via `env(...)`. Before the PR:
    - Fix the automatic security review findings: (a) account pre-hijacking via identity linking: turn on
@@ -91,10 +83,10 @@
      server-side).
    - Then run security-reviewer + a11y-i18n-reviewer, open the PR, merge when green. Testing on devices waits on the
      owner's Apple/Google accounts, client IDs and a dev-client rebuild (S0-11).
-3. CLAUDE.md says the repo is a "private repo"; it is public (`gh repo view`). Fix that line in the next docs PR.
+2. CLAUDE.md says the repo is a "private repo"; it is public (`gh repo view`). Fix that line in the next docs PR.
 
 ## Next (in order)
-1. Finish In progress 1, then 2.
+1. Finish In progress 1 (S1-7).
 2. Sprint 2 (new conversation): seed `docs/catalog-services.md` and `supabase/seed/plans.csv` with EMPTY prices (never guess prices).
 
 ## Local environment (this laptop)
