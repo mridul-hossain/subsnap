@@ -1,6 +1,31 @@
 import { AuthApiError, AuthRetryableFetchError } from '@supabase/supabase-js';
 
-import { isCode, isEmail, signInError } from '../sign-in';
+import { deleteAccount, isCode, isEmail, signInError } from '../sign-in';
+
+const mockClient = {
+  rpc: jest.fn(),
+  auth: { signOut: jest.fn(async () => ({ error: null })) },
+};
+// Getter: the factory runs during the hoisted import, before mockClient is initialized.
+jest.mock('../supabase', () => ({
+  get supabase() {
+    return mockClient;
+  },
+}));
+
+it('deletes the account on the server, then clears the local session', async () => {
+  mockClient.rpc.mockResolvedValueOnce({ error: null });
+  expect(await deleteAccount()).toBeNull();
+  expect(mockClient.rpc).toHaveBeenCalledWith('delete_account');
+  expect(mockClient.auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
+});
+
+it('keeps the session when the server refuses the deletion', async () => {
+  mockClient.auth.signOut.mockClear();
+  mockClient.rpc.mockResolvedValueOnce({ error: { message: 'boom' } });
+  expect(await deleteAccount()).toBe('unknown');
+  expect(mockClient.auth.signOut).not.toHaveBeenCalled();
+});
 
 it('accepts a plausible email and rejects the rest', () => {
   expect(isEmail(' a.b@example.ca ')).toBe(true);

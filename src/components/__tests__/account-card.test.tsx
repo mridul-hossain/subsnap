@@ -1,9 +1,10 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { Alert, type AlertButton } from 'react-native';
 
 import { AccountCard } from '@/components/account-card';
 import i18n, { initI18n } from '@/i18n';
 import { useAccount } from '@/state/account';
-import { requestCode, signOut, verifyCode } from '@/state/sign-in';
+import { deleteAccount, requestCode, signOut, verifyCode } from '@/state/sign-in';
 
 // A configured project, with the network calls replaced so the flow can be driven step by step.
 jest.mock('@/state/supabase', () => ({ supabase: {} }));
@@ -12,6 +13,7 @@ jest.mock('@/state/sign-in', () => ({
   requestCode: jest.fn(async () => null),
   verifyCode: jest.fn(async () => null),
   signOut: jest.fn(async () => null),
+  deleteAccount: jest.fn(async () => null),
 }));
 
 beforeAll(async () => {
@@ -63,4 +65,18 @@ it('shows the signed-in email and signs out', async () => {
   expect(screen.getByText('Signed in as a@example.ca.')).toBeTruthy();
   await press('Sign out');
   expect(signOut).toHaveBeenCalled();
+});
+
+it('deletes the account only after one confirmation', async () => {
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  useAccount.setState({ mode: 'signedIn', email: 'a@example.ca' });
+  await render(<AccountCard />);
+  await press('Delete account');
+  expect(deleteAccount).not.toHaveBeenCalled();
+
+  const [title, , buttons] = alert.mock.calls[0]!;
+  expect(title).toBe('Delete your account?');
+  const confirm = buttons!.find((b: AlertButton) => b.style === 'destructive')!;
+  await act(async () => confirm.onPress!());
+  expect(deleteAccount).toHaveBeenCalled();
 });

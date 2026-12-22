@@ -49,6 +49,10 @@
         "verify": "Se connecter",
         "changeEmail": "Utiliser un autre courriel",
         "signOut": "Se déconnecter",
+        "deleteAccount": "Supprimer le compte",
+        "deleteTitle": "Supprimer votre compte?",
+        "deleteBody": "Votre compte SubSnap et tout ce qui y est enregistré seront supprimés définitivement. Cette action est irréversible.",
+        "deleteConfirm": "Supprimer",
         "errors": {
           "invalidEmail": "Entrez une adresse courriel valide.",
           "badCode": "Ce code est erroné ou expiré. Vérifiez-le ou demandez-en un nouveau.",

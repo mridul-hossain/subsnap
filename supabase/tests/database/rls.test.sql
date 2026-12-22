@@ -24,7 +24,10 @@ insert into public.entitlements (user_id, tier) values ('aaaaaaaa-aaaa-aaaa-aaaa
 -- ---------- schema-wide ----------
 select is((select count(*)::int from pg_tables where schemaname = 'public' and not rowsecurity), 0,
   'RLS is enabled on every public table');
-select is((select count(*)::int from public.profiles), 2, 'a profile is created for every auth user');
+-- Never count every row: a local stack with real sign-ins must still pass.
+select is((select count(*)::int from auth.users u
+           where not exists (select 1 from public.profiles p where p.id = u.id)), 0,
+  'a profile is created for every auth user');
 select is((select suggestions_opt_in or analytics_opt_in from public.profiles
            where id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'), false, 'privacy opt-ins default to off (Law 25)');
 select is(has_function_privilege('authenticated', 'public.handle_new_user()', 'execute'), false,
@@ -152,9 +155,11 @@ select throws_ok($$ insert into public.app_config (key, value) values ('x', '1')
 
 -- ---------- sign-in and account lifecycle (as the auth service) ----------
 reset role;
+create temp table profiles_before as select count(*)::int as n from public.profiles;
 update auth.users set email_confirmed_at = now(), raw_app_meta_data = '{"provider":"apple","providers":["email","apple"]}'
   where id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
-select is((select count(*)::int from public.profiles), 2, 'signing in again or linking a provider adds no profile');
+select is((select count(*)::int from public.profiles), (select n from profiles_before),
+  'signing in again or linking a provider adds no profile');
 select is((select locale from public.profiles where id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'), 'fr-CA',
   'signing in again keeps the user''s profile settings');
 

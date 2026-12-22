@@ -49,6 +49,10 @@
         "verify": "Sign in",
         "changeEmail": "Use a different email",
         "signOut": "Sign out",
+        "deleteAccount": "Delete account",
+        "deleteTitle": "Delete your account?",
+        "deleteBody": "This permanently deletes your SubSnap account and everything saved to it. This can’t be undone.",
+        "deleteConfirm": "Delete",
         "errors": {
           "invalidEmail": "Enter a valid email address.",
           "badCode": "That code is wrong or has expired. Check it or ask for a new one.",
