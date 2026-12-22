@@ -7,7 +7,7 @@
 - **Updated:** 2026-12-21 (session 5, auto-resumed)
 - **Sprint:** 1 — Auth and app shell (docs/sprints/sprint-01.md). Owner: sign-in is required; finish S1-6 and S1-7
   in Sprint 1 (no sprint close yet).
-- **Branch in flight:** `feat/s1-6-supabase-auth` (WIP commit, no PR yet). `main` is at PR #20.
+- **Branch in flight:** `feat/s1-6-sign-in-ui` (S1-6 part 2, no commits yet). `main` is at PR #21.
 - **Repo:** https://github.com/mridul-hossain/subsnap (public; `main` protected: PR + `Typecheck, lint, test` required, merge commits only, no force-push or deletion) · CI: `CI` (every PR/main), `DB` (supabase/** only)
 
 ## Done
@@ -40,28 +40,32 @@
   conversation `SubSnap · Sprint N · Auto-resume <date>` and opens the project in VS Code; existing conversations
   renamed by sprint. Sprint handoffs archived in `docs/handoff/archive/` (Sprint 0 archived).
 
+- S1-6 part 1 (PR #21, merged): `src/state/secure-storage.ts` (session only in Keychain/Keystore, 500-code-point
+  chunks), `src/state/supabase.ts` (client `null` without `EXPO_PUBLIC_SUPABASE_URL` /
+  `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`; `startAuthSync` in the root layout), `useAccount` carries `email`,
+  code-only bilingual email (10-minute code), CONTRIBUTING "Sign-in against local Supabase".
+- PR #22 (merged): npm `overrides` pins `simple-plist`'s `plist` to ^5.0.1 for GHSA-rwwr-mcmf-whxp (high, published
+  2026-12-21), which failed CI's audit step. Build-time Expo iOS tooling only. Drop it once `xcode`/`simple-plist`
+  ship a fixed `plist`.
+
 ## In progress
-- S1-6 part 1 on `feat/s1-6-supabase-auth` (tests, typecheck, lint pass; flow verified with curl on local Auth):
-  `src/state/secure-storage.ts` (chunked Keychain/Keystore storage), `src/state/supabase.ts` (client, `null`
-  without `EXPO_PUBLIC_SUPABASE_URL` / `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`; `startAuthSync` in the root
-  layout), `useAccount` now carries `email`, code-only bilingual email template (`supabase/templates/`), OTP expiry
-  600 s. Remaining for this PR: add a "Sign-in against local Supabase" section to CONTRIBUTING (after "Local
-  Android development"; the edit was cut off by the guard): the two env vars, `npx supabase status` for the key,
-  URL `http://10.0.2.2:54321` on the emulator, Mailpit at http://127.0.0.1:54324. Then open the PR and merge
-  when CI (`CI` + `DB`) is green. `.env*` files are blocked for the agent; pass the env vars to Metro's shell.
+- S1-6 part 2 on `feat/s1-6-sign-in-ui`: `src/state/sign-in.ts` (request/verify code, sign out; Supabase errors
+  mapped to reason codes) and the Settings Account card (email → code → signed in as <email> → Sign out), EN/FR.
+  Verified on the emulator against local Supabase: invalid email, wrong code, real code from Mailpit, session kept
+  after a restart, French strings, sign out. supabase-js works on RN 0.88 without `react-native-url-polyfill`.
+  Remaining: open the PR, merge when CI is green.
 - Learning guides: only 01 (TypeScript) is written in `docs/learning/` (gitignored); 02–12 remain.
 
 ## Next (in order)
-1. Finish S1-6 part 1 (see In progress).
-2. S1-6 part 2: sign-in in the Settings Account card: email → "Email me a code" → 6-digit code → signed in
+1. S1-6 part 2: sign-in in the Settings Account card: email → "Email me a code" → 6-digit code → signed in
    (shows the email) → Sign out. EN/FR, a11y, errors (wrong/expired code, rate limit, offline). Verify on the
    emulator against local Supabase (check whether supabase-js needs `react-native-url-polyfill` on RN 0.88).
-3. S1-6 part 3: in-app account deletion (App Store rule 5.1.1(v)): Edge Function with the service role writes
+2. S1-6 part 3: in-app account deletion (App Store rule 5.1.1(v)): Edge Function with the service role writes
    `audit_log` 'account_deleted' then deletes the auth user (cascade already tested in S1-8).
-4. S1-7: Apple (`expo-apple-authentication`) and Google sign-in via `signInWithIdToken`; code can be written now,
+3. S1-7: Apple (`expo-apple-authentication`) and Google sign-in via `signInWithIdToken`; code can be written now,
    testing waits on the Apple/Google accounts (S0-11).
-5. Sprint 2 (new conversation): seed `docs/catalog-services.md` and `supabase/seed/plans.csv` with EMPTY prices (never guess prices).
-3. Learning guides 02–12, one at a time (single thread).
+4. Sprint 2 (new conversation): seed `docs/catalog-services.md` and `supabase/seed/plans.csv` with EMPTY prices (never guess prices).
+5. Learning guides 02–12, one at a time (single thread).
 
 ## Local environment (this laptop)
 - Emulator: `emulator -avd SubSnap_Lean -gpu swiftshader_indirect -no-boot-anim -no-audio` (host GPU rendering leaves
@@ -69,6 +73,11 @@
 - Stopped to free RAM: local Supabase (`npm run db:start` to restart) and the owner's automarket containers
   (`docker compose up` in that project).
 - `android/local.properties` holds `cmake.dir` for CMake 3.31.6; re-add it after `npx expo prebuild --clean`.
+- Dev client rebuilt 2026-12-21 with `expo-secure-store`. Local Supabase is running; the emulator test account is
+  `tester@example.test`. To start Metro with the Supabase variables, read `PUBLISHABLE_KEY` from
+  `npx supabase status -o env` into `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (never print it) and set
+  `EXPO_PUBLIC_SUPABASE_URL=http://10.0.2.2:54321`. The emulator drops fast `adb input text` keystrokes: type in
+  short chunks. Reopen the app with `adb reverse tcp:8081 tcp:8081` and the `exp+subsnap://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081` link.
 
 ## Blocked on the owner (cannot be done by the dev agent)
 - S0-11 accounts: Apple Developer (US$99/yr), Google Play Console (US$25), Expo (free), Supabase (free → Pro at launch),
