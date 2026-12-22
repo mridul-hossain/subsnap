@@ -385,7 +385,7 @@
     // `discord`, `facebook`, `github`, `gitlab`, `google`, `keycloak`, `linkedin_oidc`, `notion`, `twitch`,
     // `twitter`, `x`, `slack_oidc`, `spotify`, `workos`, `zoom`.
     // Native Apple/Google sign-in (S1-7, ADR-015) only verifies ID tokens. Unset env vars stay as the literal
-    // "env(...)" text, so the stack still starts; sign-in just fails until the owner sets them (S0-11).
+    // "env(...)" text, so the stack still starts; Google values for the local stack: CONTRIBUTING.md "Google sign-in".
     "external": {
       "apple": {
         "enabled": true,

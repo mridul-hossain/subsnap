@@ -53,7 +53,7 @@ Google Cloud project `subsnap-518522` (S0-11) has three OAuth clients, all publi
 - **Android**, package `com.subsnap.app.dev`, SHA-1 of the EAS-managed dev keystore (no ID in app code).
 
 Staging Supabase accepts the Web and iOS IDs with `skip_nonce_check` on. The Web client secret is not stored in the
-repo or in Supabase: the ID-token flow does not need it. The IDs are set only in the EAS development profile;
+repo or in Supabase: the ID-token flow does not need it. The IDs are set for the .dev app only (EAS development profile, or `.env.local` for Metro);
 preview and production need their own clients once the production package/bundle ID is final (see CONTRIBUTING.md).
 
 ## Revisit trigger

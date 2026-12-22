@@ -78,7 +78,7 @@ sign-in, run the local stack and point the app at it:
 **Google sign-in (ADR-015).** The OAuth clients live in the Google Cloud project `subsnap-518522`. Their IDs are public,
 not secrets:
 
-- Add both lines to your own local env file for Metro (the EAS development profile already sets them):
+- Add both lines to your gitignored `.env.local` for Metro (the EAS development profile already sets them):
   ```dotenv
   EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID=841752559686-59ijovm53002gst0u2mise1lkio9n4t1.apps.googleusercontent.com
   EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID=841752559686-o3pvvfi18bc4iugtjfur59amlfvlg611.apps.googleusercontent.com
