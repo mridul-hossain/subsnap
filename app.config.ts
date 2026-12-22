@@ -18,6 +18,20 @@ const nameSuffix: Record<Variant, string> = {
 // shortcut: bundle ID root is a placeholder until the Apple/Google accounts exist; change before the first store build.
 const BUNDLE_ROOT = 'com.subsnap.app';
 
+// Google's iOS URL scheme is the reversed iOS OAuth client ID; its plugin fails without one, so add it only when set.
+// TODO(owner, S0-11): create the Google OAuth clients (ADR-015), then rebuild the dev client.
+const googleIosClientId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID;
+const googlePlugin: [string, { iosUrlScheme: string }][] = googleIosClientId
+  ? [
+      [
+        '@react-native-google-signin/google-signin',
+        {
+          iosUrlScheme: `com.googleusercontent.apps.${googleIosClientId.replace('.apps.googleusercontent.com', '')}`,
+        },
+      ],
+    ]
+  : [];
+
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: `SubSnap${nameSuffix[variant]}`,
@@ -32,6 +46,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     icon: './assets/expo.icon',
     bundleIdentifier: `${BUNDLE_ROOT}${suffix[variant]}`,
     supportsTablet: false,
+    usesAppleSignIn: true,
   },
   android: {
     package: `${BUNDLE_ROOT}${suffix[variant]}`,
@@ -51,6 +66,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-router',
     'expo-localization',
     'expo-sqlite',
+    ...googlePlugin,
     [
       'expo-splash-screen',
       {
