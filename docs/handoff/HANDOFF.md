@@ -7,8 +7,7 @@
 - **Updated:** 2026-12-22 10:00 (main history rewrite finished)
 - **Sprint:** 1 — Auth and app shell (docs/sprints/sprint-01.md). Owner: sign-in is required; finish S1-6 and S1-7
   in Sprint 1 (no sprint close yet).
-- **Branch in flight:** `feat/s1-7-apple-google-signin` (local only, NOT pushed; rebased onto the rewritten `main`:
-  commits `1cf4a4e`, `12a6f09`, plus handoff commits). `main` on GitHub is at `8a6311a` (PR #25, history rewritten).
+- **Branch in flight:** none. `main` is at PR #26 (S1-7). Main's history was rewritten once on 2026-12-22 (see Done).
 - **Repo:** https://github.com/mridul-hossain/subsnap (public; `main` protected: PR + `Typecheck, lint, test` required, merge commits only, no force-push or deletion) · CI: `CI` (every PR/main), `DB` (supabase/** only)
 
 ## Done
@@ -69,32 +68,28 @@
   - Local `main` reset to `origin/main` (done). Local `backup/s1-7-pre-rebase` holds S1-7 before the rebase: never
     push it, delete it once S1-7 is merged. Contributors list now shows only the owner.
 
+- S1-7 Apple and Google sign-in (PR #26, merged 2026-12-22): `src/state/social-sign-in.ts`, account card buttons,
+  ADR-015. Account pre-hijacking closed: migration `no_password_signups` clears every password on `auth.users`, and
+  `auth.email.enable_confirmations` is true (a password sign-up gets no session; checked against local auth). Google
+  SDK signed out once the token is read; the skipped Google nonce check is an accepted risk (ADR-015). A11y: errors
+  announced on iOS, cancel keeps the typed email, `supportedLocales` en/fr. CLAUDE.md now says the repo is public.
+
 ## In progress
-1. **S1-7 Apple and Google sign-in** on `feat/s1-7-apple-google-signin`: `src/state/social-sign-in.ts`, account card
-   buttons, ADR-015, `expo-apple-authentication`, `expo-crypto`, `@react-native-google-signin/google-signin` 17,
-   `supabase/config.jsonc` providers via `env(...)`. 163 Jest tests, 78 pgTAP.
-   - Security review findings fixed (2026-12-22): (a) pre-hijacking: migration `no_password_signups` clears every
-     password on `auth.users` (rejecting broke email-code sign-up, because GoTrue gives those users a random
-     password). Checked against local auth: password sign-up then password login fails (400), email-code request and
-     verify work (200). Hosted needs the same migration (normal `db push`). (b) Google SDK signed out right after the
-     token is read. (c) Google nonce skip recorded as an accepted risk in ADR-015; no token logging in `src/state`.
-   - Reviews (security + a11y/i18n, parallel agents): security blocker found and fixed: with confirmations off a
-     password sign-up returned a live session the trigger didn't revoke. `auth.email.enable_confirmations` is now
-     true (both templates send the code); checked locally: password sign-up returns no session, new-user code sign-in
-     and repeat code request work. Migration also clears existing passwords. A11y fixes: errors announced on iOS,
-     Apple/Google cancel keeps the typed email, Apple button busy state, `supportedLocales` en/fr so Apple's button
-     text follows a French device.
-   - Still open before release: Google button branding (official G logo, Roboto, Google's fills) before enabling
-     Google; Apple button text vs label when the in-app language differs from the device language (check with
-     VoiceOver on a device); success announcement after social sign-in (minor); Apple token revocation in
-     `/delete-account`; hosted staging must run the migration and keep "Confirm email" on (S0-13); Jest per-test
-     timeout is 20 s.
-   - Remaining: push, open the PR, merge when green. Device testing waits on the owner's Apple/Google accounts,
-     client IDs and a dev-client rebuild (S0-11; `supportedLocales` also needs the rebuild).
-2. CLAUDE.md "private repo" line corrected to public (in the S1-7 branch).
+- Nothing. All dev-side Sprint 1 tickets are merged; the rest waits on the owner (S0-11 to S0-13).
+
+## Open before release (from the S1-6/S1-7 reviews)
+- Google button branding (official G logo, Roboto, Google's fills) before Google is enabled.
+- Apple button text vs our label when the in-app language differs from the device language: check with VoiceOver on
+  a device after the dev-client rebuild (`supportedLocales` needs the rebuild too).
+- Apple token revocation on deletion, in the `/delete-account` Edge Function (needs the Apple secret server-side).
+- Hosted staging (S0-13): run all migrations, keep "Confirm email" on, call `delete_account()` with a throwaway user.
+- `auth.audit_log_entries` keeps the email after deletion: purge on a schedule or state it in the privacy policy.
+- Minor: success announcement after Apple/Google sign-in; focus return after Cancel on the delete sheet; Jest
+  per-test timeout is 20 s.
+- Local branch `backup/s1-7-pre-rebase` (never pushed) is no longer needed; the owner can delete it.
 
 ## Next (in order)
-1. Finish In progress 1 (S1-7).
+1. Owner decision: close Sprint 1 now (archive this handoff, carry the open items above) or wait for S0-11 to S0-13.
 2. Sprint 2 (new conversation): seed `docs/catalog-services.md` and `supabase/seed/plans.csv` with EMPTY prices (never guess prices).
 
 ## Local environment (this laptop)
