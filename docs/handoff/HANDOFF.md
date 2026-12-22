@@ -4,7 +4,7 @@
 > Completed sprints: `docs/handoff/archive/sprint-NN.md` (frozen). Each sprint runs in a new conversation.
 
 - **Status:** ACTIVE (session 6, owner resumed 2026-12-22)  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
-- **Updated:** 2026-12-22 18:10 (first Android EAS build, Google OAuth clients)
+- **Updated:** 2026-12-22 18:30 (development group agents; no Apple Developer account)
 - **Sprint:** 1 — Auth and app shell (docs/sprints/sprint-01.md). Owner: sign-in is required; finish S1-6 and S1-7
   in Sprint 1 (no sprint close yet).
 - **Branch in flight:** none. `main` is at PR #26 (S1-7). Main's history was rewritten once on 2026-12-22 (see Done).
@@ -90,16 +90,20 @@
   three OAuth clients: Web, iOS `com.subsnap.app.dev`, Android `com.subsnap.app.dev` + the SHA-1 above. IDs in
   `eas.json` (development), CONTRIBUTING and ADR-015. The Web client secret was shown once and stored nowhere.
   Staging Supabase: Google provider on, client IDs web+iOS, skip nonce check on, no secret.
-- Agent policy (owner, 2026-12-22): work is split into agents by default until 2027-01-03, per the blueprint
-  (tickets, architecture parts, review agents in `.claude/agents/`).
+- Agent policy (owner, 2026-12-22): work is split into agents by default until 2027-01-03, per the blueprint.
+  Development group (CLAUDE.md "Development group", `.claude/agents/`): frontend-developer, backend-developer,
+  tester, reviewer, observer, plus the specialist reviewers. They load in sessions started after it is merged.
+- **No Apple Developer account (owner, 2026-12-22: "Avoid apple developer account as I don't want to spend
+  money").** Android-first. iOS builds, TestFlight, Sign in with Apple setup and App Store release are deferred, not
+  blocked; the iOS code paths stay (they cost nothing). Don't plan work that needs the account.
 
 ## In progress
-- S0-11 accounts: Expo, Supabase and Google Cloud exist. Still to do (owner): Apple Developer (US$99/yr: iPhone
-  build, Sign in with Apple), Google Play (US$25), RevenueCat, Sentry.
+- S0-11 accounts: Expo, Supabase and Google Cloud exist. Apple Developer: not buying (deferred). Still open (owner
+  decides, ask first): Google Play (US$25 once, only needed for store release), RevenueCat, Sentry (free tiers).
 - First Google sign-in test: install the dev APK, add the two `EXPO_PUBLIC_GOOGLE_*` lines to `.env.local`
   (CONTRIBUTING), start Metro, sign in with the owner's Gmail (the only test user). Not tried yet.
-- S0-12: iPhone build after Apple Developer. Preview/production builds need their own Google clients and the final
-  bundle ID root.
+- S0-12: Android done; iPhone deferred (no Apple account). Preview/production builds need their own Google clients
+  and the final bundle ID root.
 
 ## Open before release (from the S1-6/S1-7 reviews)
 - Google button branding (official G logo, Roboto, Google's fills) before Google is enabled.
@@ -119,8 +123,8 @@
 - Local branch `backup/s1-7-pre-rebase` (never pushed) is no longer needed; the owner can delete it.
 
 ## Next (in order)
-1. Try Google sign-in on Android with the dev APK (see In progress). Owner: Apple Developer account (unblocks the
-   iPhone build and Sign in with Apple). Then decide whether to close Sprint 1.
+1. Try Google sign-in on Android with the dev APK (see In progress). Then the owner decides whether to close Sprint 1
+   (iOS work is deferred, so it no longer blocks the close).
 2. Sprint 2 (new conversation): seed `docs/catalog-services.md` and `supabase/seed/plans.csv` with EMPTY prices (never guess prices).
 
 ## Local environment (this laptop)
@@ -136,8 +140,8 @@
   short chunks. Reopen the app with `adb reverse tcp:8081 tcp:8081` and the `exp+subsnap://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081` link.
 
 ## Blocked on the owner (cannot be done by the dev agent)
-- S0-11 accounts still missing: Apple Developer (US$99/yr), Google Play Console (US$25), RevenueCat, Sentry. (Expo,
-  Supabase and Google Cloud are done.) Sign in with Apple and the iPhone build wait on Apple Developer.
+- S0-11 accounts not yet decided: Google Play Console (US$25 once), RevenueCat, Sentry. (Expo, Supabase and Google
+  Cloud are done; Apple Developer is not being bought.)
 - Confirm GitHub billing spending limit is $0 (docs/engineering/ci-budget.md).
 - Final bundle ID root (placeholder `com.subsnap.app` in app.config.ts).
 
