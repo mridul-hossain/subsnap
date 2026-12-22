@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, TextInput, type TextInputProps } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, TextInput, type TextInputProps } from 'react-native';
 
 import { BodyText, GlassCard } from '@/components/tab-screen';
 import { MinTouchTarget, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useAccount } from '@/state/account';
 import {
+  deleteAccount,
   isCode,
   isEmail,
   requestCode,
@@ -48,6 +49,16 @@ export function AccountCard() {
     setCode('');
     setError(null);
   };
+  // One confirmation (US-05), using the platform's destructive alert.
+  const confirmDelete = () =>
+    Alert.alert(t('screens.settings.signIn.deleteTitle'), t('screens.settings.signIn.deleteBody'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      {
+        text: t('screens.settings.signIn.deleteConfirm'),
+        style: 'destructive',
+        onPress: () => void act(deleteAccount, startOver),
+      },
+    ]);
 
   const field: TextInputProps = {
     editable: !busy,
@@ -70,6 +81,12 @@ export function AccountCard() {
             label={t('screens.settings.signIn.signOut')}
             busy={busy}
             onPress={() => act(signOut, startOver)}
+          />
+          <Button
+            danger
+            label={t('screens.settings.signIn.deleteAccount')}
+            busy={busy}
+            onPress={confirmDelete}
           />
         </>
       ) : (
@@ -148,15 +165,17 @@ type ButtonProps = {
   onPress: () => void;
   busy: boolean;
   primary?: boolean;
+  danger?: boolean;
   disabled?: boolean;
 };
 
-/** Pill button: filled tint when primary, tinted text otherwise. Disabled uses neutral tokens. */
-function Button({ label, onPress, busy, primary, disabled }: ButtonProps) {
+/** Pill button: filled tint when primary, tinted (or danger) text otherwise. Disabled uses neutral tokens. */
+function Button({ label, onPress, busy, primary, danger, disabled }: ButtonProps) {
   const theme = useTheme();
   const off = busy || Boolean(disabled);
   const fill = primary ? (off ? theme.backgroundSelected : theme.tint) : undefined;
-  const color = off ? theme.textSecondary : primary ? theme.onTint : theme.tint;
+  const text = primary ? theme.onTint : danger ? theme.danger : theme.tint;
+  const color = off ? theme.textSecondary : text;
   return (
     <Pressable
       accessibilityRole="button"
