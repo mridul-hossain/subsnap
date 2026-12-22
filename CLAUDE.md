@@ -67,3 +67,12 @@ Specs: docs/prd.md, docs/recommendations.md, docs/architecture.md, docs/adr/.
 - GitHub Actions budget (public repo, Free plan: minutes are free now, 2,000 min/month if it goes private): see
   docs/engineering/ci-budget.md.
   No macOS runners, no scheduled workflows, no EAS builds from CI without the owner's go-ahead.
+
+### Development group (default until 2027-01-03)
+Work is split into the five subagents in .claude/agents/; the main session only coordinates (assigns tickets,
+merges, keeps HANDOFF.md and the devlog).
+- frontend-developer: src/app, src/components, src/hooks, src/constants, src/i18n.
+- backend-developer: supabase/, src/domain, src/state, src/types.
+- tester: tests and fixtures only; runs every check. reviewer: reviews each branch diff. observer: process and quality.
+- Flow: ticket -> frontend/backend developer -> tester -> reviewer (+ security-reviewer, a11y-i18n-reviewer,
+  suggestion-reviewer as needed) -> observer check -> main session merges. Two agents never write the same files.
