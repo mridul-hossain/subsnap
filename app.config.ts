@@ -19,7 +19,8 @@ const nameSuffix: Record<Variant, string> = {
 const BUNDLE_ROOT = 'com.subsnap.app';
 
 // Google's iOS URL scheme is the reversed iOS OAuth client ID; its plugin fails without one, so add it only when set.
-// TODO(owner, S0-11): create the Google OAuth clients (ADR-015), then rebuild the dev client.
+// The development profile sets it (eas.json); iOS picks it up only after a dev-client rebuild, which waits on the
+// Apple Developer account. TODO(owner): preview/production Google clients, after BUNDLE_ROOT is final (ADR-015).
 const googleIosClientId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID;
 const googlePlugin: [string, { iosUrlScheme: string }][] = googleIosClientId
   ? [

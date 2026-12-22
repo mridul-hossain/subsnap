@@ -75,6 +75,24 @@ sign-in, run the local stack and point the app at it:
 3. `npx expo start --dev-client`. Sign-in codes arrive in Mailpit at http://127.0.0.1:54324 (no real email is sent).
    A code is 6 digits and expires after 10 minutes.
 
+**Google sign-in (ADR-015).** The OAuth clients live in the Google Cloud project `subsnap-518522`. Their IDs are public,
+not secrets:
+
+- Add both lines to your own local env file for Metro (the EAS development profile already sets them):
+  ```dotenv
+  EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID=841752559686-59ijovm53002gst0u2mise1lkio9n4t1.apps.googleusercontent.com
+  EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID=841752559686-o3pvvfi18bc4iugtjfur59amlfvlg611.apps.googleusercontent.com
+  ```
+- For the local Supabase stack, set
+  `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID="<web client ID>,<iOS client ID>"` (the two values above, web first) in
+  the shell that runs `npm run db:start`. `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET` can stay empty: ID-token sign-in
+  does not use it.
+- The iOS client is for the bundle `com.subsnap.app.dev` only. The Android client is for the package
+  `com.subsnap.app.dev` with the EAS-managed dev keystore's SHA-1
+  `66:29:F0:31:B1:0B:3C:1C:DA:CA:94:FD:BA:18:AE:6C:84:9A:0E:89`; Android needs no client ID in the app. Preview and
+  production builds need their own clients later.
+- The consent screen is in Testing mode: only test users added in Google Auth Platform > Audience can sign in.
+
 ## Staging Supabase
 
 Staging is the hosted project `subsnap-staging` (ref `dviabtnikdpdhddmmzeg`, Canada Central). The repo is linked to it

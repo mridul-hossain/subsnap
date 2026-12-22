@@ -45,6 +45,17 @@ whenever another social sign-in is offered, using Apple's own button.
 - Android uses Google's deprecated legacy sign-in SDK; Google may remove it from Play Services.
 - Apple token revocation on account deletion is not built yet (needs the Apple secret server-side).
 
+## Status/setup
+Google Cloud project `subsnap-518522` (S0-11) has three OAuth clients, all public IDs:
+- **Web** `841752559686-59ijovm53002gst0u2mise1lkio9n4t1.apps.googleusercontent.com`: the app's `webClientId` and
+  the token audience Supabase checks.
+- **iOS** `841752559686-o3pvvfi18bc4iugtjfur59amlfvlg611.apps.googleusercontent.com`, bundle `com.subsnap.app.dev`.
+- **Android**, package `com.subsnap.app.dev`, SHA-1 of the EAS-managed dev keystore (no ID in app code).
+
+Staging Supabase accepts the Web and iOS IDs with `skip_nonce_check` on. The Web client secret is not stored in the
+repo or in Supabase: the ID-token flow does not need it. The IDs are set only in the EAS development profile;
+preview and production need their own clients once the production package/bundle ID is final (see CONTRIBUTING.md).
+
 ## Revisit trigger
 Google withdraws the legacy Android SDK, nitro supports our React Native version, or we buy Universal Sign In
 (then turn the Google nonce check back on).

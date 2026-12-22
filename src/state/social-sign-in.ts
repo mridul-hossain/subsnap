@@ -5,7 +5,8 @@ import { Platform } from 'react-native';
 
 import { run } from './sign-in';
 
-// Public OAuth client IDs (not secrets). TODO(owner, S0-11): create the Google OAuth clients and set these.
+// Public OAuth client IDs (not secrets), set for the .dev app only (eas.json development profile, CONTRIBUTING.md).
+// TODO(owner): preview/production need their own clients once the production package/bundle ID is final.
 const webClientId = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
 const iosClientId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID;
 
