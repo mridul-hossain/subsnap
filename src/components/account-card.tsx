@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import * as Apple from 'expo-apple-authentication';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, StyleSheet, Text, TextInput, type TextInputProps } from 'react-native';
 
@@ -6,6 +7,7 @@ import { ConfirmSheet } from '@/components/confirm-sheet';
 import { PillButton } from '@/components/pill-button';
 import { BodyText, GlassCard } from '@/components/tab-screen';
 import { MinTouchTarget, Radius, Spacing } from '@/constants/theme';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 import { useAccount } from '@/state/account';
 import {
@@ -17,9 +19,10 @@ import {
   verifyCode,
   type SignInError,
 } from '@/state/sign-in';
+import { googleConfigured, signInWithApple, signInWithGoogle } from '@/state/social-sign-in';
 import { supabase } from '@/state/supabase';
 
-/** Settings account card: email-code sign-in (also creates the account), the signed-in email, sign out, delete. */
+/** Settings account card: Apple, Google or email-code sign-in (each also creates the account), sign out, delete. */
 export function AccountCard() {
   const { t } = useTranslation();
   const theme = useTheme();
@@ -30,15 +33,26 @@ export function AccountCard() {
   const [error, setError] = useState<SignInError | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const scheme = useColorScheme();
+  const [appleAvailable, setAppleAvailable] = useState(false);
+
+  // Sign in with Apple only where the device supports it (false on Android and web).
+  useEffect(() => {
+    Apple.isAvailableAsync().then(setAppleAvailable, () => setAppleAvailable(false));
+  }, []);
 
   const act = async (call: () => Promise<SignInError | null>, next: () => void) => {
     setBusy(true);
     setError(null);
     const failure = await call();
     setBusy(false);
-    if (failure) setError(failure);
-    else next();
+    if (!failure) return next();
+    setError(failure);
+    // The alert text's live region is Android-only; VoiceOver needs an explicit announcement.
+    AccessibilityInfo.announceForAccessibility(t(`screens.settings.signIn.errors.${failure}`));
   };
+  // Apple/Google: the auth listener switches the card on success, and a cancel keeps what was typed.
+  const stay = () => undefined;
 
   const sendCode = () =>
     isEmail(email)
@@ -115,6 +129,34 @@ export function AccountCard() {
           <BodyText>{t('screens.settings.accountMode.local')}</BodyText>
           {supabase && step === 'email' && (
             <>
+              {appleAvailable && (
+                // Apple's own button (App Store HIG); it has no disabled state, so ignore taps while busy.
+                <Apple.AppleAuthenticationButton
+                  accessibilityRole="button"
+                  accessibilityLabel={t('screens.settings.signIn.apple')}
+                  accessibilityState={{ busy, disabled: busy }}
+                  buttonType={Apple.AppleAuthenticationButtonType.CONTINUE}
+                  buttonStyle={
+                    scheme === 'dark'
+                      ? Apple.AppleAuthenticationButtonStyle.WHITE
+                      : Apple.AppleAuthenticationButtonStyle.BLACK
+                  }
+                  cornerRadius={MinTouchTarget / 2}
+                  style={styles.apple}
+                  onPress={() => {
+                    if (!busy) void act(signInWithApple, stay);
+                  }}
+                />
+              )}
+              {googleConfigured && (
+                <PillButton
+                  filled
+                  tone="neutral"
+                  label={t('screens.settings.signIn.google')}
+                  busy={busy}
+                  onPress={() => act(signInWithGoogle, stay)}
+                />
+              )}
               <BodyText>{t('screens.settings.signIn.hint')}</BodyText>
               <TextInput
                 {...field}
@@ -184,6 +226,7 @@ export function AccountCard() {
 const styles = StyleSheet.create({
   title: { fontSize: 17, fontWeight: '600' },
   body: { fontSize: 17, lineHeight: 22 },
+  apple: { width: '100%', height: MinTouchTarget },
   input: {
     minHeight: MinTouchTarget,
     borderRadius: Radius.medium,

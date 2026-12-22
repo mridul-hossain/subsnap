@@ -35,7 +35,7 @@ export function signInError(error: unknown): SignInError {
 type Call = (client: SupabaseClient<Database>) => Promise<{ error: unknown }>;
 
 /** Runs an auth call and returns a reason code, or null on success. Never throws. */
-async function run(call: Call): Promise<SignInError | null> {
+export async function run(call: Call): Promise<SignInError | null> {
   if (!supabase) return 'unknown';
   try {
     const { error } = await call(supabase);

@@ -64,5 +64,6 @@ Specs: docs/prd.md, docs/recommendations.md, docs/architecture.md, docs/adr/.
 - Usage guard: a PreToolUse hook denies feature work once the 5-hour or weekly Claude usage reaches 80%.
   When it fires: update HANDOFF.md (status PAUSED), add a devlog entry, commit WIP on the feature branch,
   run `node scripts/agent/pause.mjs`, and end the turn. A scheduled task reopens Claude after the reset.
-- GitHub Actions budget (private repo, Free plan: 2,000 min/month): see docs/engineering/ci-budget.md.
+- GitHub Actions budget (public repo, Free plan: minutes are free now, 2,000 min/month if it goes private): see
+  docs/engineering/ci-budget.md.
   No macOS runners, no scheduled workflows, no EAS builds from CI without the owner's go-ahead.

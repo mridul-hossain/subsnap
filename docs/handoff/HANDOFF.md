@@ -3,11 +3,12 @@
 > Read this first in every session. Update it before you stop (and whenever the usage guard fires).
 > Completed sprints: `docs/handoff/archive/sprint-NN.md` (frozen). Each sprint runs in a new conversation.
 
-- **Status:** ACTIVE  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
-- **Updated:** 2026-12-21 (session 5, auto-resumed)
+- **Status:** ACTIVE (session 6, owner resumed 2026-12-22)  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
+- **Updated:** 2026-12-22 10:00 (main history rewrite finished)
 - **Sprint:** 1 — Auth and app shell (docs/sprints/sprint-01.md). Owner: sign-in is required; finish S1-6 and S1-7
   in Sprint 1 (no sprint close yet).
-- **Branch in flight:** `feat/s1-6-sign-in-ui` (S1-6 part 2, no commits yet). `main` is at PR #21.
+- **Branch in flight:** `feat/s1-7-apple-google-signin` (local only, NOT pushed; rebased onto the rewritten `main`:
+  commits `1cf4a4e`, `12a6f09`, plus handoff commits). `main` on GitHub is at `8a6311a` (PR #25, history rewritten).
 - **Repo:** https://github.com/mridul-hossain/subsnap (public; `main` protected: PR + `Typecheck, lint, test` required, merge commits only, no force-push or deletion) · CI: `CI` (every PR/main), `DB` (supabase/** only)
 
 ## Done
@@ -51,27 +52,50 @@
 - S1-6 part 2 (PR #23, merged): `src/state/sign-in.ts` and the Settings Account card (email → code → signed in as
   <email> → Sign out), EN/FR, verified on the emulator. supabase-js needs no URL polyfill on RN 0.88.
 
+- S1-6 part 3 (PR #24, merged): `public.delete_account()` RPC, `deleteAccount()`, the confirmation sheet
+  (`confirm-sheet.tsx`, `pill-button.tsx`). Verified on the emulator. Review follow-ups: (1) run `delete_account()`
+  on hosted staging once S0-13 exists; (2) `auth.audit_log_entries` keeps the email after deletion: purge or state it
+  in the privacy policy (Law 25); (3) screen-reader focus isn't returned to Delete account after Cancel (minor).
+- PR #25 (merged): Dependabot removed at the owner's request (`.github/dependabot.yml` deleted, alerts off in repo
+  settings, docs updated). Audit triage before that: all remaining moderate/high alerts are in Jest or Expo build
+  tooling, none ship in the app, no safe override exists; recheck at the next SDK bump.
+- Learning guides 01–12 all written in `docs/learning/` (gitignored). Guide 10 teaches RevenueCat/Sentry/PostHog from
+  the ADRs (not installed yet); guide 08's Maestro part is description only.
+- Main history rewrite (owner-approved one-time exception), DONE 2026-12-22; do not run it again. Dependabot's commit
+  now carries the owner's noreply identity. `main` went from `5743e65` to `8a6311a` (60 commits, same files); force
+  pushes were allowed only for that push and are blocked again; CI and DB passed. Commit IDs quoted in older docs and
+  PRs no longer match `main`.
+  - Never merge a branch based on the old history: rebase it first. 23 older remote branches still have old commits.
+  - Local `main` reset to `origin/main` (done). Local `backup/s1-7-pre-rebase` holds S1-7 before the rebase: never
+    push it, delete it once S1-7 is merged. Contributors list now shows only the owner.
+
 ## In progress
-- S1-6 part 3 on `feat/s1-6-account-deletion`: `public.delete_account()` RPC (security definer, caller only; deletes
-  the auth user, then writes the audit row only if a row was deleted; pgTAP 11 tests), `deleteAccount()` in
-  `sign-in.ts`, and a confirmation sheet (`confirm-sheet.tsx`, shared `pill-button.tsx`, tokens `dangerSoft` and
-  `scrim`) replacing the stock alert at the owner's request. Security and a11y/i18n reviews (run as parallel
-  agents): no blockers; fixes applied (audit only on a real delete, success even if local sign-out fails, screen
-  reader announcement, VoiceOver escape). Verified on the emulator: Cancel keeps the account, Delete removes the
-  user, profile and data with one audit row. Remaining: open the PR, merge when CI is green.
-- Open follow-ups from the reviews: (1) run `delete_account()` on hosted staging once S0-13 exists (local proves
-  the grants, hosted roles are unverified); (2) Supabase's own `auth.audit_log_entries` keeps the email after
-  deletion: purge on a schedule or state it in the privacy policy (Law 25); (3) after Cancel, screen-reader focus
-  is not returned to the Delete account button (minor).
-- Learning guides: only 01 (TypeScript) is written in `docs/learning/` (gitignored); 02–12 remain.
+1. **S1-7 Apple and Google sign-in** on `feat/s1-7-apple-google-signin`: `src/state/social-sign-in.ts`, account card
+   buttons, ADR-015, `expo-apple-authentication`, `expo-crypto`, `@react-native-google-signin/google-signin` 17,
+   `supabase/config.jsonc` providers via `env(...)`. 163 Jest tests, 78 pgTAP.
+   - Security review findings fixed (2026-12-22): (a) pre-hijacking: migration `no_password_signups` clears every
+     password on `auth.users` (rejecting broke email-code sign-up, because GoTrue gives those users a random
+     password). Checked against local auth: password sign-up then password login fails (400), email-code request and
+     verify work (200). Hosted needs the same migration (normal `db push`). (b) Google SDK signed out right after the
+     token is read. (c) Google nonce skip recorded as an accepted risk in ADR-015; no token logging in `src/state`.
+   - Reviews (security + a11y/i18n, parallel agents): security blocker found and fixed: with confirmations off a
+     password sign-up returned a live session the trigger didn't revoke. `auth.email.enable_confirmations` is now
+     true (both templates send the code); checked locally: password sign-up returns no session, new-user code sign-in
+     and repeat code request work. Migration also clears existing passwords. A11y fixes: errors announced on iOS,
+     Apple/Google cancel keeps the typed email, Apple button busy state, `supportedLocales` en/fr so Apple's button
+     text follows a French device.
+   - Still open before release: Google button branding (official G logo, Roboto, Google's fills) before enabling
+     Google; Apple button text vs label when the in-app language differs from the device language (check with
+     VoiceOver on a device); success announcement after social sign-in (minor); Apple token revocation in
+     `/delete-account`; hosted staging must run the migration and keep "Confirm email" on (S0-13); Jest per-test
+     timeout is 20 s.
+   - Remaining: push, open the PR, merge when green. Device testing waits on the owner's Apple/Google accounts,
+     client IDs and a dev-client rebuild (S0-11; `supportedLocales` also needs the rebuild).
+2. CLAUDE.md "private repo" line corrected to public (in the S1-7 branch).
 
 ## Next (in order)
-1. Merge S1-6 part 3 (see In progress).
-2. S1-7: Apple (`expo-apple-authentication`) and Google sign-in via `signInWithIdToken`; code can be written now,
-   testing waits on the Apple/Google accounts (S0-11). Apple token revocation on deletion goes in the
-   `/delete-account` Edge Function, wrapping `delete_account()`.
-3. Sprint 2 (new conversation): seed `docs/catalog-services.md` and `supabase/seed/plans.csv` with EMPTY prices (never guess prices).
-4. Learning guides 02–12 (owner allowed multi-agent work again on 2026-12-21).
+1. Finish In progress 1 (S1-7).
+2. Sprint 2 (new conversation): seed `docs/catalog-services.md` and `supabase/seed/plans.csv` with EMPTY prices (never guess prices).
 
 ## Local environment (this laptop)
 - Emulator: `emulator -avd SubSnap_Lean -gpu swiftshader_indirect -no-boot-anim -no-audio` (host GPU rendering leaves

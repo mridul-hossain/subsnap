@@ -26,6 +26,8 @@ versions follow [SemVer](https://semver.org/).
   phone.
 - Sign in or create an account with your email: SubSnap emails a 6-digit code (no password, no link). You stay
   signed in after closing the app, and you can sign out from Settings.
+- Continue with Apple (iPhone) or Google in Settings, as well as email. Not switched on yet: it needs the Apple and
+  Google developer accounts.
 - Delete your account from Settings: one confirmation, then your account and everything saved to it are removed
   right away.
 

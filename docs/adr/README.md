@@ -18,3 +18,4 @@ Format: Context, Decision, Alternatives, Consequences, Revisit trigger. New ADRs
 | 012 | Raw Android usage stays on the device | Accepted |
 | 013 | Smart suggestions are opt-in | Accepted |
 | 014 | Liquid Glass visual language with platform fallbacks | Accepted |
+| 015 | Native Apple and Google sign-in with ID tokens | Accepted |

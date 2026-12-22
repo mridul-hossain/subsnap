@@ -1,10 +1,12 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { isAvailableAsync } from 'expo-apple-authentication';
 import { AccessibilityInfo } from 'react-native';
 
 import { AccountCard } from '@/components/account-card';
 import i18n, { initI18n } from '@/i18n';
 import { useAccount } from '@/state/account';
 import { deleteAccount, requestCode, signOut, verifyCode } from '@/state/sign-in';
+import { signInWithApple, signInWithGoogle } from '@/state/social-sign-in';
 
 // A configured project, with the network calls replaced so the flow can be driven step by step.
 jest.mock('@/state/supabase', () => ({ supabase: {} }));
@@ -15,6 +17,24 @@ jest.mock('@/state/sign-in', () => ({
   signOut: jest.fn(async () => null),
   deleteAccount: jest.fn(async () => null),
 }));
+
+let mockGoogleConfigured = true;
+jest.mock('@/state/social-sign-in', () => ({
+  get googleConfigured() {
+    return mockGoogleConfigured;
+  },
+  signInWithApple: jest.fn(async () => null),
+  signInWithGoogle: jest.fn(async () => null),
+}));
+jest.mock('expo-apple-authentication', () => {
+  const { Pressable } = jest.requireActual('react-native');
+  return {
+    isAvailableAsync: jest.fn(async () => true),
+    AppleAuthenticationButton: Pressable,
+    AppleAuthenticationButtonType: { CONTINUE: 1 },
+    AppleAuthenticationButtonStyle: { WHITE: 0, BLACK: 2 },
+  };
+});
 
 beforeAll(async () => {
   await initI18n('en-CA');
@@ -55,8 +75,32 @@ it('shows a translated error when the code is wrong', async () => {
   await fireEvent.changeText(screen.getByLabelText('Email'), 'a@example.ca');
   await press('Email me a code');
   await fireEvent.changeText(screen.getByLabelText('6-digit code'), '000000');
+  const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
   await press('Sign in');
   expect(screen.getByRole('alert')).toHaveTextContent(/wrong or has expired/);
+  // VoiceOver hears it too (the live region is Android-only).
+  expect(announce).toHaveBeenCalledWith(expect.stringMatching(/wrong or has expired/));
+});
+
+it('offers Apple and Google when available, and starts each sign-in', async () => {
+  await render(<AccountCard />);
+  await fireEvent.changeText(screen.getByLabelText('Email'), 'a@example.ca');
+  await press('Continue with Apple');
+  expect(signInWithApple).toHaveBeenCalledTimes(1);
+  await press('Continue with Google');
+  expect(signInWithGoogle).toHaveBeenCalledTimes(1);
+  // A cancelled or finished Apple/Google sheet keeps what was typed.
+  expect(screen.getByLabelText('Email')).toHaveDisplayValue('a@example.ca');
+});
+
+it('hides Apple when the device lacks it and Google when it is not configured', async () => {
+  jest.mocked(isAvailableAsync).mockResolvedValueOnce(false);
+  mockGoogleConfigured = false;
+  await render(<AccountCard />);
+  mockGoogleConfigured = true;
+  expect(screen.getByRole('button', { name: 'Email me a code' })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Continue with Apple' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Continue with Google' })).toBeNull();
 });
 
 it('shows the signed-in email and signs out', async () => {
