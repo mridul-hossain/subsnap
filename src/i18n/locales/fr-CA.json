@@ -37,7 +37,25 @@
       "account": "Compte",
       "accountMode": {
         "local": "Non connecté. Vos abonnements restent sur ce téléphone.",
-        "signedIn": "Connecté. Vos abonnements se synchronisent avec votre compte."
+        "signedIn": "Session ouverte : {{email}}"
+      },
+      "signIn": {
+        "hint": "Connectez-vous ou créez un compte avec votre courriel. Aucun mot de passe requis.",
+        "emailLabel": "Courriel",
+        "emailPlaceholder": "vous@exemple.com",
+        "sendCode": "M’envoyer un code",
+        "codeSent": "Nous avons envoyé un code à 6 chiffres à {{email}}. Il expire dans 10 minutes.",
+        "codeLabel": "Code à 6 chiffres",
+        "verify": "Se connecter",
+        "changeEmail": "Utiliser un autre courriel",
+        "signOut": "Se déconnecter",
+        "errors": {
+          "invalidEmail": "Entrez une adresse courriel valide.",
+          "badCode": "Ce code est erroné ou expiré. Vérifiez-le ou demandez-en un nouveau.",
+          "rateLimited": "Trop de tentatives. Attendez une minute, puis réessayez.",
+          "offline": "Vous êtes hors ligne. Vérifiez votre connexion et réessayez.",
+          "unknown": "Une erreur s’est produite. Réessayez."
+        }
       }
     }
   }

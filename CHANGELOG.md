@@ -24,6 +24,8 @@ versions follow [SemVer](https://semver.org/).
   is saved on the device and used from the next launch.
 - Settings shows an Account card: without an account, the app works fully and your subscriptions stay on the
   phone.
+- Sign in or create an account with your email: SubSnap emails a 6-digit code (no password, no link). You stay
+  signed in after closing the app, and you can sign out from Settings.
 
 ### Changed
 - `npm run android` and `npm run ios` build and run the development client.
