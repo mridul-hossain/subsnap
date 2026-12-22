@@ -55,3 +55,13 @@ export const verifyCode = (email: string, token: string) =>
 
 /** Ends the session on this device only and clears it from secure storage. */
 export const signOut = () => run((c) => c.auth.signOut({ scope: 'local' }));
+
+/** Deletes the account and all its server data (public.delete_account), then clears the local session. */
+export const deleteAccount = () =>
+  run(async (c) => {
+    const { error } = await c.rpc('delete_account');
+    if (error) return { error };
+    // The account is gone either way: a failed local sign-out (e.g. offline) must not read as a failed deletion.
+    await c.auth.signOut({ scope: 'local' }).catch(() => undefined);
+    return { error: null };
+  });
