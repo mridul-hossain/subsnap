@@ -1,5 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { Alert, type AlertButton } from 'react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { AccountCard } from '@/components/account-card';
 import i18n, { initI18n } from '@/i18n';
@@ -67,16 +66,16 @@ it('shows the signed-in email and signs out', async () => {
   expect(signOut).toHaveBeenCalled();
 });
 
-it('deletes the account only after one confirmation', async () => {
-  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+it('deletes the account only after one confirmation, and Cancel keeps it', async () => {
   useAccount.setState({ mode: 'signedIn', email: 'a@example.ca' });
   await render(<AccountCard />);
   await press('Delete account');
+  expect(screen.getByRole('header', { name: 'Delete your account?' })).toBeTruthy();
+  await press('Cancel');
+  expect(screen.queryByRole('header', { name: 'Delete your account?' })).toBeNull();
   expect(deleteAccount).not.toHaveBeenCalled();
 
-  const [title, , buttons] = alert.mock.calls[0]!;
-  expect(title).toBe('Delete your account?');
-  const confirm = buttons!.find((b: AlertButton) => b.style === 'destructive')!;
-  await act(async () => confirm.onPress!());
-  expect(deleteAccount).toHaveBeenCalled();
+  await press('Delete account');
+  await press('Delete');
+  expect(deleteAccount).toHaveBeenCalledTimes(1);
 });
