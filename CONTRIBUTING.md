@@ -75,6 +75,17 @@ sign-in, run the local stack and point the app at it:
 3. `npx expo start --dev-client`. Sign-in codes arrive in Mailpit at http://127.0.0.1:54324 (no real email is sent).
    A code is 6 digits and expires after 10 minutes.
 
+## Staging Supabase
+
+Staging is the hosted project `subsnap-staging` (ref `dviabtnikdpdhddmmzeg`, Canada Central). The repo is linked to it
+with `npx supabase link`. The Supabase CLI targets the **local** stack unless you pass `--remote`:
+
+- `npx supabase db push --remote --dry-run`, then without `--dry-run`, to apply new migrations to staging.
+- `npx supabase test db --remote` runs the pgTAP suite on staging. Each file rolls back, so nothing is left behind.
+  The tests switch to the `postgres` role, because the CLI's temporary login role cannot use the `extensions`
+  schema where pgTAP lives.
+- Keep "Confirm email" on in the staging and production auth settings (ADR-015).
+
 ## Engineering standards
 
 - **Money** is stored as integer cents plus an ISO 4217 currency code (`src/domain/money.ts`). Never add amounts in

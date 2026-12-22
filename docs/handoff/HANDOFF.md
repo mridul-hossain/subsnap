@@ -74,22 +74,36 @@
   SDK signed out once the token is read; the skipped Google nonce check is an accepted risk (ADR-015). A11y: errors
   announced on iOS, cancel keeps the typed email, `supportedLocales` en/fr. CLAUDE.md now says the repo is public.
 
+- S0-13 staging Supabase (2026-12-22): org "SubSnap" and project `subsnap-staging` (ref `dviabtnikdpdhddmmzeg`, Canada
+  Central, Free plan), created by CLI with the owner's consent; the owner set the DB password (never seen by the
+  agent). Repo linked. All 3 migrations applied (`db push --remote`; the CLI defaults to the local stack, which is why
+  the owner's first push changed nothing). pgTAP suite passes on staging (tests now run as `postgres`: the CLI login
+  role has no USAGE on `extensions`). Hosted auth: "Confirm email" on (`mailer_autoconfirm=false`), so a password
+  sign-up gets no session. Triggers on `auth.users` are allowed on hosted.
+- S0-12 step 1 (PR #28): `eas init` created @mridulhossain/subsnap; `owner` and `extra.eas.projectId` in
+  `app.config.ts`. Owner deferred the first cloud build (uses free EAS credits).
+
 ## In progress
-- Nothing. All dev-side Sprint 1 tickets are merged; the rest waits on the owner (S0-11 to S0-13).
+- S0-11 accounts: Expo and Supabase exist. Still to do (owner): Apple Developer (US$99/yr: iPhone build, Sign in with
+  Apple), Google Cloud project (free: Google OAuth client IDs), Google Play (US$25), RevenueCat, Sentry.
+- S0-12: first EAS cloud builds when the owner says go (Android anytime; iPhone after Apple Developer).
 
 ## Open before release (from the S1-6/S1-7 reviews)
 - Google button branding (official G logo, Roboto, Google's fills) before Google is enabled.
 - Apple button text vs our label when the in-app language differs from the device language: check with VoiceOver on
   a device after the dev-client rebuild (`supportedLocales` needs the rebuild too).
 - Apple token revocation on deletion, in the `/delete-account` Edge Function (needs the Apple secret server-side).
-- Hosted staging (S0-13): run all migrations, keep "Confirm email" on, call `delete_account()` with a throwaway user.
+- Staging app wiring: point a dev build at staging (`EXPO_PUBLIC_SUPABASE_URL=https://dviabtnikdpdhddmmzeg.supabase.co`
+  plus its publishable key) and try a real email-code sign-in. The built-in Supabase mailer only sends to org
+  members and is rate limited: set up custom SMTP before inviting testers.
 - `auth.audit_log_entries` keeps the email after deletion: purge on a schedule or state it in the privacy policy.
 - Minor: success announcement after Apple/Google sign-in; focus return after Cancel on the delete sheet; Jest
   per-test timeout is 20 s.
 - Local branch `backup/s1-7-pre-rebase` (never pushed) is no longer needed; the owner can delete it.
 
 ## Next (in order)
-1. Owner decision: close Sprint 1 now (archive this handoff, carry the open items above) or wait for S0-11 to S0-13.
+1. Owner: remaining S0-11 accounts (Apple Developer and a Google Cloud project unblock S1-7 device testing), and the
+   go-ahead for the first EAS cloud build. Then decide whether to close Sprint 1.
 2. Sprint 2 (new conversation): seed `docs/catalog-services.md` and `supabase/seed/plans.csv` with EMPTY prices (never guess prices).
 
 ## Local environment (this laptop)
