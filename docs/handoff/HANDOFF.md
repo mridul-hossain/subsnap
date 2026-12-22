@@ -48,24 +48,30 @@
   2026-12-21), which failed CI's audit step. Build-time Expo iOS tooling only. Drop it once `xcode`/`simple-plist`
   ship a fixed `plist`.
 
+- S1-6 part 2 (PR #23, merged): `src/state/sign-in.ts` and the Settings Account card (email → code → signed in as
+  <email> → Sign out), EN/FR, verified on the emulator. supabase-js needs no URL polyfill on RN 0.88.
+
 ## In progress
-- S1-6 part 2 on `feat/s1-6-sign-in-ui`: `src/state/sign-in.ts` (request/verify code, sign out; Supabase errors
-  mapped to reason codes) and the Settings Account card (email → code → signed in as <email> → Sign out), EN/FR.
-  Verified on the emulator against local Supabase: invalid email, wrong code, real code from Mailpit, session kept
-  after a restart, French strings, sign out. supabase-js works on RN 0.88 without `react-native-url-polyfill`.
-  Remaining: open the PR, merge when CI is green.
+- S1-6 part 3 on `feat/s1-6-account-deletion`: `public.delete_account()` RPC (security definer, caller only; deletes
+  the auth user, then writes the audit row only if a row was deleted; pgTAP 11 tests), `deleteAccount()` in
+  `sign-in.ts`, and a confirmation sheet (`confirm-sheet.tsx`, shared `pill-button.tsx`, tokens `dangerSoft` and
+  `scrim`) replacing the stock alert at the owner's request. Security and a11y/i18n reviews (run as parallel
+  agents): no blockers; fixes applied (audit only on a real delete, success even if local sign-out fails, screen
+  reader announcement, VoiceOver escape). Verified on the emulator: Cancel keeps the account, Delete removes the
+  user, profile and data with one audit row. Remaining: open the PR, merge when CI is green.
+- Open follow-ups from the reviews: (1) run `delete_account()` on hosted staging once S0-13 exists (local proves
+  the grants, hosted roles are unverified); (2) Supabase's own `auth.audit_log_entries` keeps the email after
+  deletion: purge on a schedule or state it in the privacy policy (Law 25); (3) after Cancel, screen-reader focus
+  is not returned to the Delete account button (minor).
 - Learning guides: only 01 (TypeScript) is written in `docs/learning/` (gitignored); 02–12 remain.
 
 ## Next (in order)
-1. S1-6 part 2: sign-in in the Settings Account card: email → "Email me a code" → 6-digit code → signed in
-   (shows the email) → Sign out. EN/FR, a11y, errors (wrong/expired code, rate limit, offline). Verify on the
-   emulator against local Supabase (check whether supabase-js needs `react-native-url-polyfill` on RN 0.88).
-2. S1-6 part 3: in-app account deletion (App Store rule 5.1.1(v)): Edge Function with the service role writes
-   `audit_log` 'account_deleted' then deletes the auth user (cascade already tested in S1-8).
-3. S1-7: Apple (`expo-apple-authentication`) and Google sign-in via `signInWithIdToken`; code can be written now,
-   testing waits on the Apple/Google accounts (S0-11).
-4. Sprint 2 (new conversation): seed `docs/catalog-services.md` and `supabase/seed/plans.csv` with EMPTY prices (never guess prices).
-5. Learning guides 02–12, one at a time (single thread).
+1. Merge S1-6 part 3 (see In progress).
+2. S1-7: Apple (`expo-apple-authentication`) and Google sign-in via `signInWithIdToken`; code can be written now,
+   testing waits on the Apple/Google accounts (S0-11). Apple token revocation on deletion goes in the
+   `/delete-account` Edge Function, wrapping `delete_account()`.
+3. Sprint 2 (new conversation): seed `docs/catalog-services.md` and `supabase/seed/plans.csv` with EMPTY prices (never guess prices).
+4. Learning guides 02–12 (owner allowed multi-agent work again on 2026-12-21).
 
 ## Local environment (this laptop)
 - Emulator: `emulator -avd SubSnap_Lean -gpu swiftshader_indirect -no-boot-anim -no-audio` (host GPU rendering leaves

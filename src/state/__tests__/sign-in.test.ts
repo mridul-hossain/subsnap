@@ -20,6 +20,12 @@ it('deletes the account on the server, then clears the local session', async () 
   expect(mockClient.auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
 });
 
+it('reports success once the server deleted the account, even if the local sign-out fails', async () => {
+  mockClient.rpc.mockResolvedValueOnce({ error: null });
+  mockClient.auth.signOut.mockRejectedValueOnce(new Error('offline'));
+  expect(await deleteAccount()).toBeNull();
+});
+
 it('keeps the session when the server refuses the deletion', async () => {
   mockClient.auth.signOut.mockClear();
   mockClient.rpc.mockResolvedValueOnce({ error: { message: 'boom' } });
