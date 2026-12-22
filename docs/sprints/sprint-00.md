@@ -1,6 +1,6 @@
 # Sprint 0 — Setup (weeks 1–2, started 2026-12-19)
 
-Goal: everything runs end to end. Exit: dev build on iPhone with live reload; CI green; ADRs merged.
+Goal: everything runs end to end. Exit: dev build on Android with live reload (iPhone deferred: no Apple Developer account, owner 2026-12-22); CI green; ADRs merged.
 
 | # | Ticket | Owner | Status |
 |---|---|---|---|

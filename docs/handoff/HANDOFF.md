@@ -7,7 +7,7 @@
 - **Updated:** 2026-12-22 18:30 (development group agents; no Apple Developer account)
 - **Sprint:** 1 — Auth and app shell (docs/sprints/sprint-01.md). Owner: sign-in is required; finish S1-6 and S1-7
   in Sprint 1 (no sprint close yet).
-- **Branch in flight:** none. `main` is at PR #26 (S1-7). Main's history was rewritten once on 2026-12-22 (see Done).
+- **Branch in flight:** `chore/agent-dev-group` (development group agents). `main` is at PR #30. Main's history was rewritten once on 2026-12-22 (see Done).
 - **Repo:** https://github.com/mridul-hossain/subsnap (public; `main` protected: PR + `Typecheck, lint, test` required, merge commits only, no force-push or deletion) · CI: `CI` (every PR/main), `DB` (supabase/** only)
 
 ## Done

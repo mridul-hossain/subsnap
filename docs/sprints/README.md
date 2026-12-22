@@ -4,7 +4,7 @@ Two-week sprints, 25–30 focused hours/week. Store submission ≈ week 18, laun
 
 | Sprint | Weeks | Goal | Exit checklist | Status |
 |---|---|---|---|---|
-| 0 Setup | 1–2 | Everything runs end to end | Dev build on iPhone with live reload; CI green; ADRs merged | In progress |
+| 0 Setup | 1–2 | Everything runs end to end | Dev build on Android with live reload (iPhone deferred); CI green; ADRs merged | In progress |
 | 1 Auth and app shell | 3–4 | Sign in, pick a language | Sign-in on both platforms; French toggle; profile RLS tests | In progress |
 | 2 Core tracking and catalog | 5–6 | Add/edit/list offline | 10 subs added offline sync to a second device | Not started |
 | 3 Reminders | 7–8 | Never miss a renewal or trial end | Reminder fires in airplane mode; push fallback arrives | Not started |
