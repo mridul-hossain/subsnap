@@ -1,6 +1,6 @@
 # Sprint 0 — Setup (weeks 1–2, started 2026-12-19)
 
-Goal: everything runs end to end. Exit: dev build on iPhone with live reload; CI green; ADRs merged.
+Goal: everything runs end to end. Exit: dev build on Android with live reload (iPhone deferred: no Apple Developer account, owner 2026-12-22); CI green; ADRs merged.
 
 | # | Ticket | Owner | Status |
 |---|---|---|---|
@@ -14,6 +14,6 @@ Goal: everything runs end to end. Exit: dev build on iPhone with live reload; CI
 | S0-8 | Docs: PRD, recommendations spec, architecture, 13 ADRs, data inventory | Dev | Done |
 | S0-9 | GitHub repo (public), CI (typecheck, lint, format, jest, agent tests, audit), PR/issue templates | Dev | Done |
 | S0-10 | Supabase init, schema migration with RLS, pgTAP tests, CI DB job | Dev | Done |
-| S0-11 | Accounts: Apple Developer, Google Play, Expo, Supabase, RevenueCat, Sentry | **Owner** | In progress: Expo, Supabase and Google Cloud (OAuth clients) done 2026-12-22; Apple Developer, Google Play, RevenueCat, Sentry to do |
-| S0-12 | `eas init`, first development build on iPhone + Android | Owner + Dev | In progress: EAS project linked (PR #28); first Android dev build done 2026-12-22; iPhone needs Apple Developer |
+| S0-11 | Accounts: Apple Developer, Google Play, Expo, Supabase, RevenueCat, Sentry | **Owner** | In progress: Expo, Supabase, Google Cloud done 2026-12-22; Apple Developer not bought (owner, cost: iOS deferred); Google Play, RevenueCat, Sentry undecided |
+| S0-12 | `eas init`, first development build on iPhone + Android | Owner + Dev | Android done 2026-12-22 (PR #28, first EAS dev build); iPhone deferred (no Apple Developer account) |
 | S0-13 | Staging Supabase project + link (asks first) | Owner + Dev | Done: `subsnap-staging` (Canada Central), migrations applied, pgTAP suite passes on staging |

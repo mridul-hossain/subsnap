@@ -19,7 +19,7 @@ Specs: docs/prd.md, docs/recommendations.md, docs/architecture.md, docs/adr/.
 - Start: `npx expo start --dev-client` | Typecheck: `npm run typecheck` | Lint: `npm run lint`
 - Tests: `npm test` | Agent tooling tests: `npm run test:agent` | E2E: `maestro test .maestro`
 - DB: `npm run db:start`, `npx supabase migration new <name>`, `npm run db:test`, `npm run db:types`
-- Builds: `npx eas-cli@latest build --profile development|preview|production --platform android|ios`
+- Builds: `npx eas-cli@latest build --profile development|preview|production --platform android` (ios deferred: no Apple Developer account)
 
 ## Conventions
 - Money = integer cents + ISO currency (src/domain/money.ts). Never mix currencies in one total. Renewal dates use the user's time zone.
@@ -67,3 +67,18 @@ Specs: docs/prd.md, docs/recommendations.md, docs/architecture.md, docs/adr/.
 - GitHub Actions budget (public repo, Free plan: minutes are free now, 2,000 min/month if it goes private): see
   docs/engineering/ci-budget.md.
   No macOS runners, no scheduled workflows, no EAS builds from CI without the owner's go-ahead.
+
+### Development group (default until 2027-01-03)
+Work is split into the five subagents in .claude/agents/; the main session coordinates (assigns tickets, merges).
+- frontend-developer: src/app, src/components, src/hooks, src/constants, src/i18n, src/global.css, assets/,
+  src/types/expo-types.d.ts. backend-developer: supabase/, src/domain, src/state, the rest of src/types.
+- Main session owns docs/ (incl. sprints, ADRs, HANDOFF, devlog), CHANGELOG.md, scripts/, .claude/, .github/ and root
+  config (app.config.ts, eas.json, package.json/lock, jest/, __mocks__/); developers propose changes there in their
+  report. Developers never add dependencies: the main session runs `npx expo install`.
+- Developers write tests alongside their code (TDD for domain logic). The tester runs afterwards, never in parallel
+  on the same branch, adds or extends tests and fixtures, and edits nothing else. Two agents never write the same files.
+- Flow: ticket -> frontend/backend developer -> tester -> reviewer (+ security-reviewer always; a11y-i18n-reviewer
+  for UI; suggestion-reviewer for engine changes) -> observer check -> main session merges. Reviewer or observer
+  blockers go back to the developer, then the tester runs again.
+- Read-only (reviewer, observer) and tests-only (tester) are enforced by instructions, not hooks: the observer checks
+  that tester commits touch only test paths and that reviewer/observer made no commits.

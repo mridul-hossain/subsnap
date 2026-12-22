@@ -22,7 +22,7 @@ Outside: Sentry (crashes) · PostHog (opt-in analytics) · RevenueCat (purchases
 | `src/i18n/` | i18next setup and en-CA / en-US / fr-CA strings |
 | `supabase/` | migrations, tests (pgTAP), functions, seed |
 | `docs/` | PRD, specs, ADRs, privacy, engineering, sprints, devlog, handoff |
-| `.claude/` | settings, hooks (usage guard, format), subagents, skills |
+| `.claude/` | settings, hooks (usage guard, format), subagents (development group + specialist reviewers), skills |
 | `scripts/agent/` | usage-guard pause/resume tooling |
 | `.maestro/` | E2E flows (from sprint 4) |
 
