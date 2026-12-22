@@ -49,6 +49,8 @@ export const signInWithGoogle = () =>
     const response = await GoogleSignin.signIn();
     if (response.type !== 'success') return noError; // cancelled
     const token = response.data.idToken;
+    // Keep no Google session in the SDK: sign-out then needs nothing extra, and the next person sees the account chooser.
+    await GoogleSignin.signOut().catch(() => undefined);
     if (!token) return missingToken;
     return c.auth.signInWithIdToken({ provider: 'google', token });
   });

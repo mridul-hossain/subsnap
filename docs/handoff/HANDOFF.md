@@ -3,7 +3,7 @@
 > Read this first in every session. Update it before you stop (and whenever the usage guard fires).
 > Completed sprints: `docs/handoff/archive/sprint-NN.md` (frozen). Each sprint runs in a new conversation.
 
-- **Status:** PAUSED (usage limit; 5-hour window resets 2026-12-22 03:10)  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
+- **Status:** ACTIVE (session 6, owner resumed 2026-12-22)  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
 - **Updated:** 2026-12-22 10:00 (main history rewrite finished)
 - **Sprint:** 1 — Auth and app shell (docs/sprints/sprint-01.md). Owner: sign-in is required; finish S1-6 and S1-7
   in Sprint 1 (no sprint close yet).
@@ -66,24 +66,24 @@
   pushes were allowed only for that push and are blocked again; CI and DB passed. Commit IDs quoted in older docs and
   PRs no longer match `main`.
   - Never merge a branch based on the old history: rebase it first. 23 older remote branches still have old commits.
-  - Local `main` still needs `git branch -f main origin/main`. Local `backup/s1-7-pre-rebase` holds S1-7 before the
-    rebase: never push it, delete it once S1-7 is merged.
+  - Local `main` reset to `origin/main` (done). Local `backup/s1-7-pre-rebase` holds S1-7 before the rebase: never
+    push it, delete it once S1-7 is merged. Contributors list now shows only the owner.
 
 ## In progress
-1. **S1-7 Apple and Google sign-in** on `feat/s1-7-apple-google-signin` (written by an agent; 162 tests, db tests
-   pass): `src/state/social-sign-in.ts`, account card buttons, ADR-015, `expo-apple-authentication`, `expo-crypto`,
-   `@react-native-google-signin/google-signin` 17, `supabase/config.jsonc` providers via `env(...)`. Before the PR:
-   - Fix the automatic security review findings: (a) account pre-hijacking via identity linking: turn on
-     `auth.email.enable_confirmations` and block password sign-ups (the app only uses email codes and social);
-     (b) clear the Google SDK session on sign-out and deletion (`GoogleSignin.signOut()` / `revokeAccess()`, ignore
-     failures); (c) Google nonce check is skipped (`skip_nonce_check: true`, the free library can't pass a nonce):
-     record it as an accepted risk in ADR-015 and make sure ID tokens are never logged.
-   - Also open: Google button may not meet Google's branding rules (G logo, Roboto); Jest per-test timeout raised to
+1. **S1-7 Apple and Google sign-in** on `feat/s1-7-apple-google-signin`: `src/state/social-sign-in.ts`, account card
+   buttons, ADR-015, `expo-apple-authentication`, `expo-crypto`, `@react-native-google-signin/google-signin` 17,
+   `supabase/config.jsonc` providers via `env(...)`. 163 Jest tests, 78 pgTAP.
+   - Security review findings fixed (2026-12-22): (a) pre-hijacking: migration `no_password_signups` clears every
+     password on `auth.users` (rejecting broke email-code sign-up, because GoTrue gives those users a random
+     password). Checked against local auth: password sign-up then password login fails (400), email-code request and
+     verify work (200). Hosted needs the same migration (normal `db push`). (b) Google SDK signed out right after the
+     token is read. (c) Google nonce skip recorded as an accepted risk in ADR-015; no token logging in `src/state`.
+   - Still open: Google button may not meet Google's branding rules (G logo, Roboto); Jest per-test timeout raised to
      20 s; Apple token revocation on deletion belongs in the `/delete-account` Edge Function (needs the Apple secret
-     server-side).
-   - Then run security-reviewer + a11y-i18n-reviewer, open the PR, merge when green. Testing on devices waits on the
+     server-side); `GoogleSignin.revokeAccess()` on deletion not done (no Google session is kept anyway).
+   - Remaining: security-reviewer + a11y-i18n-reviewer, then the PR, merge when green. Device testing waits on the
      owner's Apple/Google accounts, client IDs and a dev-client rebuild (S0-11).
-2. CLAUDE.md says the repo is a "private repo"; it is public (`gh repo view`). Fix that line in the next docs PR.
+2. CLAUDE.md "private repo" line corrected to public (in the S1-7 branch).
 
 ## Next (in order)
 1. Finish In progress 1 (S1-7).

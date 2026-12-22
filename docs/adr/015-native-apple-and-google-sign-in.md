@@ -20,7 +20,14 @@ whenever another social sign-in is offered, using Apple's own button.
    `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` is set; the button is hidden until the client IDs exist.
 3. **Google nonce:** the free API takes no nonce (only the paid one does), and Google's iOS SDK puts its own nonce in
    the token, so the Google provider runs with `skip_nonce_check`. Supabase still checks the token's signature,
-   issuer, audience (our client IDs) and expiry. Apple keeps the nonce check.
+   issuer, audience (our client IDs) and expiry. Apple keeps the nonce check. **Accepted risk:** a stolen Google ID
+   token could be replayed until it expires (about an hour). ID tokens are never logged or stored by the app.
+4. **No passwords:** a trigger on `auth.users` clears every password (migration `no_password_signups`). Otherwise
+   anyone could call the public sign-up API with a victim's email and a password, and that password would survive
+   the victim's later code or Google sign-in (account pre-hijacking). Clearing, not rejecting, because Supabase gives
+   email-code users a random password internally.
+5. **Google SDK session:** signed out right after the ID token is read, so sign-out and deletion need no Google call
+   and the next person always sees the account chooser.
 
 ## Alternatives
 - **Expo-only Google flow (`expo-auth-session`).** Expo no longer documents a Google provider for it; Expo's Google

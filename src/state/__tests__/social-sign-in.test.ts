@@ -26,6 +26,7 @@ jest.mock('@react-native-google-signin/google-signin', () => ({
     configure: jest.fn(),
     hasPlayServices: jest.fn(async () => true),
     signIn: jest.fn(),
+    signOut: jest.fn(async () => null),
   },
 }));
 
@@ -77,6 +78,17 @@ it('signs in to Supabase with the Google ID token', async () => {
     provider: 'google',
     token: 'google.jwt',
   });
+  // The SDK keeps no Google session once we have the token.
+  expect(GoogleSignin.signOut).toHaveBeenCalledTimes(1);
+});
+
+it('still signs in when clearing the Google SDK session fails', async () => {
+  jest
+    .mocked(GoogleSignin.signIn)
+    .mockResolvedValueOnce({ type: 'success', data: { idToken: 'google.jwt' } } as never);
+  jest.mocked(GoogleSignin.signOut).mockRejectedValueOnce(new Error('offline'));
+  expect(await signInWithGoogle()).toBeNull();
+  expect(mockClient.auth.signInWithIdToken).toHaveBeenCalledTimes(1);
 });
 
 it('treats a cancelled Google sheet as no error', async () => {
