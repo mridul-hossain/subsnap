@@ -92,7 +92,7 @@ supabase/
   tests/        pgTAP database tests
 docs/           Product, architecture, decision records, engineering process, sprints and dev log
 scripts/        Repository automation
-.github/        CI workflows, Dependabot, pull request and issue templates
+.github/        CI workflows, pull request and issue templates
 ```
 
 ## Quality and delivery
@@ -103,8 +103,8 @@ scripts/        Repository automation
 - **Continuous integration** runs on every pull request: type check, lint, formatting, unit tests with coverage
   thresholds, and a production dependency audit. Database changes also run every migration on a fresh Postgres
   instance, lint the schema and execute the row-level security test suite.
-- **Supply chain:** workflow actions are pinned to commit SHAs and kept current by Dependabot. Secret scanning with push
-  protection is enabled.
+- **Supply chain:** workflow actions are pinned to commit SHAs and updated by hand. Secret scanning with push protection
+  is enabled.
 - **Commits** follow [Conventional Commits](https://www.conventionalcommits.org/), enforced by commitlint.
 - **Releases** follow [Semantic Versioning](https://semver.org/). Notable changes are recorded in the
   [changelog](CHANGELOG.md).

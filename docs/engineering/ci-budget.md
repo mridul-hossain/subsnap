@@ -21,9 +21,9 @@ private-repo quota if the visibility ever changes.
    to `main` skip docs-only changes. The DB job runs only when `supabase/**` changes and is not a required check.
 4. `timeout-minutes` on every job (10 for CI, 15 for DB).
 5. npm cache via `actions/setup-node`; artifacts retained 3 days max, uploaded only on failure.
-6. No `schedule:` workflow triggers. Dependabot updates GitHub Actions only, monthly, as one grouped PR (pinned SHAs stay
-   current). npm packages are updated by hand each sprint with `npx expo install --check`, because Expo pins SDK-compatible
-   versions that Dependabot does not know about.
+6. No `schedule:` workflow triggers and no Dependabot (removed at the owner's request on 2026-12-21). Each sprint, by
+   hand: bump the SHA-pinned actions in `.github/workflows/`, and update npm packages with `npx expo install --check`
+   (Expo pins SDK-compatible versions).
 7. No EAS builds from Actions until the owner says so (they also spend EAS credits: free tier 15 iOS + 15 Android/month).
 8. Maestro-on-emulator in CI is deferred: ~15–20 min per run would use the budget fast. Run Maestro locally per sprint.
 
