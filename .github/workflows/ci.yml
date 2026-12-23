@@ -15,6 +15,7 @@ concurrency:
 
 permissions:
   contents: read
+  pull-requests: read # list a PR's commits for the author check
 
 jobs:
   check:
@@ -22,6 +23,21 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      # Owner rule: every commit is authored by the owner alone (no bots, no co-author or "Generated with" lines).
+      - name: Commit authors (owner only)
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          OWNER_NAME: Md Mridul Hossain
+          OWNER_EMAIL: 59077783+mridul-hossain@users.noreply.github.com
+        run: |
+          gh api --paginate "repos/$REPO/pulls/$PR/commits" --jq '.[] | [.sha[0:7], .commit.author.name,
+            .commit.author.email, (.commit.message | test("(?i)co-authored-by:|generated with") | tostring)] | @tsv' |
+          awk -F'\t' -v n="$OWNER_NAME" -v e="$OWNER_EMAIL" '
+            $2 != n || $3 != e || $4 == "true" { print "::error::" $1 " by " $2 " <" $3 "> (co-author/generated line: " $4 ")"; bad = 1 }
+            END { exit bad }'
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
