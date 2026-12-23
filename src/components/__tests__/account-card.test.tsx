@@ -219,10 +219,30 @@ describe('in French', () => {
     });
     const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
     await render(<AccountCard />);
+    expect(screen.getByText('Continuer avec Google')).toBeTruthy(); // visible text = spoken label
     await press('Continuer avec Google');
     expect(signInWithGoogle).toHaveBeenCalledTimes(1);
     expect(announce).toHaveBeenCalledWith('Connexion réussie.');
   });
+});
+
+it('reopening the dialog before the old one has closed keeps focus in the new dialog', async () => {
+  jest.useFakeTimers();
+  useAccount.setState({ mode: 'signedIn', email: 'a@example.test' });
+  await render(<AccountCard />);
+  await press('Delete account');
+  const focus = jest.spyOn(AccessibilityInfo, 'sendAccessibilityEvent');
+  await press('Cancel');
+  await act(() => jest.advanceTimersByTime(200));
+  await press('Delete account');
+  await waitForDialogToClose();
+  // The pending refocus is dropped: it must not pull the screen reader out of the open dialog.
+  expect(screen.getByRole('header', { name: 'Delete your account?' })).toBeTruthy();
+  expect(focus).not.toHaveBeenCalled();
+  await press('Cancel');
+  await waitForDialogToClose();
+  expect(focus).toHaveBeenCalledTimes(1);
+  expect(deleteAccount).not.toHaveBeenCalled();
 });
 
 it('unmounting before the dialog has closed sends no focus event', async () => {

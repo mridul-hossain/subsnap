@@ -48,6 +48,17 @@ it('follows a runtime light/dark change with Google colours and the matching log
   mockScheme = 'light';
 });
 
+it('wraps a long label instead of truncating it (large font sizes)', async () => {
+  await render(<GoogleButton label="Continuer avec Google" onPress={() => undefined} />);
+  const text = screen.getByText('Continuer avec Google');
+  expect(text.props.numberOfLines).toBeUndefined();
+  expect(flat(text).flexShrink).toBe(1);
+  // The pill grows with the text: a minimum height, never a fixed one.
+  const pill = screen.getByRole('button', { name: 'Continuer avec Google' });
+  expect(flat(pill).height).toBeUndefined();
+  expect(flat(pill).minHeight).toBeGreaterThanOrEqual(44);
+});
+
 it('dims and ignores presses while busy', async () => {
   const onPress = jest.fn();
   await render(<GoogleButton label="Continue with Google" busy onPress={onPress} />);
