@@ -213,6 +213,22 @@ it('returns focus to Delete account after Android Back closes the dialog', async
   expect(focus).toHaveBeenCalledWith(expect.anything(), 'viewHoverEnter');
 });
 
+it('sends the TalkBack hover enter, not focus, when Cancel closes the dialog on Android', async () => {
+  jest.useFakeTimers();
+  jest.replaceProperty(Platform, 'OS', 'android');
+  useAccount.setState({ mode: 'signedIn', email: 'a@example.test' });
+  await render(<AccountCard />);
+  await press('Delete account');
+  const focus = jest.spyOn(AccessibilityInfo, 'sendAccessibilityEvent');
+  await press('Cancel');
+  await act(() => jest.advanceTimersByTime(499));
+  expect(focus).not.toHaveBeenCalled();
+  await act(() => jest.advanceTimersByTime(1));
+  expect(focus).toHaveBeenCalledTimes(1);
+  expect(focus).not.toHaveBeenCalledWith(expect.anything(), 'focus');
+  expect(focus).toHaveBeenCalledWith(expect.anything(), 'viewHoverEnter');
+});
+
 describe('in French', () => {
   beforeAll(() => i18n.changeLanguage('fr-CA'));
   afterAll(() => i18n.changeLanguage('en-CA'));
