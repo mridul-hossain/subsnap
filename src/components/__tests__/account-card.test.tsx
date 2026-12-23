@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { isAvailableAsync } from 'expo-apple-authentication';
 import { AccessibilityInfo } from 'react-native';
 
@@ -144,4 +144,73 @@ it('deletes the account only after one confirmation, and Cancel keeps it', async
   expect(deleteAccount).toHaveBeenCalledTimes(1);
   expect(focus).toHaveBeenCalledTimes(1); // confirming does not refocus the button
   expect(announce).toHaveBeenCalledWith('Your account was deleted.');
+});
+
+it('disables the Google button while a sign-in is in progress', async () => {
+  let finish: (failure: null) => void = () => undefined;
+  jest
+    .mocked(signInWithGoogle)
+    .mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)));
+  await render(<AccountCard />);
+  const google = screen.getByRole('button', { name: 'Sign in with Google' });
+  expect(google.props.disabled).toBe(false);
+  await press('Sign in with Google');
+  expect(google.props.disabled).toBe(true);
+  expect(google.props.accessibilityState).toEqual({ busy: true, disabled: true });
+  await act(async () => finish(null));
+  expect(google.props.disabled).toBe(false);
+  expect(google.props.accessibilityState).toEqual({ busy: false, disabled: false });
+});
+
+it('shows and announces a Google failure instead of "Signed in."', async () => {
+  jest.mocked(signInWithGoogle).mockResolvedValueOnce('offline');
+  const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+  await render(<AccountCard />);
+  await press('Sign in with Google');
+  expect(screen.getByRole('alert')).toBeTruthy();
+  expect(announce).toHaveBeenCalledTimes(1);
+  expect(announce).not.toHaveBeenCalledWith('Signed in.');
+});
+
+it('announces a successful Apple sign-in', async () => {
+  jest.mocked(signInWithApple).mockImplementationOnce(async () => {
+    useAccount.setState({ mode: 'signedIn', email: 'a@example.test' });
+    return null;
+  });
+  const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+  await render(<AccountCard />);
+  await press('Continue with Apple');
+  expect(announce).toHaveBeenCalledWith('Signed in.');
+});
+
+it('returns focus to Delete account after Android Back closes the dialog', async () => {
+  useAccount.setState({ mode: 'signedIn', email: 'a@example.test' });
+  await render(<AccountCard />);
+  await press('Delete account');
+  const focus = jest.spyOn(AccessibilityInfo, 'sendAccessibilityEvent');
+  // Android Back calls the Modal's onRequestClose; fire it on the host Modal above the dialog title.
+  let modal = screen.getByRole('header', { name: 'Delete your account?' });
+  while (modal.type !== 'Modal' && modal.parent) modal = modal.parent;
+  await fireEvent(modal, 'requestClose');
+  expect(screen.queryByRole('header', { name: 'Delete your account?' })).toBeNull();
+  expect(deleteAccount).not.toHaveBeenCalled();
+  expect(focus).toHaveBeenCalledTimes(1);
+  expect(focus).toHaveBeenCalledWith(expect.anything(), 'focus');
+});
+
+describe('in French', () => {
+  beforeAll(() => i18n.changeLanguage('fr-CA'));
+  afterAll(() => i18n.changeLanguage('en-CA'));
+
+  it('labels the Google button and announces success in French', async () => {
+    jest.mocked(signInWithGoogle).mockImplementationOnce(async () => {
+      useAccount.setState({ mode: 'signedIn', email: 'a@example.test' });
+      return null;
+    });
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    await render(<AccountCard />);
+    await press('Se connecter avec Google');
+    expect(signInWithGoogle).toHaveBeenCalledTimes(1);
+    expect(announce).toHaveBeenCalledWith('Connexion réussie.');
+  });
 });
