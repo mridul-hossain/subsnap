@@ -41,7 +41,7 @@
       },
       "signIn": {
         "apple": "Continuer avec Apple",
-        "google": "Continuer avec Google",
+        "google": "Se connecter avec Google",
         "hint": "Connectez-vous ou créez un compte avec votre courriel. Aucun mot de passe requis.",
         "emailLabel": "Courriel",
         "emailPlaceholder": "vous@exemple.com",
@@ -56,6 +56,7 @@
         "deleteBody": "Votre compte SubSnap et tout ce qui y est enregistré seront supprimés définitivement. Cette action est irréversible.",
         "deleteConfirm": "Supprimer",
         "deleted": "Votre compte a été supprimé.",
+        "success": "Connexion réussie.",
         "errors": {
           "invalidEmail": "Entrez une adresse courriel valide.",
           "badCode": "Ce code est erroné ou expiré. Vérifiez-le ou demandez-en un nouveau.",

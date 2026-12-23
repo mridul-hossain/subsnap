@@ -1,7 +1,15 @@
+import { GoogleSigninButton } from '@react-native-google-signin/google-signin';
 import * as Apple from 'expo-apple-authentication';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AccessibilityInfo, StyleSheet, Text, TextInput, type TextInputProps } from 'react-native';
+import {
+  AccessibilityInfo,
+  StyleSheet,
+  Text,
+  TextInput,
+  type HostInstance,
+  type TextInputProps,
+} from 'react-native';
 
 import { ConfirmSheet } from '@/components/confirm-sheet';
 import { PillButton } from '@/components/pill-button';
@@ -51,8 +59,23 @@ export function AccountCard() {
     // The alert text's live region is Android-only; VoiceOver needs an explicit announcement.
     AccessibilityInfo.announceForAccessibility(t(`screens.settings.signIn.errors.${failure}`));
   };
-  // Apple/Google: the auth listener switches the card on success, and a cancel keeps what was typed.
-  const stay = () => undefined;
+  // Apple/Google return null on success and on cancel; only success has set a session (the auth listener runs
+  // before the call resolves). The card switches silently, so tell screen-reader users. A cancel keeps the form.
+  const social = (signIn: () => Promise<SignInError | null>) =>
+    act(signIn, () => {
+      if (useAccount.getState().mode === 'signedIn')
+        AccessibilityInfo.announceForAccessibility(t('screens.settings.signIn.success'));
+    });
+
+  // Cancelling the delete dialog puts screen-reader focus back on the button that opened it.
+  const deleteButton = useRef<HostInstance>(null);
+  const refocusDelete = useRef(false);
+  useEffect(() => {
+    if (confirmingDelete || !refocusDelete.current) return;
+    refocusDelete.current = false;
+    if (deleteButton.current)
+      AccessibilityInfo.sendAccessibilityEvent(deleteButton.current, 'focus');
+  }, [confirmingDelete]);
 
   const sendCode = () =>
     isEmail(email)
@@ -108,6 +131,7 @@ export function AccountCard() {
             }}
           />
           <PillButton
+            ref={deleteButton}
             tone="danger"
             label={t('screens.settings.signIn.deleteAccount')}
             busy={busy}
@@ -121,7 +145,10 @@ export function AccountCard() {
             confirmLabel={t('screens.settings.signIn.deleteConfirm')}
             cancelLabel={t('common.cancel')}
             onConfirm={confirmDelete}
-            onCancel={() => setConfirmingDelete(false)}
+            onCancel={() => {
+              refocusDelete.current = true;
+              setConfirmingDelete(false);
+            }}
           />
         </>
       ) : (
@@ -144,17 +171,22 @@ export function AccountCard() {
                   cornerRadius={MinTouchTarget / 2}
                   style={styles.apple}
                   onPress={() => {
-                    if (!busy) void act(signInWithApple, stay);
+                    if (!busy) void social(signInWithApple);
                   }}
                 />
               )}
               {googleConfigured && (
-                <PillButton
-                  filled
-                  tone="neutral"
-                  label={t('screens.settings.signIn.google')}
-                  busy={busy}
-                  onPress={() => act(signInWithGoogle, stay)}
+                // Google's own button (branding rules); its View props reach the native view.
+                <GoogleSigninButton
+                  accessible
+                  accessibilityRole="button"
+                  accessibilityLabel={t('screens.settings.signIn.google')}
+                  accessibilityState={{ busy, disabled: busy }}
+                  size={GoogleSigninButton.Size.Wide}
+                  color={scheme === 'dark' ? 'dark' : 'light'}
+                  disabled={busy}
+                  style={styles.google}
+                  onPress={() => void social(signInWithGoogle)}
                 />
               )}
               <BodyText>{t('screens.settings.signIn.hint')}</BodyText>
@@ -227,6 +259,8 @@ const styles = StyleSheet.create({
   title: { fontSize: 17, fontWeight: '600' },
   body: { fontSize: 17, lineHeight: 22 },
   apple: { width: '100%', height: MinTouchTarget },
+  // Wide is a fixed 312 x 48 (above the touch target); stretch it so it never overflows a narrow card.
+  google: { width: '100%' },
   input: {
     minHeight: MinTouchTarget,
     borderRadius: Radius.medium,
