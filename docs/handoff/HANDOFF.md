@@ -3,11 +3,11 @@
 > Read this first in every session. Update it before you stop (and whenever the usage guard fires).
 > Completed sprints: `docs/handoff/archive/sprint-NN.md` (frozen). Each sprint runs in a new conversation.
 
-- **Status:** ACTIVE (session 6, owner resumed 2026-12-22)  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
-- **Updated:** 2026-12-22 18:30 (development group agents; no Apple Developer account)
+- **Status:** PAUSED (usage limit: weekly 80%, resets 2026-12-26 22:00)  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
+- **Updated:** 2026-12-22 (paused during the Google sign-in emulator test)
 - **Sprint:** 1 — Auth and app shell (docs/sprints/sprint-01.md). Owner: sign-in is required; finish S1-6 and S1-7
   in Sprint 1 (no sprint close yet).
-- **Branch in flight:** `chore/agent-dev-group` (development group agents). `main` is at PR #30. Main's history was rewritten once on 2026-12-22 (see Done).
+- **Branch in flight:** `docs/pause-2026-12-22` (this handoff). `main` is at PR #31 (development group). Main's history was rewritten once on 2026-12-22 (see Done).
 - **Repo:** https://github.com/mridul-hossain/subsnap (public; `main` protected: PR + `Typecheck, lint, test` required, merge commits only, no force-push or deletion) · CI: `CI` (every PR/main), `DB` (supabase/** only)
 
 ## Done
@@ -100,8 +100,14 @@
 ## In progress
 - S0-11 accounts: Expo, Supabase and Google Cloud exist. Apple Developer: not buying (deferred). Still open (owner
   decides, ask first): Google Play (US$25 once, only needed for store release), RevenueCat, Sentry (free tiers).
-- First Google sign-in test: install the dev APK, add the two `EXPO_PUBLIC_GOOGLE_*` lines to `.env.local`
-  (CONTRIBUTING), start Metro, sign in with the owner's Gmail (the only test user). Not tried yet.
+- First Google sign-in test (IN PROGRESS when paused 2026-12-22): emulator cold-booted (`-no-snapshot-load -memory
+  2048 -cores 2`; a normal boot hung "offline" with 1.5 GB RAM free). Local dev build replaced by the EAS APK
+  (signature must match the Android OAuth client). Metro was started pointed at STAGING with env passed on the
+  command line (no `.env` touched). "Continue with Google" shows (IDs wired); tapping it opened Google's add-account
+  screen, because the emulator has no Google account. Waiting on the owner to sign in their Gmail there. Result not
+  known yet. To resume: check `adb shell dumpsys account` for an account, screenshot the Account card, then check
+  staging `auth.users` for the new user (read-only query). Faster alternative: the owner installs the APK on their
+  own Android phone.
 - S0-12: Android done; iPhone deferred (no Apple account). Preview/production builds need their own Google clients
   and the final bundle ID root.
 
