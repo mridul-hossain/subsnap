@@ -11,7 +11,7 @@ jest.mock('expo-image', () => {
   const { createElement } = jest.requireActual('react');
   const { View } = jest.requireActual('react-native');
   return {
-    Image: ({ source }: { source: unknown }) => createElement(View, { testID: 'logo', source }),
+    Image: (props: object) => createElement(View, { ...props, testID: 'logo' }),
   };
 });
 const logo = () => screen.getByTestId('logo').props.source;
@@ -26,6 +26,11 @@ it('is one button whose label is its visible text, and presses through', async (
   expect(screen.getByText('Continue with Google')).toBeTruthy();
   await fireEvent.press(button());
   expect(onPress).toHaveBeenCalledTimes(1);
+  // The logo is decorative: screen readers skip it on both platforms.
+  expect(screen.getByTestId('logo').props).toMatchObject({
+    accessible: false,
+    importantForAccessibility: 'no',
+  });
 });
 
 it('follows a runtime light/dark change with Google colours and the matching logo', async () => {
@@ -40,7 +45,7 @@ it('follows a runtime light/dark change with Google colours and the matching log
 
   mockScheme = 'dark';
   await rerender(<GoogleButton label="Continue with Google" onPress={() => undefined} />);
-  expect(button()).toBeTruthy(); // still rendered (the native button vanished here)
+  expect(button()).toBeTruthy();
   expect(flat(button()).backgroundColor).toBe(Colors.dark.googleButtonFill);
   expect(flat(button()).borderColor).toBe(Colors.dark.googleButtonBorder);
   expect(flat(screen.getByText('Continue with Google')).color).toBe(Colors.dark.googleButtonText);

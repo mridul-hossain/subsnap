@@ -120,7 +120,7 @@ export const Spacing = {
   six: 64,
 } as const;
 
-/** Pressed feedback and Google's disabled look (38 % opacity per its branding guidelines). */
+/** Pressed feedback and Google's disabled look (38 % opacity per its branding guidelines; PillButton never dims). */
 export const Opacity = { pressed: 0.85, disabled: 0.38 } as const;
 
 /** Google sign-in button metrics from Google's branding guidelines (1 px border, logo 20, 12/10/12 spacing, 14/20 medium). */
@@ -132,6 +132,7 @@ export const GoogleButtonSize = {
   paddingEnd: 12,
   fontSize: 14,
   lineHeight: 20,
+  fontWeight: '500',
 } as const;
 
 export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;

@@ -29,10 +29,16 @@ export function GoogleButton({ label, onPress, busy = false }: Props) {
       style={({ pressed }) => [
         styles.button,
         { backgroundColor: theme.googleButtonFill, borderColor: theme.googleButtonBorder },
+        // Google's guidelines require 38 % when disabled: a deliberate exception to PillButton's no-opacity rule.
         (busy || pressed) && { opacity: busy ? Opacity.disabled : Opacity.pressed },
       ]}>
       {/* Official G, unaltered; its PNG background matches the fill. Decorative: the label says Google. */}
-      <Image source={logos[scheme]} style={styles.logo} />
+      <Image
+        source={logos[scheme]}
+        style={styles.logo}
+        accessible={false}
+        importantForAccessibility="no"
+      />
       <Text style={[styles.label, { color: theme.googleButtonText }]}>{label}</Text>
     </Pressable>
   );
@@ -57,7 +63,7 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     fontSize: GoogleButtonSize.fontSize,
     lineHeight: GoogleButtonSize.lineHeight,
-    fontWeight: '500',
+    fontWeight: GoogleButtonSize.fontWeight,
     textAlign: 'center',
   },
 });
