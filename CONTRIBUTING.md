@@ -107,7 +107,8 @@ with `npx supabase link`. The Supabase CLI targets the **local** stack unless yo
 ## Engineering standards
 
 - **Authorship:** every commit is authored by the owner, Md Mridul Hossain, using the GitHub noreply email. No bots,
-  no `Co-authored-by` or "Generated with" lines. CI fails a pull request that breaks this ("Commit authors" step).
+  no `Co-authored-by` or "Generated with" lines. CI fails a pull request that breaks this ("Commit authors" step). It checks commit metadata, which anyone can set, so treat it as a
+  guard against bots and attribution lines, not as proof of who wrote a commit.
 - **Money** is stored as integer cents plus an ISO 4217 currency code (`src/domain/money.ts`). Never add amounts in
   different currencies together.
 - **Dates:** renewal dates are calculated in the user's time zone.

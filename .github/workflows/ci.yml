@@ -26,18 +26,20 @@ jobs:
       # Owner rule: every commit is authored by the owner alone (no bots, no co-author or "Generated with" lines).
       - name: Commit authors (owner only)
         if: github.event_name == 'pull_request'
+        shell: bash # -eo pipefail: a failed API call must fail the step, not pass an empty list
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
+          COMMITS: ${{ github.event.pull_request.commits }}
           OWNER_NAME: Md Mridul Hossain
           OWNER_EMAIL: 59077783+mridul-hossain@users.noreply.github.com
         run: |
           gh api --paginate "repos/$REPO/pulls/$PR/commits" --jq '.[] | [.sha[0:7], .commit.author.name,
-            .commit.author.email, (.commit.message | test("(?i)co-authored-by:|generated with") | tostring)] | @tsv' |
-          awk -F'\t' -v n="$OWNER_NAME" -v e="$OWNER_EMAIL" '
-            $2 != n || $3 != e || $4 == "true" { print "::error::" $1 " by " $2 " <" $3 "> (co-author/generated line: " $4 ")"; bad = 1 }
-            END { exit bad }'
+            .commit.author.email, (.commit.message | test("(?im)^\\s*co-authored-by:|generated with \\[") | tostring)] | @tsv' |
+          awk -F'\t' -v n="$OWNER_NAME" -v e="$OWNER_EMAIL" -v want="$COMMITS" '
+            $2 != n || $3 != e || $4 == "true" { print "::error::Commit " $1 " is not authored by the owner alone"; bad = 1 }
+            END { if (NR != want) { print "::error::Read " NR " of " want " commits"; bad = 1 } exit bad }'
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
