@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { isAvailableAsync } from 'expo-apple-authentication';
-import { AccessibilityInfo } from 'react-native';
+import { AccessibilityInfo, Platform } from 'react-native';
 
 import { AccountCard } from '@/components/account-card';
 import i18n, { initI18n } from '@/i18n';
@@ -44,7 +44,10 @@ beforeEach(() => {
   jest.clearAllMocks();
   useAccount.setState({ mode: 'local', email: null });
 });
-afterEach(() => jest.useRealTimers());
+afterEach(() => {
+  jest.useRealTimers();
+  jest.restoreAllMocks();
+});
 
 // Focus returns only once the dialog has fully closed (a focus event sent during the fade-out is lost).
 const waitForDialogToClose = () => act(() => jest.advanceTimersByTime(500));
@@ -143,7 +146,7 @@ it('deletes the account only after one confirmation, and Cancel keeps it', async
   expect(focus).not.toHaveBeenCalled();
   await waitForDialogToClose();
   expect(focus).toHaveBeenCalledTimes(1);
-  expect(focus).toHaveBeenCalledWith(expect.anything(), 'focus');
+  expect(focus).toHaveBeenCalledWith(expect.anything(), 'focus'); // VoiceOver (jest-expo defaults to iOS)
 
   const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
   await press('Delete account');
@@ -193,6 +196,7 @@ it('announces a successful Apple sign-in', async () => {
 
 it('returns focus to Delete account after Android Back closes the dialog', async () => {
   jest.useFakeTimers();
+  jest.replaceProperty(Platform, 'OS', 'android');
   useAccount.setState({ mode: 'signedIn', email: 'a@example.test' });
   await render(<AccountCard />);
   await press('Delete account');
@@ -205,7 +209,8 @@ it('returns focus to Delete account after Android Back closes the dialog', async
   expect(deleteAccount).not.toHaveBeenCalled();
   await waitForDialogToClose();
   expect(focus).toHaveBeenCalledTimes(1);
-  expect(focus).toHaveBeenCalledWith(expect.anything(), 'focus');
+  // TalkBack ignores a plain 'focus' event; a hover enter moves its focus.
+  expect(focus).toHaveBeenCalledWith(expect.anything(), 'viewHoverEnter');
 });
 
 describe('in French', () => {

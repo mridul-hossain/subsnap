@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   AccessibilityInfo,
+  Platform,
   StyleSheet,
   Text,
   TextInput,
@@ -75,8 +76,12 @@ export function AccountCard() {
     if (confirmingDelete || !refocusDelete.current) return;
     refocusDelete.current = false;
     const timer = setTimeout(() => {
+      // TalkBack ignores 'focus' (a plain TYPE_VIEW_FOCUSED on Android); a hover enter moves its focus like touch.
       if (deleteButton.current)
-        AccessibilityInfo.sendAccessibilityEvent(deleteButton.current, 'focus');
+        AccessibilityInfo.sendAccessibilityEvent(
+          deleteButton.current,
+          Platform.OS === 'android' ? 'viewHoverEnter' : 'focus',
+        );
     }, REFOCUS_AFTER_CLOSE_MS);
     return () => clearTimeout(timer);
   }, [confirmingDelete]);
