@@ -3,8 +3,8 @@
 > Read this first in every session. Update it before you stop (and whenever the usage guard fires).
 > Completed sprints: `docs/handoff/archive/sprint-NN.md` (frozen). Each sprint runs in a new conversation.
 
-- **Status:** PAUSED (owner stopped work 2026-12-23; resume on the owner's word)  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
-- **Updated:** 2026-12-23 (owner stop during the S1-7 sign-in polish branch)
+- **Status:** ACTIVE (session 8, owner resumed 2026-12-23)  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
+- **Updated:** 2026-12-23 (resumed; finishing the S1-7 polish branch)
 - **Sprint:** 1 — Auth and app shell (docs/sprints/sprint-01.md). Owner: sign-in is required; finish S1-6 and S1-7
   in Sprint 1 (no sprint close yet).
 - **Branch in flight:** `feat/s1-7-signin-polish` (pushed, HEAD `b31ce15`, no PR yet; worktree
