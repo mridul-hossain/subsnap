@@ -12,7 +12,7 @@ RLS tests pass.
 | S1-4 | State wiring: TanStack Query provider (refetch on return to foreground). Zustand moved to S1-5 | Dev | Done |
 | S1-5 | Local-only mode skeleton: the app works without an account (first Zustand store: account mode) | Dev | Done |
 | S1-6 | Supabase client with sessions in expo-secure-store; email one-time-code sign-in | Dev | Done on local Supabase: client (PR #21), sign-in UI (PR #23), account deletion; staging check waits on S0-13 |
-| S1-7 | Sign in with Apple and Google | Owner + Dev | Done in code (PR #26, ADR-015); Google clients exist (PR #30), Android device test pending; Apple deferred (no Apple Developer account) |
+| S1-7 | Sign in with Apple and Google | Owner + Dev | Done (PR #26, ADR-015, PR #30); Google sign-in verified on Android against staging 2026-12-23; Apple deferred (no Apple Developer account) |
 | S1-8 | Profile RLS tests extended for sign-in flows | Dev | Done |
 
 Definition of Done for UI tickets: EN and FR strings, accessibility labels and roles, 44 pt targets, light and dark

@@ -3,11 +3,11 @@
 > Read this first in every session. Update it before you stop (and whenever the usage guard fires).
 > Completed sprints: `docs/handoff/archive/sprint-NN.md` (frozen). Each sprint runs in a new conversation.
 
-- **Status:** ACTIVE (session 6, owner resumed 2026-12-22)  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
-- **Updated:** 2026-12-22 18:30 (development group agents; no Apple Developer account)
+- **Status:** ACTIVE (session 7, resumed 2026-12-23)  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
+- **Updated:** 2026-12-23 (Google sign-in verified on Android against staging)
 - **Sprint:** 1 — Auth and app shell (docs/sprints/sprint-01.md). Owner: sign-in is required; finish S1-6 and S1-7
   in Sprint 1 (no sprint close yet).
-- **Branch in flight:** `chore/agent-dev-group` (development group agents). `main` is at PR #30. Main's history was rewritten once on 2026-12-22 (see Done).
+- **Branch in flight:** `docs/pause-2026-12-22` (this handoff). `main` is at PR #31 (development group). Main's history was rewritten once on 2026-12-22 (see Done).
 - **Repo:** https://github.com/mridul-hossain/subsnap (public; `main` protected: PR + `Typecheck, lint, test` required, merge commits only, no force-push or deletion) · CI: `CI` (every PR/main), `DB` (supabase/** only)
 
 ## Done
@@ -100,8 +100,9 @@
 ## In progress
 - S0-11 accounts: Expo, Supabase and Google Cloud exist. Apple Developer: not buying (deferred). Still open (owner
   decides, ask first): Google Play (US$25 once, only needed for store release), RevenueCat, Sentry (free tiers).
-- First Google sign-in test: install the dev APK, add the two `EXPO_PUBLIC_GOOGLE_*` lines to `.env.local`
-  (CONTRIBUTING), start Metro, sign in with the owner's Gmail (the only test user). Not tried yet.
+- Google sign-in on Android: VERIFIED 2026-12-23. EAS dev APK on the emulator, Metro pointed at staging, owner signed
+  in with their Gmail; the Account card shows "Signed in as" and staging has 1 user with 1 Google identity
+  (read-only count, no emails printed). Usage guard limit raised to 95% by the owner (`.claude/settings.local.json`).
 - S0-12: Android done; iPhone deferred (no Apple account). Preview/production builds need their own Google clients
   and the final bundle ID root.
 
@@ -123,8 +124,7 @@
 - Local branch `backup/s1-7-pre-rebase` (never pushed) is no longer needed; the owner can delete it.
 
 ## Next (in order)
-1. Try Google sign-in on Android with the dev APK (see In progress). Then the owner decides whether to close Sprint 1
-   (iOS work is deferred, so it no longer blocks the close).
+1. Owner decides whether to close Sprint 1 (all dev work done; Google sign-in verified; iOS deferred).
 2. Sprint 2 (new conversation): seed `docs/catalog-services.md` and `supabase/seed/plans.csv` with EMPTY prices (never guess prices).
 
 ## Local environment (this laptop)
@@ -148,7 +148,7 @@
 ## How auto-pause / auto-resume works
 - Usage source: the statusline snapshot (terminal CLI) or, when it is missing or older than 60 s, the account usage
   endpoint (VS Code). Both write `.claude/state/usage.json`. PreToolUse hook `usage-guard.mjs` denies feature work at
-  ≥80% of the 5-hour or weekly limit → update this file (Status: PAUSED), devlog entry, commit WIP on the feature
+  ≥ the threshold (80% default; owner set 95% via `SUBSNAP_USAGE_THRESHOLD`) of the 5-hour or weekly limit → update this file (Status: PAUSED), devlog entry, commit WIP on the feature
   branch, `node scripts/agent/pause.mjs` → Windows task `SubSnap-Resume` runs `scripts/agent/resume.ps1` 3 min after
   the reset and opens the coding agent in Windows Terminal with a resume prompt (unattended), titled
   `SubSnap · Sprint N · Auto-resume <date>`, and opens the project in VS Code. Every conversation is stored locally
