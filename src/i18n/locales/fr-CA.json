@@ -41,7 +41,7 @@
       },
       "signIn": {
         "apple": "Continuer avec Apple",
-        "google": "Se connecter avec Google",
+        "google": "Continuer avec Google",
         "hint": "Connectez-vous ou créez un compte avec votre courriel. Aucun mot de passe requis.",
         "emailLabel": "Courriel",
         "emailPlaceholder": "vous@exemple.com",

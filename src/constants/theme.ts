@@ -29,6 +29,10 @@ export const Colors = {
     // Destructive confirmation: soft badge behind the danger icon, and the dim behind modal sheets.
     dangerSoft: '#FDECEA',
     scrim: 'rgba(0,0,0,0.35)',
+    // Google-mandated sign-in button colours (developers.google.com/identity/branding-guidelines): do not change.
+    googleButtonFill: '#FFFFFF',
+    googleButtonBorder: '#747775',
+    googleButtonText: '#1F1F1F',
   },
   dark: {
     text: '#FFFFFF',
@@ -48,6 +52,9 @@ export const Colors = {
     glassBorder: 'rgba(255,255,255,0.14)',
     dangerSoft: '#3A1D1C',
     scrim: 'rgba(0,0,0,0.6)',
+    googleButtonFill: '#131314',
+    googleButtonBorder: '#8E918F',
+    googleButtonText: '#E3E3E3',
   },
 } as const;
 
@@ -111,6 +118,20 @@ export const Spacing = {
   four: 24,
   five: 32,
   six: 64,
+} as const;
+
+/** Pressed feedback and Google's disabled look (38 % opacity per its branding guidelines). */
+export const Opacity = { pressed: 0.85, disabled: 0.38 } as const;
+
+/** Google sign-in button metrics from Google's branding guidelines (1 px border, logo 20, 12/10/12 spacing, 14/20 medium). */
+export const GoogleButtonSize = {
+  logo: 20,
+  border: 1,
+  paddingStart: 12,
+  logoGap: 10,
+  paddingEnd: 12,
+  fontSize: 14,
+  lineHeight: 20,
 } as const;
 
 export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;

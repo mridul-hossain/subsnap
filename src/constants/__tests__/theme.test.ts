@@ -44,6 +44,11 @@ describe.each(['light', 'dark'] as const)('%s theme', (scheme) => {
   it('the danger icon on its soft badge meets 3:1 (non-text contrast)', () => {
     expect(contrastRatio(c.danger, c.dangerSoft)).toBeGreaterThanOrEqual(3);
   });
+
+  it('the Google button text meets 4.5:1 and its border 3:1 on its fill', () => {
+    expect(contrastRatio(c.googleButtonText, c.googleButtonFill)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(c.googleButtonBorder, c.googleButtonFill)).toBeGreaterThanOrEqual(3);
+  });
 });
 
 describe('composite', () => {

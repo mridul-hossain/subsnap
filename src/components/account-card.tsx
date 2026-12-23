@@ -1,4 +1,3 @@
-import { GoogleSigninButton } from '@react-native-google-signin/google-signin';
 import * as Apple from 'expo-apple-authentication';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -12,6 +11,7 @@ import {
 } from 'react-native';
 
 import { ConfirmSheet } from '@/components/confirm-sheet';
+import { GoogleButton } from '@/components/google-button';
 import { PillButton } from '@/components/pill-button';
 import { BodyText, GlassCard } from '@/components/tab-screen';
 import { MinTouchTarget, Radius, Spacing } from '@/constants/theme';
@@ -67,14 +67,18 @@ export function AccountCard() {
         AccessibilityInfo.announceForAccessibility(t('screens.settings.signIn.success'));
     });
 
-  // Cancelling the delete dialog puts screen-reader focus back on the button that opened it.
+  // Cancelling the delete dialog puts screen-reader focus back on the button that opened it. Wait until the
+  // Modal has fully closed: a focus event sent while it fades out is lost and TalkBack lands on the screen title.
   const deleteButton = useRef<HostInstance>(null);
   const refocusDelete = useRef(false);
   useEffect(() => {
     if (confirmingDelete || !refocusDelete.current) return;
     refocusDelete.current = false;
-    if (deleteButton.current)
-      AccessibilityInfo.sendAccessibilityEvent(deleteButton.current, 'focus');
+    const timer = setTimeout(() => {
+      if (deleteButton.current)
+        AccessibilityInfo.sendAccessibilityEvent(deleteButton.current, 'focus');
+    }, REFOCUS_AFTER_CLOSE_MS);
+    return () => clearTimeout(timer);
   }, [confirmingDelete]);
 
   const sendCode = () =>
@@ -176,16 +180,9 @@ export function AccountCard() {
                 />
               )}
               {googleConfigured && (
-                // Google's own button (branding rules); its View props reach the native view.
-                <GoogleSigninButton
-                  accessible
-                  accessibilityRole="button"
-                  accessibilityLabel={t('screens.settings.signIn.google')}
-                  accessibilityState={{ busy, disabled: busy }}
-                  size={GoogleSigninButton.Size.Wide}
-                  color={scheme === 'dark' ? 'dark' : 'light'}
-                  disabled={busy}
-                  style={styles.google}
+                <GoogleButton
+                  label={t('screens.settings.signIn.google')}
+                  busy={busy}
                   onPress={() => void social(signInWithGoogle)}
                 />
               )}
@@ -255,12 +252,13 @@ export function AccountCard() {
   );
 }
 
+// Longer than the Modal's fade-out on both platforms (Modal onDismiss is iOS-only).
+const REFOCUS_AFTER_CLOSE_MS = 500;
+
 const styles = StyleSheet.create({
   title: { fontSize: 17, fontWeight: '600' },
   body: { fontSize: 17, lineHeight: 22 },
   apple: { width: '100%', height: MinTouchTarget },
-  // Wide is a fixed 312 x 48 (above the touch target); stretch it so it never overflows a narrow card.
-  google: { width: '100%' },
   input: {
     minHeight: MinTouchTarget,
     borderRadius: Radius.medium,

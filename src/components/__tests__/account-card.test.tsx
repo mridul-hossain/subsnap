@@ -44,6 +44,10 @@ beforeEach(() => {
   jest.clearAllMocks();
   useAccount.setState({ mode: 'local', email: null });
 });
+afterEach(() => jest.useRealTimers());
+
+// Focus returns only once the dialog has fully closed (a focus event sent during the fade-out is lost).
+const waitForDialogToClose = () => act(() => jest.advanceTimersByTime(500));
 
 const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }));
 
@@ -88,7 +92,7 @@ it('offers Apple and Google when available, and starts each sign-in', async () =
   await press('Continue with Apple');
   expect(signInWithApple).toHaveBeenCalledTimes(1);
   const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
-  await press('Sign in with Google');
+  await press('Continue with Google');
   expect(signInWithGoogle).toHaveBeenCalledTimes(1);
   // A cancelled Apple/Google sheet keeps what was typed and announces nothing.
   expect(screen.getByLabelText('Email')).toHaveDisplayValue('a@example.ca');
@@ -102,7 +106,7 @@ it('announces a successful Google sign-in', async () => {
   });
   const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
   await render(<AccountCard />);
-  await press('Sign in with Google');
+  await press('Continue with Google');
   expect(announce).toHaveBeenCalledWith('Signed in.');
   expect(screen.getByText('Signed in as a@example.ca.')).toBeTruthy();
 });
@@ -114,7 +118,7 @@ it('hides Apple when the device lacks it and Google when it is not configured', 
   mockGoogleConfigured = true;
   expect(screen.getByRole('button', { name: 'Email me a code' })).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Continue with Apple' })).toBeNull();
-  expect(screen.queryByRole('button', { name: 'Sign in with Google' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Continue with Google' })).toBeNull();
 });
 
 it('shows the signed-in email and signs out', async () => {
@@ -126,6 +130,7 @@ it('shows the signed-in email and signs out', async () => {
 });
 
 it('deletes the account only after one confirmation, and Cancel keeps it', async () => {
+  jest.useFakeTimers();
   useAccount.setState({ mode: 'signedIn', email: 'a@example.ca' });
   await render(<AccountCard />);
   await press('Delete account');
@@ -134,7 +139,9 @@ it('deletes the account only after one confirmation, and Cancel keeps it', async
   await press('Cancel');
   expect(screen.queryByRole('header', { name: 'Delete your account?' })).toBeNull();
   expect(deleteAccount).not.toHaveBeenCalled();
-  // Screen-reader focus goes back to the button that opened the dialog.
+  // Screen-reader focus goes back to the button that opened the dialog, after the dialog has gone.
+  expect(focus).not.toHaveBeenCalled();
+  await waitForDialogToClose();
   expect(focus).toHaveBeenCalledTimes(1);
   expect(focus).toHaveBeenCalledWith(expect.anything(), 'focus');
 
@@ -142,6 +149,7 @@ it('deletes the account only after one confirmation, and Cancel keeps it', async
   await press('Delete account');
   await press('Delete');
   expect(deleteAccount).toHaveBeenCalledTimes(1);
+  await waitForDialogToClose();
   expect(focus).toHaveBeenCalledTimes(1); // confirming does not refocus the button
   expect(announce).toHaveBeenCalledWith('Your account was deleted.');
 });
@@ -152,13 +160,13 @@ it('disables the Google button while a sign-in is in progress', async () => {
     .mocked(signInWithGoogle)
     .mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)));
   await render(<AccountCard />);
-  const google = screen.getByRole('button', { name: 'Sign in with Google' });
-  expect(google.props.disabled).toBe(false);
-  await press('Sign in with Google');
-  expect(google.props.disabled).toBe(true);
+  const google = screen.getByRole('button', { name: 'Continue with Google' });
+  expect(google.props.accessibilityState).toEqual({ busy: false, disabled: false });
+  await press('Continue with Google');
   expect(google.props.accessibilityState).toEqual({ busy: true, disabled: true });
+  await press('Continue with Google'); // ignored while busy
+  expect(signInWithGoogle).toHaveBeenCalledTimes(1);
   await act(async () => finish(null));
-  expect(google.props.disabled).toBe(false);
   expect(google.props.accessibilityState).toEqual({ busy: false, disabled: false });
 });
 
@@ -166,7 +174,7 @@ it('shows and announces a Google failure instead of "Signed in."', async () => {
   jest.mocked(signInWithGoogle).mockResolvedValueOnce('offline');
   const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
   await render(<AccountCard />);
-  await press('Sign in with Google');
+  await press('Continue with Google');
   expect(screen.getByRole('alert')).toBeTruthy();
   expect(announce).toHaveBeenCalledTimes(1);
   expect(announce).not.toHaveBeenCalledWith('Signed in.');
@@ -184,6 +192,7 @@ it('announces a successful Apple sign-in', async () => {
 });
 
 it('returns focus to Delete account after Android Back closes the dialog', async () => {
+  jest.useFakeTimers();
   useAccount.setState({ mode: 'signedIn', email: 'a@example.test' });
   await render(<AccountCard />);
   await press('Delete account');
@@ -194,6 +203,7 @@ it('returns focus to Delete account after Android Back closes the dialog', async
   await fireEvent(modal, 'requestClose');
   expect(screen.queryByRole('header', { name: 'Delete your account?' })).toBeNull();
   expect(deleteAccount).not.toHaveBeenCalled();
+  await waitForDialogToClose();
   expect(focus).toHaveBeenCalledTimes(1);
   expect(focus).toHaveBeenCalledWith(expect.anything(), 'focus');
 });
@@ -209,8 +219,20 @@ describe('in French', () => {
     });
     const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
     await render(<AccountCard />);
-    await press('Se connecter avec Google');
+    await press('Continuer avec Google');
     expect(signInWithGoogle).toHaveBeenCalledTimes(1);
     expect(announce).toHaveBeenCalledWith('Connexion réussie.');
   });
+});
+
+it('unmounting before the dialog has closed sends no focus event', async () => {
+  jest.useFakeTimers();
+  useAccount.setState({ mode: 'signedIn', email: 'a@example.ca' });
+  const { unmount } = await render(<AccountCard />);
+  await press('Delete account');
+  const focus = jest.spyOn(AccessibilityInfo, 'sendAccessibilityEvent');
+  await press('Cancel');
+  await unmount();
+  await waitForDialogToClose();
+  expect(focus).not.toHaveBeenCalled();
 });
