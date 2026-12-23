@@ -72,8 +72,23 @@ it('emails a code, then signs in with it', async () => {
   const signIn = screen.getByRole('button', { name: 'Sign in' });
   expect(signIn.props.accessibilityState.disabled).toBe(true);
   await fireEvent.changeText(screen.getByLabelText('6-digit code'), '12-34 56');
+  const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
   await press('Sign in');
   expect(verifyCode).toHaveBeenCalledWith(' a@example.ca ', '123456');
+  // The card switches silently; screen-reader users hear it worked, as with Apple/Google.
+  expect(announce).toHaveBeenCalledWith('Signed in.');
+});
+
+it('re-enables the buttons and shows an error when a sign-in call throws', async () => {
+  jest.mocked(signInWithGoogle).mockRejectedValueOnce(new Error('native module crashed'));
+  await render(<AccountCard />);
+  const google = screen.getByRole('button', { name: 'Continue with Google' });
+  await press('Continue with Google');
+  expect(google.props.accessibilityState).toEqual({ busy: false, disabled: false });
+  expect(screen.getByRole('alert')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Email me a code' }).props.accessibilityState).toEqual(
+    expect.objectContaining({ disabled: false }),
+  );
 });
 
 it('shows a translated error when the code is wrong', async () => {

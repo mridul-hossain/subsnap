@@ -53,7 +53,13 @@ export function AccountCard() {
   const act = async (call: () => Promise<SignInError | null>, next: () => void) => {
     setBusy(true);
     setError(null);
-    const failure = await call();
+    let failure: SignInError | null;
+    try {
+      failure = await call();
+    } catch {
+      // A throw (a bug: these calls return error codes) must not leave every button disabled or fail silently.
+      failure = 'unknown';
+    }
     setBusy(false);
     if (!failure) return next();
     setError(failure);
@@ -233,7 +239,18 @@ export function AccountCard() {
                 label={t('screens.settings.signIn.verify')}
                 busy={busy}
                 disabled={!isCode(code)}
-                onPress={() => act(() => verifyCode(email, code), startOver)}
+                onPress={() =>
+                  act(
+                    () => verifyCode(email, code),
+                    () => {
+                      startOver();
+                      // The card silently switches to signed in; tell screen-reader users, as for Apple/Google.
+                      AccessibilityInfo.announceForAccessibility(
+                        t('screens.settings.signIn.success'),
+                      );
+                    },
+                  )
+                }
               />
               <PillButton
                 label={t('screens.settings.signIn.changeEmail')}
