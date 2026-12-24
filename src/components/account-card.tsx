@@ -1,7 +1,15 @@
 import * as Apple from 'expo-apple-authentication';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AccessibilityInfo, StyleSheet, Text, TextInput, type TextInputProps } from 'react-native';
+import {
+  AccessibilityInfo,
+  Platform,
+  StyleSheet,
+  Text,
+  TextInput,
+  type HostInstance,
+  type TextInputProps,
+} from 'react-native';
 
 import { ConfirmSheet } from '@/components/confirm-sheet';
 import { GoogleButton } from '@/components/google-button';
@@ -45,15 +53,44 @@ export function AccountCard() {
   const act = async (call: () => Promise<SignInError | null>, next: () => void) => {
     setBusy(true);
     setError(null);
-    const failure = await call();
+    let failure: SignInError | null;
+    try {
+      failure = await call();
+    } catch {
+      // A throw (a bug: these calls return error codes) must not leave every button disabled or fail silently.
+      failure = 'unknown';
+    }
     setBusy(false);
     if (!failure) return next();
     setError(failure);
     // The alert text's live region is Android-only; VoiceOver needs an explicit announcement.
     AccessibilityInfo.announceForAccessibility(t(`screens.settings.signIn.errors.${failure}`));
   };
-  // Apple/Google: the auth listener switches the card on success, and a cancel keeps what was typed.
-  const stay = () => undefined;
+  // Apple/Google return null on success and on cancel; only success has set a session (the auth listener runs
+  // before the call resolves). The card switches silently, so tell screen-reader users. A cancel keeps the form.
+  const social = (signIn: () => Promise<SignInError | null>) =>
+    act(signIn, () => {
+      if (useAccount.getState().mode === 'signedIn')
+        AccessibilityInfo.announceForAccessibility(t('screens.settings.signIn.success'));
+    });
+
+  // Cancelling the delete dialog puts screen-reader focus back on the button that opened it. Wait until the
+  // Modal has fully closed: a focus event sent while it fades out is lost and TalkBack lands on the screen title.
+  const deleteButton = useRef<HostInstance>(null);
+  const refocusDelete = useRef(false);
+  useEffect(() => {
+    if (confirmingDelete || !refocusDelete.current) return;
+    refocusDelete.current = false;
+    const timer = setTimeout(() => {
+      // TalkBack ignores 'focus' (a plain TYPE_VIEW_FOCUSED on Android); a hover enter moves its focus like touch.
+      if (deleteButton.current)
+        AccessibilityInfo.sendAccessibilityEvent(
+          deleteButton.current,
+          Platform.OS === 'android' ? 'viewHoverEnter' : 'focus',
+        );
+    }, REFOCUS_AFTER_CLOSE_MS);
+    return () => clearTimeout(timer);
+  }, [confirmingDelete]);
 
   const sendCode = () =>
     isEmail(email)
@@ -109,6 +146,7 @@ export function AccountCard() {
             }}
           />
           <PillButton
+            ref={deleteButton}
             tone="danger"
             label={t('screens.settings.signIn.deleteAccount')}
             busy={busy}
@@ -122,7 +160,10 @@ export function AccountCard() {
             confirmLabel={t('screens.settings.signIn.deleteConfirm')}
             cancelLabel={t('common.cancel')}
             onConfirm={confirmDelete}
-            onCancel={() => setConfirmingDelete(false)}
+            onCancel={() => {
+              refocusDelete.current = true;
+              setConfirmingDelete(false);
+            }}
           />
         </>
       ) : (
@@ -145,7 +186,7 @@ export function AccountCard() {
                   cornerRadius={MinTouchTarget / 2}
                   style={styles.apple}
                   onPress={() => {
-                    if (!busy) void act(signInWithApple, stay);
+                    if (!busy) void social(signInWithApple);
                   }}
                 />
               )}
@@ -153,7 +194,7 @@ export function AccountCard() {
                 <GoogleButton
                   label={t('screens.settings.signIn.google')}
                   busy={busy}
-                  onPress={() => void act(signInWithGoogle, stay)}
+                  onPress={() => void social(signInWithGoogle)}
                 />
               )}
               <BodyText>{t('screens.settings.signIn.hint')}</BodyText>
@@ -198,7 +239,18 @@ export function AccountCard() {
                 label={t('screens.settings.signIn.verify')}
                 busy={busy}
                 disabled={!isCode(code)}
-                onPress={() => act(() => verifyCode(email, code), startOver)}
+                onPress={() =>
+                  act(
+                    () => verifyCode(email, code),
+                    () => {
+                      startOver();
+                      // The card silently switches to signed in; tell screen-reader users, as for Apple/Google.
+                      AccessibilityInfo.announceForAccessibility(
+                        t('screens.settings.signIn.success'),
+                      );
+                    },
+                  )
+                }
               />
               <PillButton
                 label={t('screens.settings.signIn.changeEmail')}
@@ -221,6 +273,9 @@ export function AccountCard() {
     </GlassCard>
   );
 }
+
+// Longer than the Modal's fade-out on both platforms (Modal onDismiss is iOS-only).
+const REFOCUS_AFTER_CLOSE_MS = 500;
 
 const styles = StyleSheet.create({
   title: { fontSize: 17, fontWeight: '600' },
