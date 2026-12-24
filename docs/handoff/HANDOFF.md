@@ -4,26 +4,17 @@
 > Completed sprints: `docs/handoff/archive/sprint-NN.md` (frozen). Each sprint runs in a new conversation.
 
 - **Status:** ACTIVE (session 9, owner resumed after the weekly reset)  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
-- **Updated:** 2026-12-27 (resumed: emulator made safe, finishing the S1-7 polish branch)
+- **Updated:** 2026-12-27 (S1-7 polish merged as PRs #36 and #37; Sprint 1 developer work done)
 - **Emulator safety:** on this emulator `adb shell input tap` bypasses TalkBack and presses controls directly: never tap
-  blindly near the delete sheet (use the tester's console-touch script `scratchpad\tester\ctap.py`). On resume
-  2026-12-27 TalkBack was turned off and the open delete sheet closed with system Back; the account is intact.
-  TalkBack's notification permission was denied by a stray tap (undo:
+  blindly near the delete sheet. `scratchpad\tester\ctap.py` only sends console touches and has NO Delete guard; use
+  the tester's wrapper `scratchpad\tester\stap.sh`, which dumps the UI and refuses taps near "Delete"/"Supprimer".
+  `uiautomator events/dump` switch TalkBack off while capturing. TalkBack's notification permission was denied by a
+  stray tap (undo:
   `adb shell pm clear-permission-flags com.google.android.marvin.talkback android.permission.POST_NOTIFICATIONS user-set user-fixed`).
-- **S1-7 polish status 2026-12-24:** branch HEAD `f8ccea7` (pushed; all five review fixes in; 179 Jest tests, typecheck,
-  lint, Prettier pass). TalkBack focus return PASSES in English: 2 clean runs each for Cancel and Back put the ring on
-  Delete account; event logs show TYPE_VIEW_HOVER_ENTER on Delete account (one Back event run logged none,
-  unexplained; re-run it). Still to run: French focus run, Google logo node + busy look in light/dark, then the
-  observer and the PR. Note: `uiautomator events/dump` switch TalkBack off while capturing, so ring and event log
-  need separate runs. Branch is NOT rebased on main (a rebase needs a force-push; not needed for a merge-commit PR).
-  Local-only branch `s1-7-rebased-local` can be deleted. Metro runs from the polish worktree (PID 6820).
-- **Follow-up (app config, main session):** on Android a light/dark or font-scale change remounts the app ("not listed
-  in android:configChanges"); it broke Google's native button (now removed). Add `uiMode`/`fontScale` handling via
-  app config + dev-client rebuild in a later ticket.
 - **Sprint:** 1 — Auth and app shell (docs/sprints/sprint-01.md). Owner: sign-in is required; finish S1-6 and S1-7
   in Sprint 1 (no sprint close yet).
-- **Branch in flight:** `feat/s1-7-signin-polish` (pushed, HEAD `f8ccea7`, no PR yet; worktree
-  `.claude/worktrees/agent-acbb1aa76d07a57fc`). `main` is at PR #34. Main's history was rewritten once on 2026-12-22 (see Done).
+- **Branch in flight:** none (this docs branch only). `main` is at PR #37. Main's history was rewritten once on
+  2026-12-22 (see Done). `feat/s1-7-signin-polish` (0b512b6) is superseded by #36 + #37: kept, never merge it.
 - **Repo:** https://github.com/mridul-hossain/subsnap (public; `main` protected: PR + `Typecheck, lint, test` required, merge commits only, no force-push or deletion) · CI: `CI` (every PR/main), `DB` (supabase/** only)
 
 ## Done
@@ -117,6 +108,19 @@
   blocks branch deletion by the agent). The API and Insights list only the owner; the repo-page Contributors box
   still shows Dependabot from GitHub's cache. If it persists, the owner contacts GitHub Support (message drafted in
   the 2026-12-23 conversation: refresh the contributors cache, drop `refs/pull/2/head` for old commit `078dd7e`).
+- S1-7 polish (PRs #36 and #37, merged 2026-12-27). The 460-line branch `feat/s1-7-signin-polish` was split at the
+  owner's choice to meet the 400-line limit; `main`'s `src/` and `assets/` now equal that tested branch exactly.
+  - #36: custom Google pill (owner chose "Pill, Google light/dark"): Google brand tokens, official G logo cropped
+    unaltered from Google's `signin-assets.zip` (owner approved the download), label = visible text in the app
+    language, grows with font scale. Replaces the native `GoogleSigninButton` (vanished on theme switch, ignored the
+    app language).
+  - #37: "Signed in." / "Connexion réussie." after Apple, Google and email-code sign-in; a throwing sign-in or delete
+    call shows the generic error and re-enables the buttons; after Cancel or Back on the delete sheet, focus returns
+    to Delete account 500 ms after close (Android `viewHoverEnter`, since RN 0.88's `focus` is TYPE_VIEW_FOCUSED,
+    which TalkBack ignores; iOS `focus`).
+  - Verified on the emulator (tester rounds 1-5 + split smoke test): light/dark incl. runtime switch, French, font
+    1.3/2.0, busy look, Google sign-in via the chooser, TalkBack focus return in EN and FR (event logs show the hover
+    enter). 180 Jest tests. Reviewer, security, a11y-i18n and observer: no blockers on both parts.
 - **No Apple Developer account (owner, 2026-12-22: "Avoid apple developer account as I don't want to spend
   money").** Android-first. iOS builds, TestFlight, Sign in with Apple setup and App Store release are deferred, not
   blocked; the iOS code paths stay (they cost nothing). Don't plan work that needs the account.
@@ -127,30 +131,11 @@
 - Google sign-in on Android: VERIFIED 2026-12-23. EAS dev APK on the emulator, Metro pointed at staging, owner signed
   in with their Gmail; the Account card shows "Signed in as" and staging has 1 user with 1 Google identity
   (read-only count, no emails printed). Usage guard limit raised to 95% by the owner (`.claude/settings.local.json`).
-- S1-7 polish, branch `feat/s1-7-signin-polish` (IN PROGRESS, stopped by the owner 2026-12-23):
-  - Done: custom Google pill button (owner chose "Pill, Google light/dark"): Google brand colours as theme tokens,
-    official G logo cropped unaltered from Google's `signin-assets.zip` (owner approved the download) into
-    `assets/images/google-g-{light,dark}{,@2x,@3x}.png`, label = visible text ("Continue with Google" /
-    "Continuer avec Google"), grows with font scale. "Signed in." / "Connexion réussie." announcement after
-    Apple/Google sign-in. Delete dialog focus return 500 ms after close: Android `viewHoverEnter` (RN 0.88's `focus`
-    is TYPE_VIEW_FOCUSED, which TalkBack ignores), iOS `focus`. 178 Jest tests pass; typecheck, lint, Prettier clean.
-  - Device (tester, emulator): light/dark incl. runtime switch, French, font 1.3/2.0, Google sign-in: PASS. The
-    native `GoogleSigninButton` was dropped (it vanished on theme switch, ignored the app language).
-  - TalkBack focus return with `viewHoverEnter`: NOT confirmed. One uncontrolled run landed on Delete account; the
-    clean Cancel/Back runs were stopped by the owner. Retest first. If it fails: native
-    `performAccessibilityAction(ACTION_ACCESSIBILITY_FOCUS)` (needs a module; ask the owner).
-  - Reviews: reviewer, security-reviewer, a11y-i18n-reviewer all found NO blockers. Fixes to batch to the
-    frontend-developer: (1) SHOULD-FIX announce "Signed in" after email-code sign-in too; (2) try/finally in the card's
-    `act` helper so busy always clears; (3) logo `accessible={false}` + `importantForAccessibility="no"`; (4) comment
-    that the 0.38 opacity disabled look is Google's rule, an exception to PillButton's; (5) drop the stale "native
-    button" test comment; optional: `fontWeight` into `GoogleButtonSize`, "Session ouverte." wording.
-  - Then: tester retest, observer check, PR (merge commit), records (HANDOFF, devlog, sprint board, ADR-015 line 7
-    still says the old button text).
 - S0-12: Android done; iPhone deferred (no Apple account). Preview/production builds need their own Google clients
   and the final bundle ID root.
 
 ## Open before release (from the S1-6/S1-7 reviews)
-- Google button branding: done on the S1-7 polish branch except the font (system font, not Google Sans; Roboto
+- Google button branding: done (PR #36) except the font (system font, not Google Sans; Roboto
   on Android). Recheck the logo in a preview build (dev build showed the light logo for a few seconds on the first
   dark switch while Metro served the image).
 - Apple button text vs our label when the in-app language differs from the device language: check with VoiceOver on
@@ -164,13 +149,21 @@
 - Before the Google consent screen leaves Testing mode, revisit the skipped Google nonce check (ADR-015): it then
   applies to every user.
 - `auth.audit_log_entries` keeps the email after deletion: purge on a schedule or state it in the privacy policy.
-- Minor: Jest per-test timeout is 20 s. (Sign-in announcement and delete focus return are on the polish branch.)
-- Local branch `backup/s1-7-pre-rebase` (never pushed) is no longer needed; the owner can delete it.
+- Minor: Jest per-test timeout is 20 s.
+- From the S1-7 polish reviews (check on a real device):
+  - VoiceOver may cut off "Signed in." when the card re-renders (iOS).
+  - The 500 ms focus-return delay is a guess at the sheet's fade-out; raise it if focus lands on the title on a slow phone.
+  - TalkBack can drop a Back press sent before focus settles inside the sheet (a second Back closes it).
+  - The card's `act` catch swallows thrown errors: once Sentry is set up, report a fixed tag (no message, no user data).
+- Follow-up (app config, main session): on Android a light/dark or font-scale change remounts the app ("not listed
+  in android:configChanges"). Add `uiMode`/`fontScale` handling via app config + dev-client rebuild in a later ticket.
+- Local branches `backup/s1-7-pre-rebase` and `s1-7-rebased-local` (never pushed) are no longer needed; the owner
+  can delete them.
 
 ## Next (in order)
-1. Finish `feat/s1-7-signin-polish` (see In progress): TalkBack retest, batched review fixes, tester, observer, PR.
-2. Owner decides whether to close Sprint 1 (owner chose to keep it open on 2026-12-23).
-3. Sprint 2 (new conversation): seed `docs/catalog-services.md` and `supabase/seed/plans.csv` with EMPTY prices (never guess prices).
+1. Owner decides whether to close Sprint 1 (all developer tickets merged; S0-11 accounts Google Play, RevenueCat and
+   Sentry still undecided).
+2. Sprint 2 (new conversation): seed `docs/catalog-services.md` and `supabase/seed/plans.csv` with EMPTY prices (never guess prices).
 
 ## Local environment (this laptop)
 - Emulator: `emulator -avd SubSnap_Lean -gpu swiftshader_indirect -no-boot-anim -no-audio` (host GPU rendering leaves
@@ -184,11 +177,12 @@
   `EXPO_PUBLIC_SUPABASE_URL=http://10.0.2.2:54321`. The emulator drops fast `adb input text` keystrokes: type in
   short chunks. Reopen the app with `adb reverse tcp:8081 tcp:8081` and the `exp+subsnap://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081` link.
 
-- State left on 2026-12-23: emulator `emulator-5554` runs the EAS dev APK, signed in to STAGING with the owner's
-  Google account; TalkBack turned off, font 1.0, light mode. Metro may still run from the polish worktree (port
-  8081) using a `node_modules` junction in that worktree and `EXPO_OVERRIDE_METRO_CONFIG` from the session scratchpad
-  (tester's `metro.sh`); stop it and remove the junction (`rmdir`) before deleting the worktree. Restart Metro from
-  the main checkout with the staging variables inline (never print the key).
+- State left on 2026-12-27: emulator `emulator-5554` runs the EAS dev APK, signed in to STAGING with the owner's
+  Google account; TalkBack off, font 1.0, light mode, device language. Metro (PID 4532) runs from worktree
+  `.claude/worktrees/agent-a7544649f4b8fb8c9` (`feat/s1-7-signin-a11y`, same code as `main`) using a `node_modules`
+  junction there and the tester's `metro.sh` override from the session scratchpad. Worktrees
+  `agent-acbb1aa76d07a57fc` and `agent-a7544649f4b8fb8c9` also have junctions: stop Metro and `rmdir` the junction
+  before removing a worktree. Restart Metro from the main checkout with the staging variables inline (never print the key).
 
 ## Blocked on the owner (cannot be done by the dev agent)
 - S0-11 accounts not yet decided: Google Play Console (US$25 once), RevenueCat, Sentry. (Expo, Supabase and Google
