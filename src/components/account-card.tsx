@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, StyleSheet, Text, TextInput, type TextInputProps } from 'react-native';
 
 import { ConfirmSheet } from '@/components/confirm-sheet';
+import { GoogleButton } from '@/components/google-button';
 import { PillButton } from '@/components/pill-button';
 import { BodyText, GlassCard } from '@/components/tab-screen';
 import { MinTouchTarget, Radius, Spacing } from '@/constants/theme';
@@ -149,12 +150,10 @@ export function AccountCard() {
                 />
               )}
               {googleConfigured && (
-                <PillButton
-                  filled
-                  tone="neutral"
+                <GoogleButton
                   label={t('screens.settings.signIn.google')}
                   busy={busy}
-                  onPress={() => act(signInWithGoogle, stay)}
+                  onPress={() => void act(signInWithGoogle, stay)}
                 />
               )}
               <BodyText>{t('screens.settings.signIn.hint')}</BodyText>

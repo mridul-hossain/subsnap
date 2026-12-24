@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { isAvailableAsync } from 'expo-apple-authentication';
 import { AccessibilityInfo } from 'react-native';
 
@@ -125,4 +125,30 @@ it('deletes the account only after one confirmation, and Cancel keeps it', async
   await press('Delete');
   expect(deleteAccount).toHaveBeenCalledTimes(1);
   expect(announce).toHaveBeenCalledWith('Your account was deleted.');
+});
+
+it('disables the Google button while a sign-in is in progress', async () => {
+  let finish: (failure: null) => void = () => undefined;
+  jest
+    .mocked(signInWithGoogle)
+    .mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)));
+  await render(<AccountCard />);
+  const google = screen.getByRole('button', { name: 'Continue with Google' });
+  expect(google.props.accessibilityState).toEqual({ busy: false, disabled: false });
+  await press('Continue with Google');
+  expect(google.props.accessibilityState).toEqual({ busy: true, disabled: true });
+  await press('Continue with Google'); // ignored while busy
+  expect(signInWithGoogle).toHaveBeenCalledTimes(1);
+  await act(async () => finish(null));
+  expect(google.props.accessibilityState).toEqual({ busy: false, disabled: false });
+});
+
+it('shows and announces a Google failure instead of "Signed in."', async () => {
+  jest.mocked(signInWithGoogle).mockResolvedValueOnce('offline');
+  const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+  await render(<AccountCard />);
+  await press('Continue with Google');
+  expect(screen.getByRole('alert')).toBeTruthy();
+  expect(announce).toHaveBeenCalledTimes(1);
+  expect(announce).not.toHaveBeenCalledWith('Signed in.');
 });
