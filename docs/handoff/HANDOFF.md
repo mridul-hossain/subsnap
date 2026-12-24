@@ -3,12 +3,27 @@
 > Read this first in every session. Update it before you stop (and whenever the usage guard fires).
 > Completed sprints: `docs/handoff/archive/sprint-NN.md` (frozen). Each sprint runs in a new conversation.
 
-- **Status:** ACTIVE (session 8, owner resumed 2026-12-23)  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
-- **Updated:** 2026-12-23 (resumed; finishing the S1-7 polish branch)
+- **Status:** ACTIVE (session 9, owner resumed after the weekly reset)  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
+- **Updated:** 2026-12-27 (resumed: emulator made safe, finishing the S1-7 polish branch)
+- **Emulator safety:** on this emulator `adb shell input tap` bypasses TalkBack and presses controls directly: never tap
+  blindly near the delete sheet (use the tester's console-touch script `scratchpad\tester\ctap.py`). On resume
+  2026-12-27 TalkBack was turned off and the open delete sheet closed with system Back; the account is intact.
+  TalkBack's notification permission was denied by a stray tap (undo:
+  `adb shell pm clear-permission-flags com.google.android.marvin.talkback android.permission.POST_NOTIFICATIONS user-set user-fixed`).
+- **S1-7 polish status 2026-12-24:** branch HEAD `f8ccea7` (pushed; all five review fixes in; 179 Jest tests, typecheck,
+  lint, Prettier pass). TalkBack focus return PASSES in English: 2 clean runs each for Cancel and Back put the ring on
+  Delete account; event logs show TYPE_VIEW_HOVER_ENTER on Delete account (one Back event run logged none,
+  unexplained; re-run it). Still to run: French focus run, Google logo node + busy look in light/dark, then the
+  observer and the PR. Note: `uiautomator events/dump` switch TalkBack off while capturing, so ring and event log
+  need separate runs. Branch is NOT rebased on main (a rebase needs a force-push; not needed for a merge-commit PR).
+  Local-only branch `s1-7-rebased-local` can be deleted. Metro runs from the polish worktree (PID 6820).
+- **Follow-up (app config, main session):** on Android a light/dark or font-scale change remounts the app ("not listed
+  in android:configChanges"); it broke Google's native button (now removed). Add `uiMode`/`fontScale` handling via
+  app config + dev-client rebuild in a later ticket.
 - **Sprint:** 1 — Auth and app shell (docs/sprints/sprint-01.md). Owner: sign-in is required; finish S1-6 and S1-7
   in Sprint 1 (no sprint close yet).
-- **Branch in flight:** `feat/s1-7-signin-polish` (pushed, HEAD `b31ce15`, no PR yet; worktree
-  `.claude/worktrees/agent-acbb1aa76d07a57fc`). `main` is at PR #33. Main's history was rewritten once on 2026-12-22 (see Done).
+- **Branch in flight:** `feat/s1-7-signin-polish` (pushed, HEAD `f8ccea7`, no PR yet; worktree
+  `.claude/worktrees/agent-acbb1aa76d07a57fc`). `main` is at PR #34. Main's history was rewritten once on 2026-12-22 (see Done).
 - **Repo:** https://github.com/mridul-hossain/subsnap (public; `main` protected: PR + `Typecheck, lint, test` required, merge commits only, no force-push or deletion) · CI: `CI` (every PR/main), `DB` (supabase/** only)
 
 ## Done
