@@ -3,6 +3,9 @@
 Goal: sign in and pick a language. Exit: sign-in works on both platforms, the French toggle works, and the profile
 RLS tests pass.
 
+Closed 2026-12-24 by the owner. Sign-in works on Android; iOS is deferred (no Apple Developer account). Final
+handoff: docs/handoff/archive/sprint-01.md.
+
 | # | Ticket | Owner | Status |
 |---|---|---|---|
 | S1-1 | Design tokens and theme: light/dark palettes, glass and fallback surfaces, Reduce Transparency (ADR-014) | Dev | Done |
