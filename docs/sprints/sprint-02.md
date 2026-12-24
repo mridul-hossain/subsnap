@@ -1,0 +1,29 @@
+# Sprint 2: Core tracking and catalog (weeks 5–6)
+
+Goal: add, edit and list subscriptions offline. Exit: 10 subscriptions added offline sync to a second device.
+
+Started 2026-12-24. Android only (iOS deferred: no Apple Developer account). Source: blueprint section 18 (key
+tickets), the data model, US-01, and prompts P2 and P3 in section 19.
+
+| # | Ticket | Owner | Status |
+|---|---|---|---|
+| S2-1 | Billing logic, tests first (prompt P2): `src/domain/billing.ts` with `nextRenewal`, `monthlyEquivalent`, `wasteTotal`, `reminderDates`. Cover Jan 31 monthly renewals, leap years, DST in America/Toronto and America/Los_Angeles, CAD and USD in separate totals. The owner approves the tests before the code is written | Backend | Not started |
+| S2-2 | Server schema: `services_catalog` and `service_plans` (public, read-only, writable only by the service role) and `subscriptions` (owner-only RLS, least-privilege GRANTs, soft delete via `deleted_at`), pgTAP tests, regenerated `src/types/db.ts` | Backend | Not started |
+| S2-3 | Local SQLite schema on the device: subscriptions (ids generated on the device with `expo-crypto`), catalog cache, sync queue. Works in local-only mode without an account | Backend | Not started |
+| S2-4 | Catalog seed: top 150 services for CA and US with EN and FR cancel links (`docs/catalog-services.md`, `supabase/seed/`); plan seeding starts for the top 40 with EMPTY prices. Prices and cancel links come only from the providers' pages: the owner fills them (about 1 h a day, the long pole) | Owner + Backend | Not started |
+| S2-5 | Catalog cache: read `services_catalog` and `service_plans` through PostgREST, cache in SQLite, refresh at launch when older than 7 days | Backend | Not started |
+| S2-6 | Add and edit form (prompt P3, US-01): catalog autocomplete after 2 letters, plan picker, price, cycle, CAD/USD, renewal date, free trial and trial end; rejects a negative price or a missing renewal date; saves offline | Frontend | Not started |
+| S2-7 | Subscriptions tab: list with per-currency monthly totals, empty state, open to edit, delete (soft) | Frontend | Not started |
+| S2-8 | Sync: Edge Function `POST /sync` (batch upsert since a cursor) and the client queue that pushes and pulls when signed in and online | Backend | Not started |
+| S2-9 | Exit demo: add 10 subscriptions in airplane mode on one emulator, reconnect, see them on a second device signed in to the same staging account | Tester | Not started |
+
+Order: S2-1 and S2-2 first (independent), then S2-3 and S2-5, then S2-6 and S2-7, then S2-8 and S2-9. S2-4 runs
+alongside the whole sprint.
+
+Dependencies to add (main session, `npx expo install`, owner OK first): `drizzle-orm` (+ `drizzle-kit` dev) for the
+typed SQLite schema and migrations named in CLAUDE.md; `react-hook-form`, `zod` and `@hookform/resolvers` for the
+form, as prompt P3 asks. `expo-sqlite`, `expo-crypto` and TanStack Query are already installed.
+
+Definition of Done for UI tickets: EN and FR strings, accessibility labels and roles, 44 pt targets, light and dark
+mode, Reduce Transparency checked, and an accessibility and localization review with no blockers. Domain and data
+tickets: tests first, then typecheck, lint and Jest (plus pgTAP for SQL) green.

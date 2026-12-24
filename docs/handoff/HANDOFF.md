@@ -3,10 +3,10 @@
 > Read this first in every session. Update it before you stop (and whenever the usage guard fires).
 > Completed sprints: `docs/handoff/archive/sprint-NN.md` (frozen). Each sprint runs in a new conversation.
 
-- **Status:** ACTIVE (Sprint 2 not started: the owner opens a new conversation "SubSnap · Sprint 2 · Catalog")  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
-- **Updated:** 2026-12-24 (Sprint 1 closed; final Sprint 1 handoff in `docs/handoff/archive/sprint-01.md`)
+- **Status:** ACTIVE (Sprint 2 started; waiting on the owner's OK for the new dependencies)  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
+- **Updated:** 2026-12-24 (Sprint 2 board written; final Sprint 1 handoff in `docs/handoff/archive/sprint-01.md`)
 - **Sprint:** 2 — Core tracking and catalog (weeks 5–6). Goal: add, edit and list subscriptions offline. Exit: 10
-  subscriptions added offline sync to a second device. The board `docs/sprints/sprint-02.md` isn't written yet.
+  subscriptions added offline sync to a second device. Board: `docs/sprints/sprint-02.md` (S2-1 to S2-9).
 - **Branch in flight:** none. Main's history was rewritten once on 2026-12-22: never merge a branch based on the old
   history (23 older remote branches still have old commits). `feat/s1-7-signin-polish` (0b512b6) is superseded by
   PRs #36 and #37: kept, never merge it.
@@ -35,9 +35,12 @@
   `subsnap-staging` (ref `dviabtnikdpdhddmmzeg`, Canada Central), EAS project and Android dev build.
 
 ## Next (in order)
-1. Write `docs/sprints/sprint-02.md` from blueprint section 18 (`docs/blueprint/`) and `docs/sprints/README.md`.
-2. Seed `docs/catalog-services.md` and `supabase/seed/plans.csv` with EMPTY prices (never guess prices; the owner fills
-   them from the providers' pages).
+1. Owner: OK the new dependencies listed on the board (drizzle-orm/drizzle-kit, react-hook-form, zod,
+   @hookform/resolvers).
+2. S2-1 billing tests (backend developer), shown to the owner for approval before any implementation (prompt P2).
+   S2-2 server schema in parallel (backend developer, separate branch, different files).
+3. S2-4: seed `docs/catalog-services.md` and `supabase/seed/plans.csv` with EMPTY prices and cancel links (never guess
+   them; the owner fills them from the providers' pages).
 
 ## Open before release (carried over from Sprint 1 reviews)
 - Google button: system font, not Google Sans (Roboto on Android). Recheck the logo in a preview build (the dev build
