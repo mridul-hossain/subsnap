@@ -260,6 +260,35 @@ describe('in French', () => {
     expect(signInWithGoogle).toHaveBeenCalledTimes(1);
     expect(announce).toHaveBeenCalledWith('Connexion réussie.');
   });
+
+  it('returns TalkBack focus to Supprimer le compte after Annuler and after Back', async () => {
+    jest.useFakeTimers();
+    jest.replaceProperty(Platform, 'OS', 'android');
+    useAccount.setState({ mode: 'signedIn', email: 'a@example.test' });
+    await render(<AccountCard />);
+    const focus = jest.spyOn(AccessibilityInfo, 'sendAccessibilityEvent');
+    // The event must land on the French Delete account button, not on any other view.
+    const onDeleteButton = expect.objectContaining({
+      props: expect.objectContaining({ accessibilityLabel: 'Supprimer le compte' }),
+    });
+
+    await press('Supprimer le compte');
+    expect(screen.getByRole('header', { name: 'Supprimer votre compte?' })).toBeTruthy();
+    await press('Annuler');
+    await waitForDialogToClose();
+    expect(focus).toHaveBeenCalledTimes(1);
+    expect(focus).toHaveBeenLastCalledWith(onDeleteButton, 'viewHoverEnter');
+
+    await press('Supprimer le compte');
+    let modal = screen.getByRole('header', { name: 'Supprimer votre compte?' });
+    while (modal.type !== 'Modal' && modal.parent) modal = modal.parent;
+    await fireEvent(modal, 'requestClose'); // Android Back
+    expect(screen.queryByRole('header', { name: 'Supprimer votre compte?' })).toBeNull();
+    await waitForDialogToClose();
+    expect(focus).toHaveBeenCalledTimes(2);
+    expect(focus).toHaveBeenLastCalledWith(onDeleteButton, 'viewHoverEnter');
+    expect(deleteAccount).not.toHaveBeenCalled();
+  });
 });
 
 it('reopening the dialog before the old one has closed keeps focus in the new dialog', async () => {
