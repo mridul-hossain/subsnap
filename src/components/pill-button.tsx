@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, Text } from 'react-native';
+import type { Ref } from 'react';
+import { Pressable, StyleSheet, Text, type HostInstance } from 'react-native';
 
 import { MinTouchTarget, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -12,10 +13,12 @@ type Props = {
   filled?: boolean;
   busy?: boolean;
   disabled?: boolean;
+  /** For moving screen-reader focus back here (e.g. after a dialog closes). */
+  ref?: Ref<HostInstance>;
 };
 
 /** Full-width pill button at the minimum touch target height. Disabled uses neutral tokens, never opacity. */
-export function PillButton({ label, onPress, tone = 'tint', filled, busy, disabled }: Props) {
+export function PillButton({ label, onPress, tone = 'tint', filled, busy, disabled, ref }: Props) {
   const theme = useTheme();
   const off = Boolean(busy || disabled);
   const toneColor = { tint: theme.tint, danger: theme.danger, neutral: theme.text }[tone];
@@ -29,6 +32,7 @@ export function PillButton({ label, onPress, tone = 'tint', filled, busy, disabl
   const color = off ? theme.textSecondary : filled && tone !== 'neutral' ? theme.onTint : toneColor;
   return (
     <Pressable
+      ref={ref}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled: off, busy: Boolean(busy) }}
