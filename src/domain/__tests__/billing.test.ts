@@ -386,6 +386,16 @@ describe('wasteTotal', () => {
     });
     expect(wasteTotal([daily], none)).toEqual({ USD: 3041666667 });
   });
+
+  it('adds two wasted prices at the DB int maximum in one currency exactly', () => {
+    const big = {
+      cycle: 'weekly' as const,
+      price: { cents: 2147483647, currency: 'CAD' as const },
+    };
+    const total = wasteTotal([sub(big), sub({ ...big, usageStatus: 'never' })], none);
+    expect(total).toEqual({ CAD: 2 * 9305762470 });
+    expect(Number.isSafeInteger(total.CAD)).toBe(true);
+  });
 });
 
 describe('reminderDates', () => {
