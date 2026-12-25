@@ -49,6 +49,10 @@ const plan = (o: Record<string, unknown> = {}) => ({
   fetched_at: T,
   ...o,
 });
+// SQLite's messages for CHECK, NOT NULL and FOREIGN KEY failures, STRICT type errors, and the JSON functions
+// inside a CHECK raising on text that is not JSON.
+const REJECTED = /constraint failed|cannot store|malformed JSON/;
+
 const queued = (o: Record<string, unknown> = {}) => ({
   entity: 'subscriptions',
   row_id: 'a',
@@ -157,6 +161,10 @@ describe('CHECK constraints accept valid edge values', () => {
     ['source ocr', { source: 'ocr' }],
     ['source csv', { source: 'csv' }],
     ['deleted row', { deleted_at: T }],
+    ['catalog service with no custom name', { service_id: 'svc', custom_name: null }],
+    ['10 reminders, last at 365', { reminder_days: '[0,1,2,3,4,5,6,7,8,365]' }],
+    ['reminders with JSON whitespace', { reminder_days: ' [ 3 , 7 ] ' }],
+    ['text cents that convert losslessly', { amount_cents: '999' }],
   ])('%s', (_, o) => {
     expect(() => insertRow(db, 'subscriptions', sub(o))).not.toThrow();
   });
@@ -249,8 +257,15 @@ describe('CHECK constraints reject bad rows', () => {
     ['Feb 29 in a common year', { next_renewal: '2026-02-29' }],
     ['month 13', { next_renewal: '2026-13-01' }],
     ['impossible trial end', { is_trial: 1, trial_ends: '2027-02-30' }],
+    ['10th reminder (index 9) out of range', { reminder_days: '[0,1,2,3,4,5,6,7,8,366]' }],
+    ['nested reminder array', { reminder_days: '[[3]]' }],
+    ['reminder in exponent form', { reminder_days: '[1e2]' }],
+    ['needs JSON5 unquoted key', { needs: '{hd:true}' }],
+    ['needs JSON5 trailing comma', { needs: '{"hd":true,}' }],
+    ['renewal with a trailing space', { next_renewal: '2026-02-28 ' }],
+    ['created_at missing', { created_at: null }],
   ])('subscription: %s', (_, o) => {
-    expect(() => insertRow(db, 'subscriptions', sub(o))).toThrow();
+    expect(() => insertRow(db, 'subscriptions', sub(o))).toThrow(REJECTED);
   });
 
   test.each<[string, Record<string, unknown>]>([
@@ -271,14 +286,37 @@ describe('CHECK constraints reject bad rows', () => {
     ['no service', { service_id: null }],
   ])('catalog plan: %s', (_, o) => {
     insertRow(db, 'catalog_services', service({ id: 'svc' }));
-    expect(() => insertRow(db, 'catalog_plans', plan(o))).toThrow();
+    expect(() => insertRow(db, 'catalog_plans', plan(o))).toThrow(REJECTED);
   });
 
   test.each<[string, Record<string, unknown>]>([
     ['unknown op', { op: 'merge' }],
     ['unknown entity', { entity: 'usage_daily' }],
     ['op upper case', { op: 'UPSERT' }],
+    ['row_id missing', { row_id: null }],
+    ['queued_at missing', { queued_at: null }],
   ])('sync queue: %s', (_, o) => {
-    expect(() => insertRow(db, 'sync_queue', queued(o))).toThrow();
+    expect(() => insertRow(db, 'sync_queue', queued(o))).toThrow(REJECTED);
+  });
+
+  // catalog_services has no CHECKs (the server checks the catalog); only its NOT NULL columns guard it.
+  test.each(['name', 'category', 'usage_measurable', 'regions', 'fetched_at'])(
+    'catalog service: %s missing',
+    (col) => {
+      expect(() => insertRow(db, 'catalog_services', service({ [col]: null }))).toThrow(REJECTED);
+    },
+  );
+
+  // Fractional cents pass the BETWEEN check: only STRICT rejects them, so losing STRICT must fail a test.
+  test('every table is STRICT', () => {
+    const rows = db.getAllSync<{ name: string; strict: number }>(
+      "SELECT name, strict FROM pragma_table_list WHERE schema = 'main' AND name NOT LIKE 'sqlite_%' ORDER BY name",
+    );
+    expect(rows).toEqual(
+      ['catalog_plans', 'catalog_services', 'subscriptions', 'sync_queue'].map((name) => ({
+        name,
+        strict: 1,
+      })),
+    );
   });
 });
