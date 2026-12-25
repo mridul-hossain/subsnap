@@ -1,4 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 import { getLocalDb, initLocalDb, type LocalDb } from '../client';
 import {
@@ -213,25 +215,41 @@ describe('tester: defaults, ordering and isolation', () => {
 
   test('a CHECK failure on update leaves the row and the queue unchanged', () => {
     const row = createSubscription(db, input, NOW);
-    expect(() => updateSubscription(db, row.id, { currency: 'EUR' as 'CAD' }, LATER)).toThrow();
-    expect(() => updateSubscription(db, row.id, { billingAnchor: '2027-02-01' }, LATER)).toThrow();
+    expect(() => updateSubscription(db, row.id, { currency: 'EUR' as 'CAD' }, LATER)).toThrow(
+      /CHECK constraint failed/,
+    );
+    expect(() => updateSubscription(db, row.id, { billingAnchor: '2027-02-01' }, LATER)).toThrow(
+      /CHECK constraint failed/,
+    );
     expect(listActiveSubscriptions(db)).toEqual([row]);
     expect(queue()).toHaveLength(1);
   });
 
-  test('write errors carry no row values', () => {
-    let message = '';
-    try {
+  // drizzle's DrizzleQueryError puts the params in its message; the sync expo-sqlite path must not wrap.
+  test('create and update errors carry no row values', () => {
+    const messageOf = (write: () => unknown) => {
+      try {
+        write();
+      } catch (e) {
+        return (e as Error).message;
+      }
+      throw new Error('expected the write to fail');
+    };
+    const created = messageOf(() =>
       createSubscription(
         db,
         { ...input, customName: 'Private Gym', amountCents: 4242, currency: 'EUR' as 'CAD' },
         NOW,
-      );
-    } catch (e) {
-      message = (e as Error).message;
+      ),
+    );
+    const { id } = createSubscription(db, input, NOW);
+    const updated = messageOf(() =>
+      updateSubscription(db, id, { customName: 'Private Gym', amountCents: 4242.5 }, LATER),
+    );
+    for (const message of [created, updated]) {
+      expect(message).toMatch(/constraint failed|cannot store/);
+      expect(message).not.toMatch(/Private Gym|4242|Failed query|params/);
     }
-    expect(message).toMatch(/CHECK constraint failed/);
-    expect(message).not.toMatch(/Private Gym|4242/);
   });
 
   test('the moved anchor is stored, also with an explicit undefined anchor', () => {
@@ -280,12 +298,33 @@ describe('tester: defaults, ordering and isolation', () => {
     expect(listActiveSubscriptions(initLocalDb(fresh)).map((s) => s.id)).toEqual([id]);
   });
 
+  // Fresh module registry, so the count does not depend on the earlier getLocalDb test.
   test('getLocalDb opens subsnap.db once and keeps returning that instance', () => {
-    const { openDatabaseSync } = jest.requireMock('expo-sqlite');
-    const local = getLocalDb();
-    expect([getLocalDb(), getLocalDb()]).toEqual([local, local]);
-    expect(getLocalDb()).toBe(local);
-    expect(openDatabaseSync).toHaveBeenCalledTimes(1);
-    expect(openDatabaseSync).toHaveBeenCalledWith('subsnap.db');
+    jest.isolateModules(() => {
+      const { openDatabaseSync } = jest.requireMock<{ openDatabaseSync: jest.Mock }>('expo-sqlite');
+      const client = jest.requireActual<typeof import('../client')>('../client');
+      openDatabaseSync.mockClear();
+      const local = client.getLocalDb();
+      expect(client.getLocalDb()).toBe(local);
+      expect(client.getLocalDb()).toBe(local);
+      expect(openDatabaseSync).toHaveBeenCalledTimes(1);
+      expect(openDatabaseSync).toHaveBeenCalledWith('subsnap.db');
+      expect(listActiveSubscriptions(local)).toEqual([]);
+    });
+  });
+
+  // Rows carry names and amounts: nothing in the local db layer may print them.
+  test('no console calls anywhere in src/state/db', () => {
+    const root = join(__dirname, '..');
+    const files = (readdirSync(root, { recursive: true }) as string[]).filter((f) =>
+      /\.tsx?$/.test(f),
+    );
+    expect(files).toEqual(
+      expect.arrayContaining(['subscriptions.ts', 'client.ts', 'migrations.ts']),
+    );
+    const offenders = files.filter((f) =>
+      /\bconsole\s*[.[]/.test(readFileSync(join(root, f), 'utf8')),
+    );
+    expect(offenders).toEqual([]);
   });
 });
