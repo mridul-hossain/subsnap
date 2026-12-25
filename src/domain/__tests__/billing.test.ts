@@ -371,6 +371,22 @@ describe('wasteTotal', () => {
     expect(() => wasteTotal([sub(over)], none)).toThrow(RangeError);
     expect(() => wasteTotal([sub(over)], none)).toThrow(message);
   });
+
+  // BUG (S2-1b): sumByCurrency re-checks each monthly equivalent against the DB int limit, so a
+  // valid price whose monthly equivalent exceeds 2147483647 makes wasteTotal throw.
+  it('accepts every price monthlyEquivalent accepts (weekly at the DB int maximum)', () => {
+    const big = sub({ cycle: 'weekly', price: { cents: 2147483647, currency: 'CAD' } });
+    expect(wasteTotal([big], none)).toEqual({ CAD: 9305762470 });
+  });
+
+  it('accepts a custom 1-day cycle price whose monthly equivalent exceeds the DB int', () => {
+    const daily = sub({
+      cycle: 'custom',
+      cycleDays: 1,
+      price: { cents: 100000000, currency: 'USD' },
+    });
+    expect(wasteTotal([daily], none)).toEqual({ USD: 3041666667 });
+  });
 });
 
 describe('reminderDates', () => {
