@@ -29,6 +29,9 @@
 - **Only the owner as author** (2026-12-23): CI step "Commit authors (owner only)" (PR #33). Remaining Dependabot
   traces and the owner's steps: `docs/engineering/dependabot-contributor-cleanup.md`.
 - Usage guard limit is 95% (owner, `.claude/settings.local.json`).
+- **Releases** (2026-12-25, owner asked for industry practice): every sprint close is a SemVer minor release:
+  `chore/release-vX.Y.Z` PR, annotated tag, GitHub Release (pre-release until 1.0.0 = first public store release).
+  See CONTRIBUTING.md step 7. v0.1.0 = Sprint 1 close (5408bc8, Sprints 0+1); Sprint 2 closes as v0.2.0.
 
 ## Done
 - Sprint 0 and Sprint 1 closed: see `docs/handoff/archive/sprint-00.md` and `sprint-01.md`. Sign-in (email code,

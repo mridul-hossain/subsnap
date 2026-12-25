@@ -5,11 +5,16 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Billing logic: next renewal dates (no month-end drift), monthly equivalents, the monthly total spent on rarely
+  used subscriptions, and 9:00 local reminder times that hold across daylight-saving changes.
+
+## [0.1.0] - 2026-12-24
+Sprints 0 and 1. Pre-release: Android development builds only, not in a store.
+
+### Added
 - Project scaffold: Expo SDK 58, Expo Router, strict TypeScript, ESLint/Prettier, Jest, commitlint.
 - i18n foundation for en-CA, en-US and fr-CA.
 - Money helpers (integer cents, per-currency totals, locale formatting).
-- Billing logic: next renewal dates (no month-end drift), monthly equivalents, the monthly total spent on rarely
-  used subscriptions, and 9:00 local reminder times that hold across daylight-saving changes.
 - Build variants (development, preview, production) and EAS profiles.
 - Engineering docs: PRD, recommendations spec, architecture, ADR-001 to ADR-013, data inventory.
 - CI on GitHub Actions within the free-tier budget.
@@ -44,3 +49,6 @@ versions follow [SemVer](https://semver.org/).
 
 ### Removed
 - Expo starter screens and components.
+
+[Unreleased]: https://github.com/mridul-hossain/subsnap/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/mridul-hossain/subsnap/releases/tag/v0.1.0
