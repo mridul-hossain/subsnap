@@ -3,7 +3,7 @@
 > Read this first in every session. Update it before you stop (and whenever the usage guard fires).
 > Completed sprints: `docs/handoff/archive/sprint-NN.md` (frozen). Each sprint runs in a new conversation.
 
-- **Status:** ACTIVE (Sprint 2 started; waiting on the owner's OK for the new dependencies)  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
+- **Status:** ACTIVE (Sprint 2: S2-1 and S2-2 with the backend developers)  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
 - **Updated:** 2026-12-24 (Sprint 2 board written; final Sprint 1 handoff in `docs/handoff/archive/sprint-01.md`)
 - **Sprint:** 2 — Core tracking and catalog (weeks 5–6). Goal: add, edit and list subscriptions offline. Exit: 10
   subscriptions added offline sync to a second device. Board: `docs/sprints/sprint-02.md` (S2-1 to S2-9).
@@ -35,10 +35,11 @@
   `subsnap-staging` (ref `dviabtnikdpdhddmmzeg`, Canada Central), EAS project and Android dev build.
 
 ## Next (in order)
-1. Owner: OK the new dependencies listed on the board (drizzle-orm/drizzle-kit, react-hook-form, zod,
-   @hookform/resolvers).
-2. S2-1 billing tests (backend developer), shown to the owner for approval before any implementation (prompt P2).
-   S2-2 server schema in parallel (backend developer, separate branch, different files).
+1. In flight (pushed, no PRs yet): S2-1 on `feat/s2-1a-billing-renewal` then `feat/s2-1b-billing-waste` (owner
+   approved the tests; `feat/s2-1-billing` holds the tests-only round, keep it, never merge). S2-2 on
+   `feat/s2-2-schema` (pgTAP coverage + `billing_anchor` migration). Each goes tester -> reviewer + security ->
+   observer -> PR. Owner decisions are on the board (`docs/sprints/sprint-02.md`).
+2. Then S2-3 (local SQLite with drizzle) and S2-5 (catalog cache).
 3. S2-4: seed `docs/catalog-services.md` and `supabase/seed/plans.csv` with EMPTY prices and cancel links (never guess
    them; the owner fills them from the providers' pages).
 
