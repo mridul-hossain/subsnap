@@ -43,7 +43,8 @@ documentation.
    - Publish a GitHub Release from that tag. Its notes are the changelog section.
    - Which part of the version changes: a sprint bumps the minor version. A hotfix on a released version bumps the
      patch. 1.0.0 is the first public store release; before that every release is marked *pre-release*.
-   - Tags are never moved or deleted. A bad release is fixed by a new patch release.
+   - Tags are never moved or deleted; the "Release tags are permanent" ruleset blocks that for `v*` tags, with no
+     bypass. A bad release is fixed by a new patch release.
 
    Store and tester builds are produced with EAS Build from a release tag and submitted with EAS Submit. EAS keeps
    the build numbers (`appVersionSource: remote`). JavaScript-only fixes may ship through EAS Update on the
