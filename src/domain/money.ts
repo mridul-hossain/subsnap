@@ -2,9 +2,11 @@
 export type Currency = 'CAD' | 'USD';
 export type Money = { cents: number; currency: Currency };
 
-const assertCents = (cents: number) => {
-  if (!Number.isInteger(cents) || cents < 0) {
-    throw new RangeError(`Money must be non-negative integer cents, got ${cents}`);
+const MAX_CENTS = 2_147_483_647; // Postgres int, the type of subscriptions.amount_cents
+
+export const assertCents = (cents: number) => {
+  if (!Number.isSafeInteger(cents) || cents < 0 || cents > MAX_CENTS) {
+    throw new RangeError(`Money must be integer cents from 0 to ${MAX_CENTS}, got ${cents}`);
   }
 };
 
