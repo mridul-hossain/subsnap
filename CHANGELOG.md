@@ -8,6 +8,8 @@ versions follow [SemVer](https://semver.org/).
 - Project scaffold: Expo SDK 58, Expo Router, strict TypeScript, ESLint/Prettier, Jest, commitlint.
 - i18n foundation for en-CA, en-US and fr-CA.
 - Money helpers (integer cents, per-currency totals, locale formatting).
+- Billing logic: next renewal dates (no month-end drift), monthly equivalents, the monthly total spent on rarely
+  used subscriptions, and 9:00 local reminder times that hold across daylight-saving changes.
 - Build variants (development, preview, production) and EAS profiles.
 - Engineering docs: PRD, recommendations spec, architecture, ADR-001 to ADR-013, data inventory.
 - CI on GitHub Actions within the free-tier budget.
