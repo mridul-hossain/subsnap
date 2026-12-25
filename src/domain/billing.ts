@@ -1,0 +1,129 @@
+// Billing math: renewal dates and monthly equivalents.
+// Pure and deterministic: callers inject `now` and the user's IANA time zone; nothing reads the clock.
+//
+// Types
+// - PlainDate: a calendar date 'YYYY-MM-DD' with no time and no zone (matches the `date` columns).
+// - Instants (`now`) are JS Dates; local dates come from Intl.DateTimeFormat#formatToParts with an
+//   explicit timeZone, never from the process time zone. Hermes assumption (check on a device build):
+//   Intl.DateTimeFormat on Android accepts IANA `timeZone` values and implements formatToParts.
+//
+// Rounding rule (monthlyEquivalent): exact integer math on cents, then round half up to the nearest
+// cent once per subscription. Totals add the rounded per-subscription amounts, so a total always
+// equals the sum of the rows shown.
+//   weekly x52/12 | monthly x1 | quarterly /3 | yearly /12 | custom x365/12/cycleDays (365-day year)
+import { assertCents, type Money } from './money';
+
+/** Calendar date 'YYYY-MM-DD' (no time, no zone). */
+export type PlainDate = string;
+
+export type Cycle = 'weekly' | 'monthly' | 'quarterly' | 'yearly' | 'custom';
+
+/** `cycleDays` is required (positive integer) when `cycle` is 'custom' and ignored otherwise. */
+export type CycleSpec = { cycle: Cycle; cycleDays?: number | null };
+
+/**
+ * `anchor` is the billing date the user picked (`subscriptions.billing_anchor`). Its day of month,
+ * or Feb 29, is kept so renewals never drift: occurrences are anchor + k cycles, each computed from
+ * the anchor and clamped to the month end.
+ */
+export type RenewalInput = CycleSpec & { anchor: PlainDate };
+
+type Ymd = { y: number; m: number; d: number }; // m is 1-12
+
+const DAY_MS = 86_400_000;
+const MONTHS: Partial<Record<Cycle, number>> = { monthly: 1, quarterly: 3, yearly: 12 };
+
+const daysInMonth = (y: number, m: number) => new Date(Date.UTC(y, m, 0)).getUTCDate();
+
+const parseDate = (date: PlainDate): Ymd => {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+  const [y, m, d] = match ? match.slice(1).map(Number) : [];
+  if (y === undefined || m === undefined || d === undefined || m < 1 || m > 12) {
+    throw new RangeError(`Invalid date: ${date}`);
+  }
+  if (d < 1 || d > daysInMonth(y, m)) throw new RangeError(`Invalid date: ${date}`);
+  return { y, m, d };
+};
+
+/** Days since 1970-01-01 (UTC calendar, so no DST). */
+const toEpochDay = ({ y, m, d }: Ymd) => Date.UTC(y, m - 1, d) / DAY_MS;
+
+const fromEpochDay = (day: number): PlainDate => new Date(day * DAY_MS).toISOString().slice(0, 10);
+
+/** Wall-clock fields of `instant` in `timeZone`; throws RangeError for an unknown zone. */
+const partsIn = (instant: Date, timeZone: string) => {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: 'numeric',
+    second: 'numeric',
+    hourCycle: 'h23',
+  }).formatToParts(instant);
+  const get = (type: Intl.DateTimeFormatPartTypes) =>
+    Number(parts.find((p) => p.type === type)?.value);
+  // % 24: some engines print midnight as 24 even with h23
+  return {
+    y: get('year'),
+    m: get('month'),
+    d: get('day'),
+    hour: get('hour') % 24,
+    minute: get('minute'),
+    second: get('second'),
+  };
+};
+
+const addMonths = (a: Ymd, months: number): Ymd => {
+  const index = a.y * 12 + (a.m - 1) + months;
+  const y = Math.floor(index / 12);
+  const m = (index % 12) + 1;
+  return { y, m, d: Math.min(a.d, daysInMonth(y, m)) };
+};
+
+const cycleDays = ({ cycle, cycleDays: days }: CycleSpec): number | undefined => {
+  if (cycle === 'weekly') return 7;
+  if (cycle !== 'custom') return undefined;
+  if (typeof days !== 'number' || !Number.isInteger(days) || days <= 0) {
+    throw new RangeError(`Custom cycle needs positive integer cycleDays, got ${days}`);
+  }
+  return days;
+};
+
+/** First occurrence on or after today, where today is the date of `now` in `timeZone`. */
+export const nextRenewal = (input: RenewalInput, now: Date, timeZone: string): PlainDate => {
+  const anchor = parseDate(input.anchor);
+  const step = cycleDays(input);
+  const local = partsIn(now, timeZone);
+  const today = toEpochDay(local);
+  const start = toEpochDay(anchor);
+  if (start >= today) return input.anchor;
+
+  if (step !== undefined) return fromEpochDay(start + Math.ceil((today - start) / step) * step);
+
+  const months = MONTHS[input.cycle] as number;
+  // Start at the last occurrence in or before today's month, then step forward (at most twice).
+  let k = Math.floor((local.y * 12 + local.m - (anchor.y * 12 + anchor.m)) / months);
+  while (toEpochDay(addMonths(anchor, k * months)) < today) k += 1;
+  return fromEpochDay(toEpochDay(addMonths(anchor, k * months)));
+};
+
+/** Round half up of numerator / denominator for non-negative safe integers (floor makes it exact). */
+const divRound = (numerator: number, denominator: number) =>
+  Math.floor((2 * numerator + denominator) / (2 * denominator));
+
+/** Price per month in the same currency, integer cents, rounded as described above. */
+export const monthlyEquivalent = (price: Money, spec: CycleSpec): Money => {
+  assertCents(price.cents);
+  const { cents, currency } = price;
+  const ratios: Record<Cycle, () => [number, number]> = {
+    weekly: () => [cents * 52, 12],
+    monthly: () => [cents, 1],
+    quarterly: () => [cents, 3],
+    yearly: () => [cents, 12],
+    custom: () => [cents * 365, 12 * (cycleDays(spec) as number)],
+  };
+  const [numerator, denominator] = ratios[spec.cycle]();
+  return { cents: divRound(numerator, denominator), currency };
+};

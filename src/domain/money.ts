@@ -2,7 +2,7 @@
 export type Currency = 'CAD' | 'USD';
 export type Money = { cents: number; currency: Currency };
 
-const assertCents = (cents: number) => {
+export const assertCents = (cents: number) => {
   if (!Number.isInteger(cents) || cents < 0) {
     throw new RangeError(`Money must be non-negative integer cents, got ${cents}`);
   }
