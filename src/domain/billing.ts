@@ -11,7 +11,7 @@
 // cent once per subscription. Totals add the rounded per-subscription amounts, so a total always
 // equals the sum of the rows shown.
 //   weekly x52/12 | monthly x1 | quarterly /3 | yearly /12 | custom x365/12/cycleDays (365-day year)
-import { assertCents, sumByCurrency, type Currency, type Money } from './money';
+import { assertCents, type Currency, type Money } from './money';
 
 /** Calendar date 'YYYY-MM-DD' (no time, no zone). */
 export type PlainDate = string;
@@ -157,21 +157,24 @@ export const monthlyEquivalent = (price: Money, spec: CycleSpec): Money => {
 export const wasteTotal = (
   subscriptions: readonly WasteSubscription[],
   noMeasuredUse60d: ReadonlySet<string>,
-): Partial<Record<Currency, number>> =>
-  sumByCurrency(
-    subscriptions
-      .filter(
-        (s) =>
-          s.status === 'active' &&
-          !s.deletedAt &&
-          !s.isTrial &&
-          (s.usageStatus === 'rarely' ||
-            s.usageStatus === 'never' ||
-            (s.usageStatus === 'unknown' && noMeasuredUse60d.has(s.id))),
-      )
-      .map((s) => monthlyEquivalent(s.price, s))
-      .filter((m) => m.cents > 0),
-  );
+): Partial<Record<Currency, number>> => {
+  // Not sumByCurrency: a monthly equivalent may exceed the DB int cap that it enforces per item.
+  // monthlyEquivalent already validates each stored price.
+  const totals: Partial<Record<Currency, number>> = {};
+  for (const s of subscriptions) {
+    const wasted =
+      s.status === 'active' &&
+      !s.deletedAt &&
+      !s.isTrial &&
+      (s.usageStatus === 'rarely' ||
+        s.usageStatus === 'never' ||
+        (s.usageStatus === 'unknown' && noMeasuredUse60d.has(s.id)));
+    if (!wasted) continue;
+    const { cents, currency } = monthlyEquivalent(s.price, s);
+    if (cents > 0) totals[currency] = (totals[currency] ?? 0) + cents;
+  }
+  return totals;
+};
 
 const REMINDER_HOUR = 9;
 
