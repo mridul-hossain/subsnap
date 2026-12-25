@@ -372,8 +372,7 @@ describe('wasteTotal', () => {
     expect(() => wasteTotal([sub(over)], none)).toThrow(message);
   });
 
-  // BUG (S2-1b): sumByCurrency re-checks each monthly equivalent against the DB int limit, so a
-  // valid price whose monthly equivalent exceeds 2147483647 makes wasteTotal throw.
+  // Regression (S2-1b): a valid price whose monthly equivalent exceeds 2147483647 must not throw.
   it('accepts every price monthlyEquivalent accepts (weekly at the DB int maximum)', () => {
     const big = sub({ cycle: 'weekly', price: { cents: 2147483647, currency: 'CAD' } });
     expect(wasteTotal([big], none)).toEqual({ CAD: 9305762470 });
