@@ -1,4 +1,6 @@
-import { monthlyEquivalent, nextRenewal } from '../billing';
+import { monthlyEquivalent, nextRenewal, type Cycle } from '../billing';
+
+const unknownCycle = 'daily' as unknown as Cycle;
 
 const TORONTO = 'America/Toronto';
 const LA = 'America/Los_Angeles';
@@ -125,6 +127,45 @@ describe('nextRenewal', () => {
     expect(nextRenewal({ anchor: '2027-01-31', cycle: 'monthly' }, now, LA)).toBe('2027-01-31');
   });
 
+  it('uses the zone date just before spring forward (Toronto 01:30 EST on 2027-03-14)', () => {
+    const now = new Date('2027-03-14T06:30:00Z');
+    expect(nextRenewal({ anchor: '2027-02-14', cycle: 'monthly' }, now, TORONTO)).toBe(
+      '2027-03-14',
+    );
+    expect(nextRenewal({ anchor: '2027-02-13', cycle: 'monthly' }, now, TORONTO)).toBe(
+      '2027-04-13',
+    );
+  });
+
+  it('uses the zone date in the repeated hour (Toronto 01:30 EDT on 2026-11-01)', () => {
+    const now = new Date('2026-11-01T05:30:00Z');
+    expect(nextRenewal({ anchor: '2026-10-25', cycle: 'weekly' }, now, TORONTO)).toBe('2026-11-01');
+    expect(nextRenewal({ anchor: '2026-10-31', cycle: 'monthly' }, now, TORONTO)).toBe(
+      '2026-11-30',
+    );
+  });
+
+  it('accepts the earliest supported year, 1900', () => {
+    expect(nextRenewal({ anchor: '1900-01-01', cycle: 'yearly' }, on('2026-12-24'), TORONTO)).toBe(
+      '2027-01-01',
+    );
+  });
+
+  it('accepts a custom cycle of 3660 days and rejects 3661', () => {
+    const at = (cycleDays: number) =>
+      nextRenewal({ anchor: '2026-12-24', cycle: 'custom', cycleDays }, on('2026-12-24'), TORONTO);
+    expect(at(3660)).toBe('2026-12-24');
+    expect(() => at(3661)).toThrow(RangeError);
+    expect(() => at(3661)).toThrow(/at most 3660/);
+  });
+
+  it('rejects an unknown cycle', () => {
+    const run = () =>
+      nextRenewal({ anchor: '2026-12-01', cycle: unknownCycle }, on('2026-12-24'), TORONTO);
+    expect(run).toThrow(RangeError);
+    expect(run).toThrow('Unknown cycle');
+  });
+
   it.each([null, undefined, 0, -7, 1.5])(
     'rejects a custom cycle with cycleDays %p',
     (cycleDays) => {
@@ -138,11 +179,14 @@ describe('nextRenewal', () => {
     },
   );
 
-  it.each(['2026-02-30', '2026/01/01', '2026-1-5', ''])('rejects the invalid date %p', (anchor) => {
-    expect(() => nextRenewal({ anchor, cycle: 'monthly' }, on('2026-12-24'), TORONTO)).toThrow(
-      RangeError,
-    );
-  });
+  it.each(['2026-02-30', '2026/01/01', '2026-1-5', '', '1899-12-31', '0050-01-01'])(
+    'rejects the invalid date %p',
+    (anchor) => {
+      expect(() => nextRenewal({ anchor, cycle: 'monthly' }, on('2026-12-24'), TORONTO)).toThrow(
+        RangeError,
+      );
+    },
+  );
 
   it('rejects an unknown time zone', () => {
     expect(() =>
@@ -213,7 +257,27 @@ describe('monthlyEquivalent', () => {
     },
   );
 
-  it.each([-1, 1.5, Number.NaN])('rejects the price %p cents', (cents) => {
-    expect(() => monthlyEquivalent(cad(cents), { cycle: 'monthly' })).toThrow(RangeError);
+  it.each([-1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, 2147483648, Number.MAX_SAFE_INTEGER + 2])(
+    'rejects the price %p cents',
+    (cents) => {
+      expect(() => monthlyEquivalent(cad(cents), { cycle: 'monthly' })).toThrow(RangeError);
+    },
+  );
+
+  it('accepts the DB int maximum, 2147483647 cents', () => {
+    expect(monthlyEquivalent(cad(2147483647), { cycle: 'weekly' }).cents).toBe(9305762470);
+  });
+
+  it('accepts a custom cycle of 3660 days and rejects 3661', () => {
+    expect(monthlyEquivalent(cad(1200), { cycle: 'custom', cycleDays: 3660 }).cents).toBe(10);
+    expect(() => monthlyEquivalent(cad(1200), { cycle: 'custom', cycleDays: 3661 })).toThrow(
+      /at most 3660/,
+    );
+  });
+
+  it('rejects an unknown cycle', () => {
+    const run = () => monthlyEquivalent(cad(1000), { cycle: unknownCycle });
+    expect(run).toThrow(RangeError);
+    expect(run).toThrow('Unknown cycle');
   });
 });

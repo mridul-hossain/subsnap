@@ -32,13 +32,16 @@ type Ymd = { y: number; m: number; d: number }; // m is 1-12
 
 const DAY_MS = 86_400_000;
 const MONTHS: Partial<Record<Cycle, number>> = { monthly: 1, quarterly: 3, yearly: 12 };
+const CYCLES: readonly string[] = ['weekly', 'monthly', 'quarterly', 'yearly', 'custom'];
+const MAX_CYCLE_DAYS = 3660; // about 10 years
 
 const daysInMonth = (y: number, m: number) => new Date(Date.UTC(y, m, 0)).getUTCDate();
 
 const parseDate = (date: PlainDate): Ymd => {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
   const [y, m, d] = match ? match.slice(1).map(Number) : [];
-  if (y === undefined || m === undefined || d === undefined || m < 1 || m > 12) {
+  // Before 1900 is rejected: Date.UTC maps years 0-99 to the 1900s.
+  if (y === undefined || m === undefined || d === undefined || y < 1900 || m < 1 || m > 12) {
     throw new RangeError(`Invalid date: ${date}`);
   }
   if (d < 1 || d > daysInMonth(y, m)) throw new RangeError(`Invalid date: ${date}`);
@@ -82,11 +85,16 @@ const addMonths = (a: Ymd, months: number): Ymd => {
   return { y, m, d: Math.min(a.d, daysInMonth(y, m)) };
 };
 
+/** Validates the cycle; returns its length in days for weekly and custom, undefined otherwise. */
 const cycleDays = ({ cycle, cycleDays: days }: CycleSpec): number | undefined => {
+  if (!CYCLES.includes(cycle)) throw new RangeError('Unknown cycle');
   if (cycle === 'weekly') return 7;
   if (cycle !== 'custom') return undefined;
   if (typeof days !== 'number' || !Number.isInteger(days) || days <= 0) {
     throw new RangeError(`Custom cycle needs positive integer cycleDays, got ${days}`);
+  }
+  if (days > MAX_CYCLE_DAYS) {
+    throw new RangeError(`Custom cycleDays must be at most ${MAX_CYCLE_DAYS}, got ${days}`);
   }
   return days;
 };
@@ -116,6 +124,7 @@ const divRound = (numerator: number, denominator: number) =>
 /** Price per month in the same currency, integer cents, rounded as described above. */
 export const monthlyEquivalent = (price: Money, spec: CycleSpec): Money => {
   assertCents(price.cents);
+  cycleDays(spec);
   const { cents, currency } = price;
   const ratios: Record<Cycle, () => [number, number]> = {
     weekly: () => [cents * 52, 12],
