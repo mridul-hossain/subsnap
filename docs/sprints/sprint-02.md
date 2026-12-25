@@ -7,8 +7,8 @@ tickets), the data model, US-01, and prompts P2 and P3 in section 19.
 
 | # | Ticket | Owner | Status |
 |---|---|---|---|
-| S2-1 | Billing logic, tests first (prompt P2): `src/domain/billing.ts` with `nextRenewal`, `monthlyEquivalent`, `wasteTotal`, `reminderDates`. Cover Jan 31 monthly renewals, leap years, DST in America/Toronto and America/Los_Angeles, CAD and USD in separate totals. The owner approves the tests before the code is written | Backend | Not started |
-| S2-2 | Server schema: `services_catalog` and `service_plans` (public, read-only, writable only by the service role) and `subscriptions` (owner-only RLS, least-privilege GRANTs, soft delete via `deleted_at`), pgTAP tests, regenerated `src/types/db.ts` | Backend | Not started |
+| S2-1 | Billing logic, tests first (prompt P2): `src/domain/billing.ts` with `nextRenewal`, `monthlyEquivalent`, `wasteTotal`, `reminderDates`. Cover Jan 31 monthly renewals, leap years, DST in America/Toronto and America/Los_Angeles, CAD and USD in separate totals. The owner approves the tests before the code is written | Backend | In progress: tests approved 2026-12-24 (97 cases); ships as two PRs (renewal + monthly, then waste + reminders) |
+| S2-2 | Server schema: `services_catalog` and `service_plans` (public, read-only, writable only by the service role) and `subscriptions` (owner-only RLS, least-privilege GRANTs, soft delete via `deleted_at`), pgTAP tests, regenerated `src/types/db.ts` | Backend | In progress: the tables already exist (Sprint 0 init migration); this adds pgTAP coverage and the new `billing_anchor` column |
 | S2-3 | Local SQLite schema on the device: subscriptions (ids generated on the device with `expo-crypto`), catalog cache, sync queue. Works in local-only mode without an account | Backend | Not started |
 | S2-4 | Catalog seed: top 150 services for CA and US with EN and FR cancel links (`docs/catalog-services.md`, `supabase/seed/`); plan seeding starts for the top 40 with EMPTY prices. Prices and cancel links come only from the providers' pages: the owner fills them (about 1 h a day, the long pole) | Owner + Backend | Not started |
 | S2-5 | Catalog cache: read `services_catalog` and `service_plans` through PostgREST, cache in SQLite, refresh at launch when older than 7 days | Backend | Not started |
@@ -20,9 +20,14 @@ tickets), the data model, US-01, and prompts P2 and P3 in section 19.
 Order: S2-1 and S2-2 first (independent), then S2-3 and S2-5, then S2-6 and S2-7, then S2-8 and S2-9. S2-4 runs
 alongside the whole sprint.
 
-Dependencies to add (main session, `npx expo install`, owner OK first): `drizzle-orm` (+ `drizzle-kit` dev) for the
-typed SQLite schema and migrations named in CLAUDE.md; `react-hook-form`, `zod` and `@hookform/resolvers` for the
-form, as prompt P3 asks. `expo-sqlite`, `expo-crypto` and TanStack Query are already installed.
+Dependencies: `drizzle-orm` (+ `drizzle-kit` dev), `react-hook-form`, `zod` and `@hookform/resolvers` added in PR #43
+(owner OK 2026-12-24). Import the resolver only as `@hookform/resolvers/zod`, never the package root.
+
+Owner decisions (2026-12-24):
+- Billing anchor: new `subscriptions.billing_anchor date` keeps the original billing day (stops Jan 31 drifting to
+  the 28th); `next_renewal` stays the computed next date that the server reminder job reads.
+- Waste number: Android "no measured use in 60 days" counts only when the user's usage answer is unknown; Rarely and
+  Never always count. Free trials are excluded. Custom cycles use a 365-day year.
 
 Definition of Done for UI tickets: EN and FR strings, accessibility labels and roles, 44 pt targets, light and dark
 mode, Reduce Transparency checked, and an accessibility and localization review with no blockers. Domain and data
