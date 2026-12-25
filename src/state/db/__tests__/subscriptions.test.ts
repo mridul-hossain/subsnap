@@ -298,8 +298,11 @@ describe('tester: defaults, ordering and isolation', () => {
     expect(listActiveSubscriptions(initLocalDb(fresh)).map((s) => s.id)).toEqual([id]);
   });
 
-  // Fresh module registry, so the count does not depend on the earlier getLocalDb test.
+  // Fresh module registry, so the count does not depend on the earlier getLocalDb test. The mock function is
+  // shared across registries: clear its calls afterwards too, or that test counts this open.
   test('getLocalDb opens subsnap.db once and keeps returning that instance', () => {
+    const shared = jest.requireMock<{ openDatabaseSync: jest.Mock }>('expo-sqlite');
+    const calls = shared.openDatabaseSync.mock.calls.length;
     jest.isolateModules(() => {
       const { openDatabaseSync } = jest.requireMock<{ openDatabaseSync: jest.Mock }>('expo-sqlite');
       const client = jest.requireActual<typeof import('../client')>('../client');
@@ -311,6 +314,7 @@ describe('tester: defaults, ordering and isolation', () => {
       expect(openDatabaseSync).toHaveBeenCalledWith('subsnap.db');
       expect(listActiveSubscriptions(local)).toEqual([]);
     });
+    shared.openDatabaseSync.mock.calls.splice(calls);
   });
 
   // Rows carry names and amounts: nothing in the local db layer may print them.
