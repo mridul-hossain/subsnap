@@ -14,8 +14,8 @@ insert into auth.users (id, email) values
 insert into public.services_catalog (id, name, category) values ('netflix', 'Netflix', 'streaming');
 insert into public.service_plans (id, service_id, name, region, currency, amount_cents, cycle, tier_rank, last_verified_at)
   values ('netflix-standard-ca-monthly', 'netflix', 'Standard', 'CA', 'CAD', 1899, 'monthly', 2, '2026-12-01');
-insert into public.subscriptions (id, user_id, service_id, amount_cents, currency, cycle, next_renewal)
-  values ('11111111-1111-1111-1111-111111111111', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'netflix', 1899, 'CAD', 'monthly', '2027-01-05');
+insert into public.subscriptions (id, user_id, service_id, amount_cents, currency, cycle, next_renewal, billing_anchor)
+  values ('11111111-1111-1111-1111-111111111111', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'netflix', 1899, 'CAD', 'monthly', '2027-01-05', '2026-12-01');
 insert into public.usage_checkins (id, user_id, subscription_id, frequency)
   values ('22222222-2222-2222-2222-222222222222', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '11111111-1111-1111-1111-111111111111', 'rarely');
 insert into public.recommendations (id, user_id, subscription_id, type, yearly_impact_cents, confidence, reasons, rule_version)
@@ -62,11 +62,11 @@ select isnt_empty($$ update public.profiles set locale = 'fr-CA' returning 1 $$,
 select throws_ok($$ update public.profiles set id = gen_random_uuid() $$, '42501', null,
   'B cannot move their profile to another user id');
 
-select throws_ok($$ insert into public.subscriptions (id, user_id, service_id, amount_cents, currency, cycle, next_renewal)
-  values (gen_random_uuid(), 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'netflix', 1, 'CAD', 'monthly', '2027-01-01') $$,
+select throws_ok($$ insert into public.subscriptions (id, user_id, service_id, amount_cents, currency, cycle, next_renewal, billing_anchor)
+  values (gen_random_uuid(), 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'netflix', 1, 'CAD', 'monthly', '2027-01-01', '2026-12-01') $$,
   '42501', null, 'B cannot insert a subscription owned by A');
-select lives_ok($$ insert into public.subscriptions (id, user_id, custom_name, amount_cents, currency, cycle, next_renewal)
-  values ('44444444-4444-4444-4444-444444444444', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'Gym', 4500, 'CAD', 'monthly', '2027-01-10') $$,
+select lives_ok($$ insert into public.subscriptions (id, user_id, custom_name, amount_cents, currency, cycle, next_renewal, billing_anchor)
+  values ('44444444-4444-4444-4444-444444444444', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'Gym', 4500, 'CAD', 'monthly', '2027-01-10', '2026-12-01') $$,
   'B can insert their own subscription');
 select throws_ok($$ update public.subscriptions set user_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
   where id = '44444444-4444-4444-4444-444444444444' $$, '42501', null, 'B cannot hand their rows to A');
@@ -107,14 +107,14 @@ select is_empty($$ update public.push_tokens set platform = 'android' where toke
 select throws_ok($$ insert into public.usage_checkins (id, user_id, subscription_id, frequency)
   values (gen_random_uuid(), 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', '11111111-1111-1111-1111-111111111111', 'never') $$,
   '23503', null, 'B cannot attach a check-in to A''s subscription (composite FK)');
-select throws_ok($$ insert into public.subscriptions (id, user_id, custom_name, amount_cents, currency, cycle, next_renewal)
-  values (gen_random_uuid(), 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'Bad', -1, 'CAD', 'monthly', '2027-01-10') $$,
+select throws_ok($$ insert into public.subscriptions (id, user_id, custom_name, amount_cents, currency, cycle, next_renewal, billing_anchor)
+  values (gen_random_uuid(), 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'Bad', -1, 'CAD', 'monthly', '2027-01-10', '2026-12-01') $$,
   '23514', null, 'negative prices are rejected (US-01)');
-select throws_ok($$ insert into public.subscriptions (id, user_id, custom_name, amount_cents, currency, cycle, next_renewal)
-  values (gen_random_uuid(), 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', repeat('x', 201), 100, 'CAD', 'monthly', '2027-01-10') $$,
+select throws_ok($$ insert into public.subscriptions (id, user_id, custom_name, amount_cents, currency, cycle, next_renewal, billing_anchor)
+  values (gen_random_uuid(), 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', repeat('x', 201), 100, 'CAD', 'monthly', '2027-01-10', '2026-12-01') $$,
   '23514', null, 'over-long custom names are rejected');
-select throws_ok($$ insert into public.subscriptions (id, user_id, custom_name, amount_cents, currency, cycle, next_renewal, source)
-  values (gen_random_uuid(), 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'Bank', 100, 'CAD', 'monthly', '2027-01-10', 'plaid') $$,
+select throws_ok($$ insert into public.subscriptions (id, user_id, custom_name, amount_cents, currency, cycle, next_renewal, billing_anchor, source)
+  values (gen_random_uuid(), 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'Bank', 100, 'CAD', 'monthly', '2027-01-10', '2026-12-01', 'plaid') $$,
   '23514', null, 'bank-linked sources are rejected in v1');
 select throws_ok($$ insert into public.profiles (id) values (gen_random_uuid()) $$, '42501', null,
   'clients cannot create profiles');
@@ -148,7 +148,8 @@ select is_empty($$ update public.profiles set locale = 'en-US' returning 1 $$,
 set local role postgres;
 set local role anon;
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
-select is((select count(*)::int from public.service_plans), 1, 'anon can read the plan catalog');
+select is((select count(*)::int from public.service_plans where id = 'netflix-standard-ca-monthly'), 1,
+  'anon can read the plan catalog');
 select throws_ok($$ select * from public.subscriptions $$, '42501', null, 'anon cannot read subscriptions');
 select throws_ok($$ select * from public.profiles $$, '42501', null, 'anon cannot read profiles');
 select throws_ok($$ select * from public.entitlements $$, '42501', null, 'anon cannot read entitlements');

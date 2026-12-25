@@ -344,6 +344,7 @@ export type Database = {
       subscriptions: {
         Row: {
           amount_cents: number;
+          billing_anchor: string;
           created_at: string;
           currency: string;
           custom_name: string | null;
@@ -370,6 +371,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           amount_cents: number;
+          billing_anchor: string;
           created_at?: string;
           currency: string;
           custom_name?: string | null;
@@ -395,6 +397,7 @@ export type Database = {
         };
         Update: {
           amount_cents?: number;
+          billing_anchor?: string;
           created_at?: string;
           currency?: string;
           custom_name?: string | null;
