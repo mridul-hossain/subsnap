@@ -1,4 +1,11 @@
-import { monthlyEquivalent, nextRenewal, type Cycle } from '../billing';
+import {
+  monthlyEquivalent,
+  nextRenewal,
+  reminderDates,
+  wasteTotal,
+  type Cycle,
+  type WasteSubscription,
+} from '../billing';
 
 const unknownCycle = 'daily' as unknown as Cycle;
 
@@ -7,6 +14,17 @@ const LA = 'America/Los_Angeles';
 
 // 17:00 UTC is the same calendar day in Toronto (12:00) and Los Angeles (09:00).
 const on = (day: string) => new Date(`${day}T17:00:00Z`);
+
+const wallTime = (instant: Date, timeZone: string) =>
+  new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).format(instant);
 
 describe('nextRenewal', () => {
   const next = (anchor: string, cycle: Cycle, today: string, cycleDays?: number | null) =>
@@ -221,5 +239,268 @@ describe('monthlyEquivalent', () => {
 
   it('ignores cycleDays for a non-custom cycle', () => {
     expect(monthlyEquivalent(cad(12000), { cycle: 'yearly', cycleDays: 0 })).toEqual(cad(1000));
+  });
+});
+
+describe('wasteTotal', () => {
+  let seq = 0;
+  const sub = (over: Partial<WasteSubscription> = {}): WasteSubscription => ({
+    id: `sub-${++seq}`,
+    price: { cents: 1000, currency: 'CAD' },
+    cycle: 'monthly',
+    status: 'active',
+    usageStatus: 'rarely',
+    isTrial: false,
+    deletedAt: null,
+    ...over,
+  });
+  const none = new Set<string>();
+
+  it('is empty for no subscriptions', () => {
+    expect(wasteTotal([], none)).toEqual({});
+  });
+
+  it('counts active subscriptions marked rarely or never', () => {
+    expect(
+      wasteTotal([sub({ usageStatus: 'rarely' }), sub({ usageStatus: 'never' })], none),
+    ).toEqual({ CAD: 2000 });
+  });
+
+  it.each(['daily', 'weekly', 'monthly', 'unknown'] as const)('ignores usage %p', (usageStatus) => {
+    expect(wasteTotal([sub({ usageStatus })], none)).toEqual({});
+  });
+
+  it('keeps CAD and USD in separate totals of monthly equivalents', () => {
+    const subs = [
+      sub({ price: { cents: 1599, currency: 'CAD' }, cycle: 'monthly' }),
+      sub({ price: { cents: 12000, currency: 'USD' }, cycle: 'yearly', usageStatus: 'never' }),
+      sub({ price: { cents: 300, currency: 'CAD' }, cycle: 'weekly' }),
+    ];
+    expect(wasteTotal(subs, none)).toEqual({ CAD: 2899, USD: 1000 });
+  });
+
+  it('has no key for a currency without waste', () => {
+    expect(wasteTotal([sub({ price: { cents: 500, currency: 'USD' } })], none)).toEqual({
+      USD: 500,
+    });
+  });
+
+  it('has no key for a counted free subscription (0 cents)', () => {
+    const free = sub({ usageStatus: 'never', price: { cents: 0, currency: 'CAD' } });
+    expect(wasteTotal([free], none)).toEqual({});
+  });
+
+  it('has no key when the monthly equivalent rounds to 0 (1 cent yearly)', () => {
+    const tiny = sub({ cycle: 'yearly', price: { cents: 1, currency: 'CAD' } });
+    expect(wasteTotal([tiny], none)).toEqual({});
+  });
+
+  it('rounds each subscription before adding (100.5 + 100.5 = 202, not 201)', () => {
+    const yearly = { price: { cents: 1206, currency: 'CAD' as const }, cycle: 'yearly' as const };
+    expect(wasteTotal([sub(yearly), sub(yearly)], none)).toEqual({ CAD: 202 });
+  });
+
+  it('excludes cancelled, paused and deleted subscriptions', () => {
+    const subs = [
+      sub({ status: 'cancelled', usageStatus: 'never' }),
+      sub({ status: 'paused', usageStatus: 'never' }),
+      sub({ deletedAt: '2026-12-01T10:00:00Z', usageStatus: 'never' }),
+    ];
+    expect(wasteTotal(subs, none)).toEqual({});
+  });
+
+  it('counts an unknown-usage subscription with no measured use in 60 days (Android)', () => {
+    const s = sub({ usageStatus: 'unknown' });
+    expect(wasteTotal([s], new Set([s.id]))).toEqual({ CAD: 1000 });
+  });
+
+  it('does not let measured non-use override what the user said (phone usage only raises)', () => {
+    const subs = (['daily', 'weekly', 'monthly'] as const).map((usageStatus) =>
+      sub({ usageStatus }),
+    );
+    expect(wasteTotal(subs, new Set(subs.map((s) => s.id)))).toEqual({});
+  });
+
+  it('excludes cancelled, paused and deleted subscriptions with no measured use', () => {
+    const subs = [
+      sub({ usageStatus: 'unknown', status: 'cancelled' }),
+      sub({ usageStatus: 'unknown', status: 'paused' }),
+      sub({ usageStatus: 'unknown', deletedAt: '2026-12-01T10:00:00Z' }),
+    ];
+    expect(wasteTotal(subs, new Set(subs.map((s) => s.id)))).toEqual({});
+  });
+
+  it('excludes a free trial marked never', () => {
+    expect(wasteTotal([sub({ isTrial: true, usageStatus: 'never' })], none)).toEqual({});
+  });
+
+  it('excludes a free trial with unknown usage and no measured use in 60 days', () => {
+    const s = sub({ isTrial: true, usageStatus: 'unknown' });
+    expect(wasteTotal([s], new Set([s.id]))).toEqual({});
+  });
+
+  it('counts a subscription once when it is both marked never and unused on the phone', () => {
+    const s = sub({ usageStatus: 'never' });
+    expect(wasteTotal([s], new Set([s.id]))).toEqual({ CAD: 1000 });
+  });
+
+  it('keeps the non-zero currency and drops the one whose rows all round to 0', () => {
+    const subs = [
+      sub({ price: { cents: 1000, currency: 'CAD' } }),
+      sub({ cycle: 'yearly', price: { cents: 5, currency: 'USD' } }),
+      sub({ usageStatus: 'never', price: { cents: 0, currency: 'USD' } }),
+    ];
+    expect(wasteTotal(subs, none)).toEqual({ CAD: 1000 });
+  });
+
+  it('ignores ids in the no-use set that match no subscription', () => {
+    expect(wasteTotal([sub({ usageStatus: 'unknown' })], new Set(['other-id']))).toEqual({});
+  });
+
+  it.each([
+    ['a negative price', { price: { cents: -1, currency: 'CAD' as const } }, /integer cents/],
+    [
+      'a price over the DB int',
+      { price: { cents: 2147483648, currency: 'CAD' as const } },
+      /integer cents/,
+    ],
+    ['an unknown cycle', { cycle: unknownCycle }, /Unknown cycle/],
+    ['custom without cycleDays', { cycle: 'custom' as const }, /positive integer cycleDays/],
+    ['custom over 3660 days', { cycle: 'custom' as const, cycleDays: 3661 }, /at most 3660/],
+  ])('rejects a counted subscription with %s', (_case, over, message) => {
+    expect(() => wasteTotal([sub(over)], none)).toThrow(RangeError);
+    expect(() => wasteTotal([sub(over)], none)).toThrow(message);
+  });
+
+  // Regression (S2-1b): a valid price whose monthly equivalent exceeds 2147483647 must not throw.
+  it('accepts every price monthlyEquivalent accepts (weekly at the DB int maximum)', () => {
+    const big = sub({ cycle: 'weekly', price: { cents: 2147483647, currency: 'CAD' } });
+    expect(wasteTotal([big], none)).toEqual({ CAD: 9305762470 });
+  });
+
+  it('accepts a custom 1-day cycle price whose monthly equivalent exceeds the DB int', () => {
+    const daily = sub({
+      cycle: 'custom',
+      cycleDays: 1,
+      price: { cents: 100000000, currency: 'USD' },
+    });
+    expect(wasteTotal([daily], none)).toEqual({ USD: 3041666667 });
+  });
+
+  it('adds two wasted prices at the DB int maximum in one currency exactly', () => {
+    const big = {
+      cycle: 'weekly' as const,
+      price: { cents: 2147483647, currency: 'CAD' as const },
+    };
+    const total = wasteTotal([sub(big), sub({ ...big, usageStatus: 'never' })], none);
+    expect(total).toEqual({ CAD: 2 * 9305762470 });
+    expect(Number.isSafeInteger(total.CAD)).toBe(true);
+  });
+});
+
+describe('reminderDates', () => {
+  it('gives 09:00 local time N days before the renewal', () => {
+    const reminders = reminderDates('2027-01-15', [3], TORONTO);
+    expect(reminders.map((d) => d.toISOString())).toEqual(['2027-01-12T14:00:00.000Z']);
+    expect(reminders.map((d) => wallTime(d, TORONTO))).toEqual(['2027-01-12, 09:00']);
+  });
+
+  it('gives 09:00 on the renewal day for 0 days', () => {
+    expect(reminderDates('2027-01-15', [0], LA).map((d) => d.toISOString())).toEqual([
+      '2027-01-15T17:00:00.000Z',
+    ]);
+  });
+
+  it('crosses month and year boundaries', () => {
+    expect(reminderDates('2027-01-02', [3], TORONTO).map((d) => d.toISOString())).toEqual([
+      '2026-12-30T14:00:00.000Z',
+    ]);
+  });
+
+  it('returns several reminders earliest first without duplicates', () => {
+    expect(reminderDates('2027-01-15', [1, 7, 3, 7], TORONTO).map((d) => d.toISOString())).toEqual([
+      '2027-01-08T14:00:00.000Z',
+      '2027-01-12T14:00:00.000Z',
+      '2027-01-14T14:00:00.000Z',
+    ]);
+  });
+
+  it('returns nothing for no reminder days', () => {
+    expect(reminderDates('2027-01-15', [], TORONTO)).toEqual([]);
+  });
+
+  // 2026: clocks spring forward on Sun Mar 8 and fall back on Sun Nov 1 in both zones.
+  it.each([
+    // Toronto spring forward: EST (UTC-5) before, EDT (UTC-4) from Mar 8
+    [TORONTO, '2026-03-10', 3, '2026-03-07T14:00:00.000Z'],
+    [TORONTO, '2026-03-10', 2, '2026-03-08T13:00:00.000Z'],
+    [TORONTO, '2026-03-10', 1, '2026-03-09T13:00:00.000Z'],
+    // Toronto fall back: EDT before, EST from Nov 1
+    [TORONTO, '2026-11-03', 3, '2026-10-31T13:00:00.000Z'],
+    [TORONTO, '2026-11-03', 2, '2026-11-01T14:00:00.000Z'],
+    [TORONTO, '2026-11-03', 1, '2026-11-02T14:00:00.000Z'],
+    // Los Angeles spring forward: PST (UTC-8) before, PDT (UTC-7) from Mar 8
+    [LA, '2026-03-09', 2, '2026-03-07T17:00:00.000Z'],
+    [LA, '2026-03-09', 1, '2026-03-08T16:00:00.000Z'],
+    [LA, '2026-03-09', 0, '2026-03-09T16:00:00.000Z'],
+    // Los Angeles fall back: PDT before, PST from Nov 1
+    [LA, '2026-11-02', 2, '2026-10-31T16:00:00.000Z'],
+    [LA, '2026-11-02', 1, '2026-11-01T17:00:00.000Z'],
+    [LA, '2026-11-02', 0, '2026-11-02T17:00:00.000Z'],
+  ])('DST week %s: renewal %s, %p days before -> %s', (tz, renewal, days, expected) => {
+    const reminders = reminderDates(renewal, [days], tz);
+    expect(reminders.map((d) => d.toISOString())).toEqual([expected]);
+    expect(reminders.map((d) => wallTime(d, tz).slice(-5))).toEqual(['09:00']);
+  });
+
+  it('spans a DST change in one list and keeps every reminder at 09:00 local', () => {
+    const reminders = reminderDates('2026-03-12', [7, 3, 1], TORONTO);
+    expect(reminders.map((d) => wallTime(d, TORONTO))).toEqual([
+      '2026-03-05, 09:00',
+      '2026-03-09, 09:00',
+      '2026-03-11, 09:00',
+    ]);
+  });
+
+  it.each([-1, 1.5, Number.NaN])('rejects the reminder day %p', (days) => {
+    expect(() => reminderDates('2027-01-15', [days], TORONTO)).toThrow(RangeError);
+  });
+
+  it('rejects an invalid renewal date', () => {
+    expect(() => reminderDates('2027-02-30', [3], TORONTO)).toThrow(RangeError);
+  });
+
+  it('rejects an unknown time zone', () => {
+    expect(() => reminderDates('2027-01-15', [3], 'Mars/Base')).toThrow(RangeError);
+  });
+
+  it('rejects an unknown time zone even with no reminder days', () => {
+    expect(() => reminderDates('2027-01-15', [], 'Mars/Base')).toThrow(RangeError);
+  });
+
+  it('rejects an invalid renewal date even with no reminder days', () => {
+    expect(() => reminderDates('2027-13-01', [], TORONTO)).toThrow('Invalid date: 2027-13-01');
+  });
+
+  it.each([Number.POSITIVE_INFINITY, -7])('says why the reminder day %p is rejected', (days) => {
+    expect(() => reminderDates('2027-01-15', [3, days], TORONTO)).toThrow(/non-negative integers/);
+  });
+
+  it('rejects a reminder that would fall before 1900', () => {
+    expect(() => reminderDates('1900-01-10', [10], TORONTO)).toThrow(RangeError);
+    expect(reminderDates('1900-01-10', [9], 'UTC').map((d) => d.toISOString())).toEqual([
+      '1900-01-01T09:00:00.000Z',
+    ]);
+  });
+
+  it('gives the same instants whatever the order or duplicates of reminder days (LA fall back)', () => {
+    const a = reminderDates('2026-11-03', [0, 2, 2, 7], LA).map((d) => d.toISOString());
+    const b = reminderDates('2026-11-03', [7, 0, 2], LA).map((d) => d.toISOString());
+    expect(a).toEqual(b);
+    expect(a).toEqual([
+      '2026-10-27T16:00:00.000Z',
+      '2026-11-01T17:00:00.000Z',
+      '2026-11-03T17:00:00.000Z',
+    ]);
   });
 });
