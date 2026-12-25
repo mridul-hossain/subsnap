@@ -89,7 +89,9 @@ const specArb: fc.Arbitrary<CycleSpec> = fc.oneof(
   ),
   w(
     1,
-    int(1, 400).map((cycleDays) => ({ cycle: 'custom' as const, cycleDays })),
+    fc
+      .oneof(w(8, int(1, 400)), w(2, int(401, 3660)))
+      .map((cycleDays) => ({ cycle: 'custom' as const, cycleDays })),
   ),
 );
 
@@ -179,9 +181,14 @@ describe('monthlyEquivalent properties', () => {
     return [cents * times, by];
   };
 
-  // Mostly everyday prices, sometimes free, sometimes up to $10M.
+  // Mostly everyday prices, sometimes free, sometimes up to the DB int maximum.
   const arb = fc.record({
-    cents: fc.oneof(w(1, fc.constant(0)), w(7, int(1, 50_000)), w(2, int(0, 1_000_000_000))),
+    cents: fc.oneof(
+      w(1, fc.constant(0)),
+      w(7, int(1, 50_000)),
+      w(2, int(0, 2_147_483_647)),
+      w(1, fc.constant(2_147_483_647)),
+    ),
     currency: currencyArb,
     spec: specArb,
   });
