@@ -18,6 +18,13 @@ describe('sumByCurrency', () => {
     expect(() => sumByCurrency([{ cents: 1.5, currency: 'CAD' }])).toThrow(RangeError);
     expect(() => sumByCurrency([{ cents: -1, currency: 'USD' }])).toThrow(RangeError);
   });
+
+  it('accepts up to the DB int maximum and rejects anything larger or unsafe', () => {
+    expect(sumByCurrency([{ cents: 2147483647, currency: 'CAD' }])).toEqual({ CAD: 2147483647 });
+    for (const cents of [2147483648, Number.MAX_SAFE_INTEGER + 2, Number.POSITIVE_INFINITY]) {
+      expect(() => sumByCurrency([{ cents, currency: 'CAD' }])).toThrow(RangeError);
+    }
+  });
 });
 
 describe('formatMoney', () => {

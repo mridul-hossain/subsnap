@@ -3,8 +3,11 @@ import {
   nextRenewal,
   reminderDates,
   wasteTotal,
+  type Cycle,
   type WasteSubscription,
 } from '../billing';
+
+const unknownCycle = 'daily' as unknown as Cycle;
 
 const TORONTO = 'America/Toronto';
 const LA = 'America/Los_Angeles';
@@ -24,148 +27,122 @@ const wallTime = (instant: Date, timeZone: string) =>
   }).format(instant);
 
 describe('nextRenewal', () => {
-  it('returns a future anchor unchanged', () => {
-    expect(nextRenewal({ anchor: '2027-01-05', cycle: 'monthly' }, on('2026-12-24'), TORONTO)).toBe(
-      '2027-01-05',
-    );
-  });
+  const next = (anchor: string, cycle: Cycle, today: string, cycleDays?: number | null) =>
+    nextRenewal({ anchor, cycle, cycleDays }, on(today), TORONTO);
 
-  it('returns the anchor when it is today', () => {
-    expect(nextRenewal({ anchor: '2026-12-24', cycle: 'monthly' }, on('2026-12-24'), TORONTO)).toBe(
-      '2026-12-24',
-    );
-  });
-
-  it('advances weekly by 7 days', () => {
-    expect(nextRenewal({ anchor: '2026-12-20', cycle: 'weekly' }, on('2026-12-24'), TORONTO)).toBe(
-      '2026-12-27',
-    );
-  });
-
-  it('advances weekly across the new year', () => {
-    expect(nextRenewal({ anchor: '2026-12-28', cycle: 'weekly' }, on('2027-01-02'), TORONTO)).toBe(
-      '2027-01-04',
-    );
-  });
-
-  it('advances monthly on the same day of month', () => {
-    expect(nextRenewal({ anchor: '2026-11-15', cycle: 'monthly' }, on('2026-12-24'), TORONTO)).toBe(
-      '2027-01-15',
-    );
-  });
-
-  it('advances monthly from December 31 to January 31', () => {
-    expect(nextRenewal({ anchor: '2026-12-31', cycle: 'monthly' }, on('2027-01-01'), TORONTO)).toBe(
-      '2027-01-31',
-    );
+  it.each([
+    ['future anchor unchanged', '2027-01-05', 'monthly', '2026-12-24', '2027-01-05'],
+    ['anchor today unchanged', '2026-12-24', 'monthly', '2026-12-24', '2026-12-24'],
+    ['weekly +7 days', '2026-12-20', 'weekly', '2026-12-24', '2026-12-27'],
+    ['weekly across the new year', '2026-12-28', 'weekly', '2027-01-02', '2027-01-04'],
+    ['monthly same day', '2026-11-15', 'monthly', '2026-12-24', '2027-01-15'],
+    ['monthly Dec 31 to Jan 31', '2026-12-31', 'monthly', '2027-01-01', '2027-01-31'],
+    // Jan 31 clamps to month end without drift
+    ['Jan 31 monthly', '2027-01-31', 'monthly', '2027-02-01', '2027-02-28'],
+    ['Jan 31 monthly', '2027-01-31', 'monthly', '2027-03-01', '2027-03-31'],
+    ['Jan 31 monthly', '2027-01-31', 'monthly', '2027-04-01', '2027-04-30'],
+    ['Jan 31 monthly', '2027-01-31', 'monthly', '2027-05-01', '2027-05-31'],
+    ['Jan 31 monthly, leap year', '2028-01-31', 'monthly', '2028-02-01', '2028-02-29'],
+    ['Jan 31 monthly, leap year', '2028-01-31', 'monthly', '2028-03-01', '2028-03-31'],
+    ['Jan 30 monthly clamps in Feb', '2027-01-30', 'monthly', '2027-02-01', '2027-02-28'],
+    ['Jan 30 monthly back to the 30th', '2027-01-30', 'monthly', '2027-03-01', '2027-03-30'],
+    ['quarterly from Jan 31', '2026-01-31', 'quarterly', '2026-02-01', '2026-04-30'],
+    ['quarterly from Jan 31, no drift', '2026-01-31', 'quarterly', '2026-05-01', '2026-07-31'],
+    ['yearly same date', '2025-03-01', 'yearly', '2026-12-24', '2027-03-01'],
+    // Feb 29 yearly: Feb 28 in common years, Feb 29 again in leap years
+    ['Feb 29 yearly', '2028-02-29', 'yearly', '2028-03-01', '2029-02-28'],
+    ['Feb 29 yearly', '2028-02-29', 'yearly', '2029-03-01', '2030-02-28'],
+    ['Feb 29 yearly', '2028-02-29', 'yearly', '2031-03-01', '2032-02-29'],
+    ['many cycles in the past', '2020-01-31', 'monthly', '2026-12-24', '2026-12-31'],
+    ['earliest supported year, 1900', '1900-01-01', 'yearly', '2026-12-24', '2027-01-01'],
+  ] as const)('%s: %s %s, today %s -> %s', (_case, anchor, cycle, today, expected) => {
+    expect(next(anchor, cycle, today)).toBe(expected);
   });
 
   it.each([
-    ['2027-02-01', '2027-02-28'],
-    ['2027-03-01', '2027-03-31'],
-    ['2027-04-01', '2027-04-30'],
-    ['2027-05-01', '2027-05-31'],
-  ])('Jan 31 monthly clamps to month end without drift (today %s -> %s)', (today, expected) => {
-    expect(nextRenewal({ anchor: '2027-01-31', cycle: 'monthly' }, on(today), TORONTO)).toBe(
-      expected,
-    );
-  });
-
-  it.each([
-    ['2028-02-01', '2028-02-29'],
-    ['2028-03-01', '2028-03-31'],
-  ])('Jan 31 monthly in a leap year (today %s -> %s)', (today, expected) => {
-    expect(nextRenewal({ anchor: '2028-01-31', cycle: 'monthly' }, on(today), TORONTO)).toBe(
-      expected,
-    );
-  });
-
-  it.each([
-    ['2027-02-01', '2027-02-28'],
-    ['2027-03-01', '2027-03-30'],
-  ])('Jan 30 monthly clamps in February then returns to the 30th (today %s -> %s)', (today, e) => {
-    expect(nextRenewal({ anchor: '2027-01-30', cycle: 'monthly' }, on(today), TORONTO)).toBe(e);
-  });
-
-  it.each([
-    ['2026-02-01', '2026-04-30'],
-    ['2026-05-01', '2026-07-31'],
-  ])('quarterly from Jan 31 clamps without drift (today %s -> %s)', (today, expected) => {
-    expect(nextRenewal({ anchor: '2026-01-31', cycle: 'quarterly' }, on(today), TORONTO)).toBe(
-      expected,
-    );
-  });
-
-  it('advances yearly on the same date', () => {
-    expect(nextRenewal({ anchor: '2025-03-01', cycle: 'yearly' }, on('2026-12-24'), TORONTO)).toBe(
-      '2027-03-01',
-    );
-  });
-
-  it.each([
-    ['2028-03-01', '2029-02-28'],
-    ['2029-03-01', '2030-02-28'],
-    ['2031-03-01', '2032-02-29'],
-  ])(
-    'Feb 29 yearly uses Feb 28 in common years and Feb 29 again in leap years (%s -> %s)',
-    (t, e) => {
-      expect(nextRenewal({ anchor: '2028-02-29', cycle: 'yearly' }, on(t), TORONTO)).toBe(e);
-    },
-  );
-
-  it('advances custom cycles by cycleDays', () => {
-    const today = on('2026-12-24');
-    expect(
-      nextRenewal({ anchor: '2026-12-01', cycle: 'custom', cycleDays: 10 }, today, TORONTO),
-    ).toBe('2026-12-31');
-    expect(
-      nextRenewal({ anchor: '2026-11-30', cycle: 'custom', cycleDays: 45 }, today, TORONTO),
-    ).toBe('2027-01-14');
-  });
-
-  it('advances a date many cycles in the past to the first date on or after today', () => {
-    expect(nextRenewal({ anchor: '2020-01-31', cycle: 'monthly' }, on('2026-12-24'), TORONTO)).toBe(
-      '2026-12-31',
-    );
+    [10, '2026-12-01', '2026-12-31'],
+    [45, '2026-11-30', '2027-01-14'],
+    [3660, '2026-12-24', '2026-12-24'], // the longest custom cycle is accepted
+  ])('custom every %p days from %s -> %s (today 2026-12-24)', (cycleDays, anchor, expected) => {
+    expect(next(anchor, 'custom', '2026-12-24', cycleDays)).toBe(expected);
   });
 
   it('uses today in the user time zone, not UTC (Toronto evening is already tomorrow in UTC)', () => {
     const now = new Date('2027-01-01T03:00:00Z'); // 2026-12-31 22:00 in Toronto
-    expect(nextRenewal({ anchor: '2026-12-31', cycle: 'monthly' }, now, TORONTO)).toBe(
-      '2026-12-31',
-    );
-    expect(nextRenewal({ anchor: '2026-12-31', cycle: 'monthly' }, now, 'UTC')).toBe('2027-01-31');
+    const input = { anchor: '2026-12-31', cycle: 'monthly' } as const;
+    expect(nextRenewal(input, now, TORONTO)).toBe('2026-12-31');
+    expect(nextRenewal(input, now, 'UTC')).toBe('2027-01-31');
   });
 
-  it('uses today in the user time zone (Los Angeles late evening)', () => {
-    const now = new Date('2027-02-01T07:30:00Z'); // 2027-01-31 23:30 in Los Angeles
-    expect(nextRenewal({ anchor: '2027-01-31', cycle: 'monthly' }, now, LA)).toBe('2027-01-31');
+  it.each([
+    // Los Angeles late evening: 2027-01-31 23:30 local
+    ['2027-02-01T07:30:00Z', LA, '2027-01-31', 'monthly', '2027-01-31'],
+    // Toronto 01:30 EST on 2027-03-14, just before spring forward
+    ['2027-03-14T06:30:00Z', TORONTO, '2027-02-14', 'monthly', '2027-03-14'],
+    ['2027-03-14T06:30:00Z', TORONTO, '2027-02-13', 'monthly', '2027-04-13'],
+    // Toronto 01:30 EDT on 2026-11-01, the repeated hour
+    ['2026-11-01T05:30:00Z', TORONTO, '2026-10-25', 'weekly', '2026-11-01'],
+    ['2026-11-01T05:30:00Z', TORONTO, '2026-10-31', 'monthly', '2026-11-30'],
+  ] as const)('uses the zone date at %s in %s: %s %s -> %s', (now, tz, anchor, cycle, expected) => {
+    expect(nextRenewal({ anchor, cycle }, new Date(now), tz)).toBe(expected);
   });
 
-  it.each([null, undefined, 0, -7, 1.5])(
-    'rejects a custom cycle with cycleDays %p',
-    (cycleDays) => {
-      expect(() =>
-        nextRenewal(
-          { anchor: '2026-12-01', cycle: 'custom', cycleDays },
-          on('2026-12-24'),
-          TORONTO,
-        ),
-      ).toThrow(RangeError);
+  it.each([null, undefined, 0, -7, 1.5, 3661])('rejects custom cycleDays %p', (cycleDays) => {
+    expect(() => next('2026-12-01', 'custom', '2026-12-24', cycleDays)).toThrow(RangeError);
+  });
+
+  it('says why a custom cycle over 3660 days is rejected', () => {
+    expect(() => next('2026-12-24', 'custom', '2026-12-24', 3661)).toThrow(/at most 3660/);
+  });
+
+  it('rejects an unknown cycle', () => {
+    const run = () => next('2026-12-01', unknownCycle, '2026-12-24');
+    expect(run).toThrow(RangeError);
+    expect(run).toThrow('Unknown cycle');
+  });
+
+  it.each(['2026-02-30', '2026/01/01', '2026-1-5', '', '1899-12-31', '0050-01-01'])(
+    'rejects the invalid date %p',
+    (anchor) => {
+      expect(() => next(anchor, 'monthly', '2026-12-24')).toThrow(RangeError);
     },
   );
-
-  it.each(['2026-02-30', '2026/01/01', '2026-1-5', ''])('rejects the invalid date %p', (anchor) => {
-    expect(() => nextRenewal({ anchor, cycle: 'monthly' }, on('2026-12-24'), TORONTO)).toThrow(
-      RangeError,
-    );
-  });
 
   it('rejects an unknown time zone', () => {
     expect(() =>
       nextRenewal({ anchor: '2026-12-01', cycle: 'monthly' }, on('2026-12-24'), 'Mars/Base'),
     ).toThrow(RangeError);
   });
+
+  // Each part of the parseDate range check: month 0, month 13, day 0, and the message.
+  it.each(['2026-00-10', '2026-13-01', '2026-01-00', '2026-04-31'])(
+    'rejects the out-of-range date %p and names it',
+    (anchor) => {
+      expect(() => next(anchor, 'monthly', '2026-12-24')).toThrow(`Invalid date: ${anchor}`);
+    },
+  );
+
+  it('rejects an invalid now', () => {
+    expect(() =>
+      nextRenewal({ anchor: '2026-12-01', cycle: 'monthly' }, new Date('not a date'), TORONTO),
+    ).toThrow(RangeError);
+  });
+
+  it('rejects NaN custom cycleDays', () => {
+    expect(() => next('2026-12-01', 'custom', '2026-12-24', Number.NaN)).toThrow(
+      /positive integer cycleDays/,
+    );
+  });
+
+  it.each(['weekly', 'monthly', 'quarterly', 'yearly'] as const)(
+    'ignores cycleDays for %s',
+    (cycle) => {
+      expect(() => next('2026-12-01', cycle, '2026-12-24', 0)).not.toThrow();
+      expect(next('2026-12-01', cycle, '2026-12-24', 9999)).toBe(
+        next('2026-12-01', cycle, '2026-12-24'),
+      );
+    },
+  );
 });
 
 describe('monthlyEquivalent', () => {
@@ -230,8 +207,38 @@ describe('monthlyEquivalent', () => {
     },
   );
 
-  it.each([-1, 1.5, Number.NaN])('rejects the price %p cents', (cents) => {
-    expect(() => monthlyEquivalent(cad(cents), { cycle: 'monthly' })).toThrow(RangeError);
+  it.each([-1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, 2147483648, Number.MAX_SAFE_INTEGER + 2])(
+    'rejects the price %p cents',
+    (cents) => {
+      expect(() => monthlyEquivalent(cad(cents), { cycle: 'monthly' })).toThrow(RangeError);
+    },
+  );
+
+  it('accepts the DB int maximum, 2147483647 cents', () => {
+    expect(monthlyEquivalent(cad(2147483647), { cycle: 'weekly' }).cents).toBe(9305762470);
+  });
+
+  it('accepts a custom cycle of 3660 days and rejects 3661', () => {
+    expect(monthlyEquivalent(cad(1200), { cycle: 'custom', cycleDays: 3660 }).cents).toBe(10);
+    expect(() => monthlyEquivalent(cad(1200), { cycle: 'custom', cycleDays: 3661 })).toThrow(
+      /at most 3660/,
+    );
+  });
+
+  it('rejects an unknown cycle', () => {
+    const run = () => monthlyEquivalent(cad(1000), { cycle: unknownCycle });
+    expect(run).toThrow(RangeError);
+    expect(run).toThrow('Unknown cycle');
+  });
+
+  it('says why a bad price is rejected', () => {
+    expect(() => monthlyEquivalent(cad(2147483648), { cycle: 'monthly' })).toThrow(
+      /integer cents from 0 to 2147483647/,
+    );
+  });
+
+  it('ignores cycleDays for a non-custom cycle', () => {
+    expect(monthlyEquivalent(cad(12000), { cycle: 'yearly', cycleDays: 0 })).toEqual(cad(1000));
   });
 });
 
@@ -336,6 +343,34 @@ describe('wasteTotal', () => {
     const s = sub({ usageStatus: 'never' });
     expect(wasteTotal([s], new Set([s.id]))).toEqual({ CAD: 1000 });
   });
+
+  it('keeps the non-zero currency and drops the one whose rows all round to 0', () => {
+    const subs = [
+      sub({ price: { cents: 1000, currency: 'CAD' } }),
+      sub({ cycle: 'yearly', price: { cents: 5, currency: 'USD' } }),
+      sub({ usageStatus: 'never', price: { cents: 0, currency: 'USD' } }),
+    ];
+    expect(wasteTotal(subs, none)).toEqual({ CAD: 1000 });
+  });
+
+  it('ignores ids in the no-use set that match no subscription', () => {
+    expect(wasteTotal([sub({ usageStatus: 'unknown' })], new Set(['other-id']))).toEqual({});
+  });
+
+  it.each([
+    ['a negative price', { price: { cents: -1, currency: 'CAD' as const } }, /integer cents/],
+    [
+      'a price over the DB int',
+      { price: { cents: 2147483648, currency: 'CAD' as const } },
+      /integer cents/,
+    ],
+    ['an unknown cycle', { cycle: unknownCycle }, /Unknown cycle/],
+    ['custom without cycleDays', { cycle: 'custom' as const }, /positive integer cycleDays/],
+    ['custom over 3660 days', { cycle: 'custom' as const, cycleDays: 3661 }, /at most 3660/],
+  ])('rejects a counted subscription with %s', (_case, over, message) => {
+    expect(() => wasteTotal([sub(over)], none)).toThrow(RangeError);
+    expect(() => wasteTotal([sub(over)], none)).toThrow(message);
+  });
 });
 
 describe('reminderDates', () => {
@@ -412,5 +447,35 @@ describe('reminderDates', () => {
 
   it('rejects an unknown time zone', () => {
     expect(() => reminderDates('2027-01-15', [3], 'Mars/Base')).toThrow(RangeError);
+  });
+
+  it('rejects an unknown time zone even with no reminder days', () => {
+    expect(() => reminderDates('2027-01-15', [], 'Mars/Base')).toThrow(RangeError);
+  });
+
+  it('rejects an invalid renewal date even with no reminder days', () => {
+    expect(() => reminderDates('2027-13-01', [], TORONTO)).toThrow('Invalid date: 2027-13-01');
+  });
+
+  it.each([Number.POSITIVE_INFINITY, -7])('says why the reminder day %p is rejected', (days) => {
+    expect(() => reminderDates('2027-01-15', [3, days], TORONTO)).toThrow(/non-negative integers/);
+  });
+
+  it('rejects a reminder that would fall before 1900', () => {
+    expect(() => reminderDates('1900-01-10', [10], TORONTO)).toThrow(RangeError);
+    expect(reminderDates('1900-01-10', [9], 'UTC').map((d) => d.toISOString())).toEqual([
+      '1900-01-01T09:00:00.000Z',
+    ]);
+  });
+
+  it('gives the same instants whatever the order or duplicates of reminder days (LA fall back)', () => {
+    const a = reminderDates('2026-11-03', [0, 2, 2, 7], LA).map((d) => d.toISOString());
+    const b = reminderDates('2026-11-03', [7, 0, 2], LA).map((d) => d.toISOString());
+    expect(a).toEqual(b);
+    expect(a).toEqual([
+      '2026-10-27T16:00:00.000Z',
+      '2026-11-01T17:00:00.000Z',
+      '2026-11-03T17:00:00.000Z',
+    ]);
   });
 });
