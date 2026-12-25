@@ -343,6 +343,34 @@ describe('wasteTotal', () => {
     const s = sub({ usageStatus: 'never' });
     expect(wasteTotal([s], new Set([s.id]))).toEqual({ CAD: 1000 });
   });
+
+  it('keeps the non-zero currency and drops the one whose rows all round to 0', () => {
+    const subs = [
+      sub({ price: { cents: 1000, currency: 'CAD' } }),
+      sub({ cycle: 'yearly', price: { cents: 5, currency: 'USD' } }),
+      sub({ usageStatus: 'never', price: { cents: 0, currency: 'USD' } }),
+    ];
+    expect(wasteTotal(subs, none)).toEqual({ CAD: 1000 });
+  });
+
+  it('ignores ids in the no-use set that match no subscription', () => {
+    expect(wasteTotal([sub({ usageStatus: 'unknown' })], new Set(['other-id']))).toEqual({});
+  });
+
+  it.each([
+    ['a negative price', { price: { cents: -1, currency: 'CAD' as const } }, /integer cents/],
+    [
+      'a price over the DB int',
+      { price: { cents: 2147483648, currency: 'CAD' as const } },
+      /integer cents/,
+    ],
+    ['an unknown cycle', { cycle: unknownCycle }, /Unknown cycle/],
+    ['custom without cycleDays', { cycle: 'custom' as const }, /positive integer cycleDays/],
+    ['custom over 3660 days', { cycle: 'custom' as const, cycleDays: 3661 }, /at most 3660/],
+  ])('rejects a counted subscription with %s', (_case, over, message) => {
+    expect(() => wasteTotal([sub(over)], none)).toThrow(RangeError);
+    expect(() => wasteTotal([sub(over)], none)).toThrow(message);
+  });
 });
 
 describe('reminderDates', () => {
@@ -419,5 +447,35 @@ describe('reminderDates', () => {
 
   it('rejects an unknown time zone', () => {
     expect(() => reminderDates('2027-01-15', [3], 'Mars/Base')).toThrow(RangeError);
+  });
+
+  it('rejects an unknown time zone even with no reminder days', () => {
+    expect(() => reminderDates('2027-01-15', [], 'Mars/Base')).toThrow(RangeError);
+  });
+
+  it('rejects an invalid renewal date even with no reminder days', () => {
+    expect(() => reminderDates('2027-13-01', [], TORONTO)).toThrow('Invalid date: 2027-13-01');
+  });
+
+  it.each([Number.POSITIVE_INFINITY, -7])('says why the reminder day %p is rejected', (days) => {
+    expect(() => reminderDates('2027-01-15', [3, days], TORONTO)).toThrow(/non-negative integers/);
+  });
+
+  it('rejects a reminder that would fall before 1900', () => {
+    expect(() => reminderDates('1900-01-10', [10], TORONTO)).toThrow(RangeError);
+    expect(reminderDates('1900-01-10', [9], 'UTC').map((d) => d.toISOString())).toEqual([
+      '1900-01-01T09:00:00.000Z',
+    ]);
+  });
+
+  it('gives the same instants whatever the order or duplicates of reminder days (LA fall back)', () => {
+    const a = reminderDates('2026-11-03', [0, 2, 2, 7], LA).map((d) => d.toISOString());
+    const b = reminderDates('2026-11-03', [7, 0, 2], LA).map((d) => d.toISOString());
+    expect(a).toEqual(b);
+    expect(a).toEqual([
+      '2026-10-27T16:00:00.000Z',
+      '2026-11-01T17:00:00.000Z',
+      '2026-11-03T17:00:00.000Z',
+    ]);
   });
 });
