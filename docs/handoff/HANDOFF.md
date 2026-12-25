@@ -3,19 +3,13 @@
 > Read this first in every session. Update it before you stop (and whenever the usage guard fires).
 > Completed sprints: `docs/handoff/archive/sprint-NN.md` (frozen). Each sprint runs in a new conversation.
 
-- **Status:** ACTIVE (stopped by the owner 2026-12-25 03:15 mid-S2-1; no agent running; resume at "Next" 1)  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
-- **Updated:** 2026-12-25 (S2-2 merged as PR #45; S2-1 in three branches awaiting the final tester round)
+- **Status:** ACTIVE (no agent running; resume at "Next" 1)  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
+- **Updated:** 2026-12-25 (S2-1 done: PRs #48, #49, #50; S2-2 done: PR #45)
 - **Sprint:** 2 — Core tracking and catalog (weeks 5–6). Goal: add, edit and list subscriptions offline. Exit: 10
   subscriptions added offline sync to a second device. Board: `docs/sprints/sprint-02.md` (S2-1 to S2-9).
-- **Branches in flight (all pushed, no PRs yet), merge in this order:**
-  1. `feat/s2-1a-billing-renewal` (7108c73, base aa00b1d, 338 lines): `nextRenewal`, `monthlyEquivalent`, input
-     checks. Tester round 1 (240/240, no bugs), reviewer + security: no blockers; their fixes are in f0011f3/7108c73.
-  2. `feat/s2-1b-billing-waste` (bef3be9 = merge of A, 273 lines vs A): `wasteTotal` (zero-total bug fixed in
-     826b439, retested 281/281) and `reminderDates`. Not yet reviewed.
-  3. `test/s2-1-billing-properties` (9f40751, 358 lines, one file): fast-check property tests, 293/293 against
-     826b439. Still needs `git merge origin/feat/s2-1b-billing-waste`.
-  Keep, never merge: `feat/s2-1-billing` (tests-only round the owner approved), local
-  `test/s2-1-billing-properties-draft` (first property draft, superseded), `feat/s1-7-signin-polish` (0b512b6).
+- **Branches in flight:** none. Keep, never merge: `feat/s2-1-billing` (tests-only round the owner approved),
+  `test/s2-1-billing-properties` (superseded by `chore/s2-1-billing-properties`, PR #50), local
+  `test/s2-1-billing-properties-draft` and `tester/*` branches, `feat/s1-7-signin-polish` (0b512b6).
   Main's history was rewritten once on 2026-12-22: never merge a branch based on the old history.
 - **Repo:** https://github.com/mridul-hossain/subsnap (public; `main` protected: PR + `Typecheck, lint, test` required, merge commits only, no force-push or deletion) · CI: `CI` (every PR/main), `DB` (supabase/** only)
 - **Emulator safety:** on this emulator `adb shell input tap` bypasses TalkBack and presses controls directly: never tap
@@ -42,17 +36,21 @@
   `subsnap-staging` (ref `dviabtnikdpdhddmmzeg`, Canada Central), EAS project and Android dev build.
 
 ## Next (in order)
-1. Finish S2-1 (the tester was stopped mid-round 3): tester retests A (7108c73) and B (bef3be9) and checks that
-   every new RangeError path (unsafe or > 2147483647 cents, cycleDays > 3660, unknown cycle, year < 1900) has an
-   example test; tester merges B into the properties branch and reruns. Then reviewer + security on B and on the
-   properties branch, observer on all three, PRs in order A -> B -> properties (each merged before the next PR is
-   opened against main). The PR bodies cite the reviews and note that the owner approved the tests (2026-12-24).
-2. Follow-up ticket before sync ships (from the S2-2 review): tie `subscriptions.plan_id` to `service_id`
-   (composite FK + `check (plan_id is null or service_id is not null)`) and a `trial_ends` check for trials.
-3. S2-3 (local SQLite with drizzle) and S2-5 (catalog cache). S2-3 and S2-8 must send `billing_anchor` (NOT NULL, no
-   default); when the user moves a renewal earlier, the anchor must move too (check `billing_anchor <= next_renewal`).
-4. S2-6 form: cap the price at a sane maximum (domain throws above 2147483647 cents, and a weekly price over ~$4.96M
-   overflows the monthly total). S2-7 list: cache one `Intl.DateTimeFormat` per time zone (slow to build on Hermes).
+1. S2-3 (local SQLite with drizzle) and S2-5 (catalog cache), in parallel (backend-developer; separate files).
+   S2-3 and S2-8 must send `billing_anchor` (NOT NULL, no default); when the user moves a renewal earlier, the anchor
+   must move too (check `billing_anchor <= next_renewal`). S2-3 SQLite schema: CHECK `currency in ('CAD','USD')`
+   (rows from SQLite/sync reach `wasteTotal` unchecked) and cap `reminder_days` (e.g. 0–365, at most ~10 entries;
+   the server column has no check either: add it in the follow-up ticket below).
+2. Follow-up ticket before sync ships (from the S2-2 and S2-1 reviews): tie `subscriptions.plan_id` to `service_id`
+   (composite FK + `check (plan_id is null or service_id is not null)`), a `trial_ends` check for trials, and a
+   `reminder_days` range check.
+3. Reminder scheduler (Sprint 3): `reminderDates` returns past instants too; callers drop those before `now`.
+   Errors from billing carry raw values: report only the error class to Sentry, never the row.
+4. S2-6 form: cap the price at a sane maximum (domain throws above 2147483647 cents). S2-7 list: cache one
+   `Intl.DateTimeFormat` per time zone (billing.ts builds one per call; slow on Hermes). Check Hermes `Intl`
+   IANA-zone support on the first device build that uses billing.
+   Latent test trap: Pacific/Kiritimati skipped 1994-12-31, so the reminder properties can fail if their seed or
+   generators change (start reminder years at 1997 or drop that zone then).
 5. S2-4: seed `docs/catalog-services.md` and `supabase/seed/plans.csv` with EMPTY prices and cancel links (never guess
    them; the owner fills them from the providers' pages).
 
