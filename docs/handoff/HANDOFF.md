@@ -11,7 +11,7 @@
   `test/s2-1-billing-properties` (superseded by `chore/s2-1-billing-properties`, PR #50), local
   `test/s2-1-billing-properties-draft` and `tester/*` branches, `feat/s1-7-signin-polish` (0b512b6).
   Main's history was rewritten once on 2026-12-22: never merge a branch based on the old history.
-- **Repo:** https://github.com/mridul-hossain/subsnap (public; `main` protected: PR + `Typecheck, lint, test` required, merge commits only, no force-push or deletion) · CI: `CI` (every PR/main), `DB` (supabase/** only)
+- **Repo:** https://github.com/mridul-hossain/subsnap (public; `main` protected: PR + `Typecheck, lint, test` required, merge commits only, no force-push or deletion; ruleset "Release tags are permanent": `v*` tags can be created but never moved or deleted, no bypass) · CI: `CI` (every PR/main), `DB` (supabase/** only)
 - **Emulator safety:** on this emulator `adb shell input tap` bypasses TalkBack and presses controls directly: never tap
   blindly near the delete sheet (the emulator is signed in to the owner's real staging account). `scratchpad\tester\ctap.py`
   has NO Delete guard; use the tester's wrapper `scratchpad\tester\stap.sh`, which refuses taps near
@@ -39,7 +39,8 @@
   `subsnap-staging` (ref `dviabtnikdpdhddmmzeg`, Canada Central), EAS project and Android dev build.
 
 ## Next (in order)
-1. S2-3 (local SQLite with drizzle) and S2-5 (catalog cache), in parallel (backend-developer; separate files).
+1. S2-3 (local SQLite with drizzle; in progress on `feat/s2-3-local-db`), then S2-5 (catalog cache, which is stored
+   in the S2-3 tables, so it waits for S2-3).
    S2-3 and S2-8 must send `billing_anchor` (NOT NULL, no default); when the user moves a renewal earlier, the anchor
    must move too (check `billing_anchor <= next_renewal`). S2-3 SQLite schema: CHECK `currency in ('CAD','USD')`
    (rows from SQLite/sync reach `wasteTotal` unchecked) and cap `reminder_days` (e.g. 0–365, at most ~10 entries;
