@@ -69,8 +69,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   plugins: [
     'expo-router',
-    // Its Android dataExtractionRules keep files/SQLite (subsnap.db, kv-store) out of device-to-device transfer,
-    // which some OEM tools do even with allowBackup false. No Face ID use, so no permission string.
+    // Its Android dataExtractionRules keep files/SQLite (subsnap.db, kv-store) out of device-to-device transfer:
+    // for apps targeting API 31+, allowBackup false does not stop that. No Face ID use, so no permission string.
     ['expo-secure-store', { faceIDPermission: false }],
     // Declares EN/FR so iOS shows native text (e.g. Apple's sign-in button) in French on French devices.
     ['expo-localization', { supportedLocales: ['en', 'fr'] }],

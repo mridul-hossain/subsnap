@@ -39,8 +39,15 @@
   `subsnap-staging` (ref `dviabtnikdpdhddmmzeg`, Canada Central), EAS project and Android dev build.
 
 ## Next (in order)
-1. S2-3 (local SQLite with drizzle; in progress on `feat/s2-3-local-db`), then S2-5 (catalog cache, which is stored
-   in the S2-3 tables, so it waits for S2-3).
+1. S2-3 (local SQLite) in two stacked branches: `feat/s2-3-local-db` (123d110, schema + migrations + node:sqlite
+   test double, 350 lines) and `feat/s2-3-local-db-access` (cc06b23, drizzle types + data access, 374 lines). Tester
+   running. Then the developer applies the owner's answers (2026-12-25): any renewal-date edit sets
+   `billing_anchor` to the new date; add a nullable owner account id column to local subscriptions in migration 1
+   (S2-8 asks "Add these N subscriptions to this account?" when another account signs in); the list keeps all
+   non-deleted rows (S2-7 groups by status). Then tester again, reviews, PRs. Then S2-5 (catalog cache, stored in
+   the S2-3 tables). Root layout should call `getLocalDb()` at start (frontend, with S2-6/S2-7).
+   Android backup and transfer off: PR #54 (`allowBackup: false` + the expo-secure-store plugin's
+   `dataExtractionRules`); needs a dev-client rebuild to reach the emulator.
    S2-3 and S2-8 must send `billing_anchor` (NOT NULL, no default); when the user moves a renewal earlier, the anchor
    must move too (check `billing_anchor <= next_renewal`). S2-3 SQLite schema: CHECK `currency in ('CAD','USD')`
    (rows from SQLite/sync reach `wasteTotal` unchecked) and cap `reminder_days` (e.g. 0–365, at most ~10 entries;
