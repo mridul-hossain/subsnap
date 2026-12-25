@@ -49,6 +49,10 @@ const plan = (o: Record<string, unknown> = {}) => ({
   fetched_at: T,
   ...o,
 });
+// SQLite's messages for CHECK, NOT NULL and FOREIGN KEY failures, STRICT type errors, and the JSON functions
+// inside a CHECK raising on text that is not JSON.
+const REJECTED = /constraint failed|cannot store|malformed JSON/;
+
 const queued = (o: Record<string, unknown> = {}) => ({
   entity: 'subscriptions',
   row_id: 'a',
@@ -82,6 +86,42 @@ describe('migrate', () => {
     expect(version(db)).toBe(MIGRATIONS.length);
     expect(db.getFirstSync("SELECT name FROM sqlite_master WHERE name = 'extra'")).toBeNull();
   });
+
+  test('a failing first migration on an empty database leaves no tables and version 0', () => {
+    const empty = openTestDb();
+    expect(() => migrate(empty, [`${MIGRATIONS[0]}; SELECT * FROM missing;`])).toThrow();
+    expect(version(empty)).toBe(0);
+    expect(empty.getAllSync("SELECT name FROM sqlite_master WHERE type = 'table'")).toEqual([]);
+  });
+
+  test('each migration commits on its own: a later failure keeps the earlier ones', () => {
+    const empty = openTestDb();
+    expect(() => migrate(empty, [...MIGRATIONS, 'SELECT * FROM missing;'])).toThrow();
+    expect(version(empty)).toBe(MIGRATIONS.length);
+    expect(
+      empty.getFirstSync("SELECT name FROM sqlite_master WHERE name = 'subscriptions'"),
+    ).toEqual({ name: 'subscriptions' });
+  });
+
+  test('an appended migration runs alone on an existing database and keeps its data', () => {
+    insertRow(db, 'subscriptions', sub({ id: 'keep' }));
+    migrate(db, [...MIGRATIONS, 'ALTER TABLE subscriptions ADD COLUMN note TEXT;']);
+    expect(version(db)).toBe(MIGRATIONS.length + 1);
+    expect(db.getAllSync('SELECT id, note FROM subscriptions')).toEqual([
+      { id: 'keep', note: null },
+    ]);
+  });
+
+  test('treats a missing user_version row as version 0', () => {
+    const execSync = jest.fn();
+    const stub = {
+      getFirstSync: () => null,
+      withTransactionSync: (task: () => void) => task(),
+      execSync,
+    } as unknown as SQLiteDatabase;
+    migrate(stub, ['SELECT 1;']);
+    expect(execSync.mock.calls).toEqual([['SELECT 1;'], ['PRAGMA user_version = 1']]);
+  });
 });
 
 describe('CHECK constraints accept valid edge values', () => {
@@ -95,6 +135,36 @@ describe('CHECK constraints accept valid edge values', () => {
     ['10 reminders at the bounds', { reminder_days: '[0,1,2,3,4,5,6,7,8,365]' }],
     ['anchor on renewal', { billing_anchor: '2026-02-28' }],
     ['catalog service and plan', { service_id: 'svc', plan_id: 'plan', custom_name: null }],
+    ['name 1 char', { custom_name: 'X' }],
+    ['name 200 chars (accents count once)', { custom_name: 'é'.repeat(200) }],
+    ['cycle weekly', { cycle: 'weekly' }],
+    ['cycle quarterly', { cycle: 'quarterly' }],
+    ['cycle yearly', { cycle: 'yearly' }],
+    ['leap day', { billing_anchor: '2028-02-29', next_renewal: '2028-02-29' }],
+    ['trial with an end date', { is_trial: 1, trial_ends: '2027-01-08' }],
+    ['status paused', { status: 'paused' }],
+    ['status cancelled', { status: 'cancelled' }],
+    ['usage daily', { usage_status: 'daily' }],
+    ['usage weekly', { usage_status: 'weekly' }],
+    ['usage monthly', { usage_status: 'monthly' }],
+    ['usage rarely', { usage_status: 'rarely' }],
+    ['usage never', { usage_status: 'never' }],
+    ['value rating 1', { value_rating: 1 }],
+    ['value rating 5', { value_rating: 5 }],
+    ['needs JSON object', { needs: '{"hd":true,"screens":2}' }],
+    ['needs 4095 chars', { needs: `"${'a'.repeat(4093)}"` }],
+    ['essential 1', { essential: 1 }],
+    ['included via bundle', { included_via: 'bundle' }],
+    ['included via phone plan', { included_via: 'phone_plan' }],
+    ['included via credit card', { included_via: 'credit_card' }],
+    ['included via other', { included_via: 'other' }],
+    ['source ocr', { source: 'ocr' }],
+    ['source csv', { source: 'csv' }],
+    ['deleted row', { deleted_at: T }],
+    ['catalog service with no custom name', { service_id: 'svc', custom_name: null }],
+    ['10 reminders, last at 365', { reminder_days: '[0,1,2,3,4,5,6,7,8,365]' }],
+    ['reminders with JSON whitespace', { reminder_days: ' [ 3 , 7 ] ' }],
+    ['text cents that convert losslessly', { amount_cents: '999' }],
   ])('%s', (_, o) => {
     expect(() => insertRow(db, 'subscriptions', sub(o))).not.toThrow();
   });
@@ -104,7 +174,28 @@ describe('CHECK constraints accept valid edge values', () => {
     expect(() =>
       insertRow(db, 'catalog_plans', plan({ amount_cents: 0, currency: 'USD', region: 'US' })),
     ).not.toThrow();
+    expect(() =>
+      insertRow(
+        db,
+        'catalog_plans',
+        plan({
+          amount_cents: 2147483647,
+          cycle: 'yearly',
+          price_excludes_tax: 0,
+          active: 0,
+          last_verified_at: '2028-02-29',
+        }),
+      ),
+    ).not.toThrow();
     expect(() => insertRow(db, 'sync_queue', queued({ op: 'delete' }))).not.toThrow();
+    expect(() => insertRow(db, 'sync_queue', queued())).not.toThrow();
+  });
+
+  test('deleting a catalog service cascades to its plans', () => {
+    insertRow(db, 'catalog_services', service({ id: 'svc' }));
+    insertRow(db, 'catalog_plans', plan());
+    db.execSync("DELETE FROM catalog_services WHERE id = 'svc'");
+    expect(db.getAllSync('SELECT id FROM catalog_plans')).toEqual([]);
   });
 });
 
@@ -146,8 +237,35 @@ describe('CHECK constraints reject bad rows', () => {
     ['unknown included_via', { included_via: 'friend' }],
     ['source bank', { source: 'bank' }],
     ['needs not JSON', { needs: '{' }],
+    ['custom with NULL days', { cycle: 'custom', cycle_days: null }],
+    ['reminders an empty string', { reminder_days: '' }],
+    ['reminders a number', { reminder_days: '3' }],
+    ['reminder bool', { reminder_days: '[true]' }],
+    ['reminder real 3.0', { reminder_days: '[3.0]' }],
+    ['11th reminder of an invalid value', { reminder_days: '[0,1,2,3,4,5,6,7,8,9,-1]' }],
+    ['name 201 chars', { custom_name: 'a'.repeat(201) }],
+    ['value rating 0', { value_rating: 0 }],
+    ['fractional value rating', { value_rating: 4.5 }],
+    ['needs 4096 chars', { needs: `"${'a'.repeat(4094)}"` }],
+    ['currency NULL', { currency: null }],
+    ['currency with a space', { currency: 'CAD ' }],
+    ['anchor with slashes', { billing_anchor: '2026/01/31' }],
+    ['anchor with a time', { billing_anchor: '2026-01-31 00:00' }],
+    ['anchor as an ISO instant', { billing_anchor: '2026-01-31T00:00:00Z' }],
+    ['anchor as an integer', { billing_anchor: 20260131 }],
+    ['impossible renewal date', { next_renewal: '2026-02-30' }],
+    ['Feb 29 in a common year', { next_renewal: '2026-02-29' }],
+    ['month 13', { next_renewal: '2026-13-01' }],
+    ['impossible trial end', { is_trial: 1, trial_ends: '2027-02-30' }],
+    ['10th reminder (index 9) out of range', { reminder_days: '[0,1,2,3,4,5,6,7,8,366]' }],
+    ['nested reminder array', { reminder_days: '[[3]]' }],
+    ['reminder in exponent form', { reminder_days: '[1e2]' }],
+    ['needs JSON5 unquoted key', { needs: '{hd:true}' }],
+    ['needs JSON5 trailing comma', { needs: '{"hd":true,}' }],
+    ['renewal with a trailing space', { next_renewal: '2026-02-28 ' }],
+    ['created_at missing', { created_at: null }],
   ])('subscription: %s', (_, o) => {
-    expect(() => insertRow(db, 'subscriptions', sub(o))).toThrow();
+    expect(() => insertRow(db, 'subscriptions', sub(o))).toThrow(REJECTED);
   });
 
   test.each<[string, Record<string, unknown>]>([
@@ -158,15 +276,47 @@ describe('CHECK constraints reject bad rows', () => {
     ['weekly cycle', { cycle: 'weekly' }],
     ['region MX', { region: 'MX' }],
     ['verified date not a date', { last_verified_at: '2026-12' }],
+    ['impossible verified date', { last_verified_at: '2026-11-31' }],
+    ['fractional price', { amount_cents: 9.99 }],
+    ['currency lower case', { currency: 'usd' }],
+    ['region lower case', { region: 'ca' }],
+    ['quarterly cycle', { cycle: 'quarterly' }],
+    ['price_excludes_tax 2', { price_excludes_tax: 2 }],
+    ['active 2', { active: 2 }],
+    ['no service', { service_id: null }],
   ])('catalog plan: %s', (_, o) => {
     insertRow(db, 'catalog_services', service({ id: 'svc' }));
-    expect(() => insertRow(db, 'catalog_plans', plan(o))).toThrow();
+    expect(() => insertRow(db, 'catalog_plans', plan(o))).toThrow(REJECTED);
   });
 
   test.each<[string, Record<string, unknown>]>([
     ['unknown op', { op: 'merge' }],
     ['unknown entity', { entity: 'usage_daily' }],
+    ['op upper case', { op: 'UPSERT' }],
+    ['row_id missing', { row_id: null }],
+    ['queued_at missing', { queued_at: null }],
   ])('sync queue: %s', (_, o) => {
-    expect(() => insertRow(db, 'sync_queue', queued(o))).toThrow();
+    expect(() => insertRow(db, 'sync_queue', queued(o))).toThrow(REJECTED);
+  });
+
+  // catalog_services has no CHECKs (the server checks the catalog); only its NOT NULL columns guard it.
+  test.each(['name', 'category', 'usage_measurable', 'regions', 'fetched_at'])(
+    'catalog service: %s missing',
+    (col) => {
+      expect(() => insertRow(db, 'catalog_services', service({ [col]: null }))).toThrow(REJECTED);
+    },
+  );
+
+  // Fractional cents pass the BETWEEN check: only STRICT rejects them, so losing STRICT must fail a test.
+  test('every table is STRICT', () => {
+    const rows = db.getAllSync<{ name: string; strict: number }>(
+      "SELECT name, strict FROM pragma_table_list WHERE schema = 'main' AND name NOT LIKE 'sqlite_%' ORDER BY name",
+    );
+    expect(rows).toEqual(
+      ['catalog_plans', 'catalog_services', 'subscriptions', 'sync_queue'].map((name) => ({
+        name,
+        strict: 1,
+      })),
+    );
   });
 });
