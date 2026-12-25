@@ -35,8 +35,18 @@ documentation.
 6. **Merge.** Merge with a merge commit; squash and rebase merges are disabled. Branches are kept after merging so
    every change can be traced back to its individual commits. Record user-visible changes under *Unreleased* in the
    [changelog](CHANGELOG.md) and add an entry to the [engineering log](docs/devlog/).
-7. **Release.** Versions follow [Semantic Versioning](https://semver.org/) and are tagged `vX.Y.Z`. Store builds are
-   produced with EAS Build and submitted with EAS Submit. JavaScript-only fixes may ship through EAS Update on the
+7. **Release.** Versions follow [Semantic Versioning](https://semver.org/) and are tagged `vX.Y.Z`. Every sprint
+   close is a release:
+   - Open a `chore/release-vX.Y.Z` PR. It bumps `version` in `package.json` and `app.config.ts`, and moves the
+     changelog's *Unreleased* entries into a dated `[X.Y.Z]` section with its compare links.
+   - After it merges, tag the merge commit with an annotated tag (`git tag -a vX.Y.Z -m "vX.Y.Z"`) and push the tag.
+   - Publish a GitHub Release from that tag. Its notes are the changelog section.
+   - Which part of the version changes: a sprint bumps the minor version. A hotfix on a released version bumps the
+     patch. 1.0.0 is the first public store release; before that every release is marked *pre-release*.
+   - Tags are never moved or deleted. A bad release is fixed by a new patch release.
+
+   Store and tester builds are produced with EAS Build from a release tag and submitted with EAS Submit. EAS keeps
+   the build numbers (`appVersionSource: remote`). JavaScript-only fixes may ship through EAS Update on the
    `preview` and `production` channels.
 8. **Operate.** Crashes are tracked in Sentry and product analytics in PostHog (opt-in only). Incidents and their
    follow-up actions are recorded in the engineering log.
