@@ -59,6 +59,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       monochromeImage: './assets/images/android-icon-monochrome.png',
     },
     predictiveBackGestureEnabled: false,
+    // No Google Drive auto backup: usage_daily must never leave the device, and SecureStore tokens can't be
+    // decrypted after a restore. With an account, Supabase sync is the backup (ADR-003).
+    allowBackup: false,
   },
   web: {
     output: 'server',
@@ -66,6 +69,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   plugins: [
     'expo-router',
+    // Its Android dataExtractionRules keep files/SQLite (subsnap.db, kv-store) out of device-to-device transfer:
+    // for apps targeting API 31+, allowBackup false does not stop that. No Face ID use, so no permission string.
+    ['expo-secure-store', { faceIDPermission: false }],
     // Declares EN/FR so iOS shows native text (e.g. Apple's sign-in button) in French on French devices.
     ['expo-localization', { supportedLocales: ['en', 'fr'] }],
     'expo-sqlite',
