@@ -278,6 +278,16 @@ describe('wasteTotal', () => {
     });
   });
 
+  it('has no key for a counted free subscription (0 cents)', () => {
+    const free = sub({ usageStatus: 'never', price: { cents: 0, currency: 'CAD' } });
+    expect(wasteTotal([free], none)).toEqual({});
+  });
+
+  it('has no key when the monthly equivalent rounds to 0 (1 cent yearly)', () => {
+    const tiny = sub({ cycle: 'yearly', price: { cents: 1, currency: 'CAD' } });
+    expect(wasteTotal([tiny], none)).toEqual({});
+  });
+
   it('rounds each subscription before adding (100.5 + 100.5 = 202, not 201)', () => {
     const yearly = { price: { cents: 1206, currency: 'CAD' as const }, cycle: 'yearly' as const };
     expect(wasteTotal([sub(yearly), sub(yearly)], none)).toEqual({ CAD: 202 });

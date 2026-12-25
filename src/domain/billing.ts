@@ -142,7 +142,8 @@ export const monthlyEquivalent = (price: Money, spec: CycleSpec): Money => {
 /**
  * Monthly spend on active, non-deleted, non-trial subscriptions marked 'rarely' or 'never', plus
  * 'unknown' ones whose id is in `noMeasuredUse60d` (Android, with permission; the usage module builds
- * this set on the device). Phone non-use never overrides the user's own answer. One total per currency.
+ * this set on the device). Phone non-use never overrides the user's own answer. One total per
+ * currency, with a key only when its total is > 0 (rows whose monthly equivalent is 0 are skipped).
  */
 export const wasteTotal = (
   subscriptions: readonly WasteSubscription[],
@@ -159,7 +160,8 @@ export const wasteTotal = (
             s.usageStatus === 'never' ||
             (s.usageStatus === 'unknown' && noMeasuredUse60d.has(s.id))),
       )
-      .map((s) => monthlyEquivalent(s.price, s)),
+      .map((s) => monthlyEquivalent(s.price, s))
+      .filter((m) => m.cents > 0),
   );
 
 const REMINDER_HOUR = 9;
