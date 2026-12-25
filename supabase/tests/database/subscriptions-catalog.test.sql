@@ -5,7 +5,7 @@ create extension if not exists pgtap with schema extensions;
 -- Run as postgres: the hosted CLI login role cannot use the `extensions` schema, where pgTAP lives.
 set local role postgres;
 set local search_path = public, extensions;
-select plan(48);
+select plan(58);
 
 insert into auth.users (id, email) values
   ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'a@example.test'),
@@ -99,6 +99,42 @@ select throws_ok($$ insert into public.subscriptions (id, user_id, custom_name, 
   '23502', null, 'billing_anchor is required');
 select isnt_empty($$ update public.subscriptions set next_renewal = '2027-02-05'
   where id = '11111111-1111-1111-1111-111111111111' returning 1 $$, 'next_renewal can roll forward with the anchor kept');
+select throws_ok($$ update public.subscriptions set next_renewal = '2026-11-30'
+  where id = '11111111-1111-1111-1111-111111111111' $$, '23514', null,
+  'next_renewal moved before the anchor is rejected');
+select isnt_empty($$ update public.subscriptions set next_renewal = '2026-11-30', billing_anchor = '2026-10-30'
+  where id = '11111111-1111-1111-1111-111111111111' returning 1 $$,
+  'next_renewal can move earlier when the anchor moves with it');
+select throws_ok($$ update public.subscriptions set billing_anchor = '2026-12-01'
+  where id = '11111111-1111-1111-1111-111111111111' $$, '23514', null,
+  'the anchor alone cannot move past next_renewal');
+select is_empty($$ select billing_anchor from public.subscriptions where id = '22222222-2222-2222-2222-222222222222' $$,
+  'A cannot read B''s billing_anchor');
+
+-- ---------- catalog rows that subscriptions reference cannot be renamed or deleted (FK, no cascade) ----------
+set local role postgres;
+insert into public.services_catalog (id, name, category) values
+  ('zz-ref-svc', 'Referenced service', 'streaming'),
+  ('zz-plan-svc', 'Plan service', 'streaming');
+insert into public.service_plans (id, service_id, name, region, currency, amount_cents, cycle, tier_rank, last_verified_at)
+  values ('zz-ref-plan', 'zz-plan-svc', 'Basic', 'CA', 'CAD', 499, 'monthly', 1, '2026-12-01');
+-- One row per FK so each assertion names the constraint that blocks it.
+insert into public.subscriptions (id, user_id, service_id, plan_id, custom_name, amount_cents, currency, cycle, next_renewal, billing_anchor) values
+  ('44444444-4444-4444-4444-444444444444', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'zz-ref-svc', null, null, 999, 'CAD', 'monthly', '2027-01-05', '2026-12-05'),
+  ('55555555-5555-5555-5555-555555555555', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', null, 'zz-ref-plan', 'Plan only', 499, 'CAD', 'monthly', '2027-01-05', '2026-12-05');
+
+select throws_like($$ delete from public.services_catalog where id = 'zz-ref-svc' $$, '%subscriptions_service_id_fkey%',
+  'a service that subscriptions reference cannot be deleted');
+select throws_like($$ update public.services_catalog set id = 'zz-renamed' where id = 'zz-ref-svc' $$,
+  '%subscriptions_service_id_fkey%', 'a referenced service id cannot be renamed (no on update cascade)');
+select isnt_empty($$ update public.services_catalog set name = 'Renamed service' where id = 'zz-ref-svc' returning 1 $$,
+  'a referenced service can still change its display name');
+select throws_like($$ delete from public.service_plans where id = 'zz-ref-plan' $$, '%subscriptions_plan_id_fkey%',
+  'a plan that subscriptions reference cannot be deleted');
+select throws_like($$ update public.service_plans set id = 'zz-renamed-plan' where id = 'zz-ref-plan' $$,
+  '%subscriptions_plan_id_fkey%', 'a referenced plan id cannot be renamed (no on update cascade)');
+select throws_ok($$ delete from public.services_catalog where id = 'zz-plan-svc' $$, '23503', null,
+  'deleting a service cannot cascade through a plan that subscriptions reference');
 
 -- ---------- as anon ----------
 set local role postgres;
