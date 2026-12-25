@@ -1,9 +1,9 @@
-// Billing math: renewal dates and monthly equivalents.
+// Billing math: renewal dates, monthly equivalents, the waste number and reminder times.
 // Pure and deterministic: callers inject `now` and the user's IANA time zone; nothing reads the clock.
 //
 // Types
 // - PlainDate: a calendar date 'YYYY-MM-DD' with no time and no zone (matches the `date` columns).
-// - Instants (`now`) are JS Dates; local dates come from Intl.DateTimeFormat#formatToParts with an
+// - Instants (`now`, reminder times) are JS Dates; local dates come from Intl.DateTimeFormat#formatToParts with an
 //   explicit timeZone, never from the process time zone. Hermes assumption (check on a device build):
 //   Intl.DateTimeFormat on Android accepts IANA `timeZone` values and implements formatToParts.
 //
@@ -11,12 +11,14 @@
 // cent once per subscription. Totals add the rounded per-subscription amounts, so a total always
 // equals the sum of the rows shown.
 //   weekly x52/12 | monthly x1 | quarterly /3 | yearly /12 | custom x365/12/cycleDays (365-day year)
-import { assertCents, type Money } from './money';
+import { assertCents, sumByCurrency, type Currency, type Money } from './money';
 
 /** Calendar date 'YYYY-MM-DD' (no time, no zone). */
 export type PlainDate = string;
 
 export type Cycle = 'weekly' | 'monthly' | 'quarterly' | 'yearly' | 'custom';
+export type SubscriptionStatus = 'active' | 'paused' | 'cancelled';
+export type UsageStatus = 'daily' | 'weekly' | 'monthly' | 'rarely' | 'never' | 'unknown';
 
 /** `cycleDays` is required (positive integer) when `cycle` is 'custom' and ignored otherwise. */
 export type CycleSpec = { cycle: Cycle; cycleDays?: number | null };
@@ -27,6 +29,15 @@ export type CycleSpec = { cycle: Cycle; cycleDays?: number | null };
  * the anchor and clamped to the month end.
  */
 export type RenewalInput = CycleSpec & { anchor: PlainDate };
+
+export type WasteSubscription = CycleSpec & {
+  id: string;
+  price: Money;
+  status: SubscriptionStatus;
+  usageStatus: UsageStatus;
+  isTrial: boolean;
+  deletedAt?: string | null;
+};
 
 type Ymd = { y: number; m: number; d: number }; // m is 1-12
 
@@ -126,4 +137,58 @@ export const monthlyEquivalent = (price: Money, spec: CycleSpec): Money => {
   };
   const [numerator, denominator] = ratios[spec.cycle]();
   return { cents: divRound(numerator, denominator), currency };
+};
+
+/**
+ * Monthly spend on active, non-deleted, non-trial subscriptions marked 'rarely' or 'never', plus
+ * 'unknown' ones whose id is in `noMeasuredUse60d` (Android, with permission; the usage module builds
+ * this set on the device). Phone non-use never overrides the user's own answer. One total per currency.
+ */
+export const wasteTotal = (
+  subscriptions: readonly WasteSubscription[],
+  noMeasuredUse60d: ReadonlySet<string>,
+): Partial<Record<Currency, number>> =>
+  sumByCurrency(
+    subscriptions
+      .filter(
+        (s) =>
+          s.status === 'active' &&
+          !s.deletedAt &&
+          !s.isTrial &&
+          (s.usageStatus === 'rarely' ||
+            s.usageStatus === 'never' ||
+            (s.usageStatus === 'unknown' && noMeasuredUse60d.has(s.id))),
+      )
+      .map((s) => monthlyEquivalent(s.price, s)),
+  );
+
+const REMINDER_HOUR = 9;
+
+/** UTC instant of `hour`:00 local time on `date` in `timeZone` (two passes settle DST offsets). */
+const localTimeToInstant = (date: Ymd, hour: number, timeZone: string): Date => {
+  const wall = Date.UTC(date.y, date.m - 1, date.d, hour);
+  const offset = (instant: number) => {
+    const p = partsIn(new Date(instant), timeZone);
+    return Date.UTC(p.y, p.m - 1, p.d, p.hour, p.minute, p.second) - instant;
+  };
+  const first = wall - offset(wall);
+  return new Date(wall - offset(first));
+};
+
+/** Instants at 09:00 local time in `timeZone`, N days before `renewal`, earliest first, no duplicates. */
+export const reminderDates = (
+  renewal: PlainDate,
+  reminderDays: readonly number[],
+  timeZone: string,
+): Date[] => {
+  const day = toEpochDay(parseDate(renewal));
+  partsIn(new Date(0), timeZone); // validates the zone even when there are no reminder days
+  for (const n of reminderDays) {
+    if (!Number.isInteger(n) || n < 0) {
+      throw new RangeError(`Reminder days must be non-negative integers, got ${n}`);
+    }
+  }
+  return [...new Set(reminderDays)]
+    .sort((a, b) => b - a)
+    .map((n) => localTimeToInstant(parseDate(fromEpochDay(day - n)), REMINDER_HOUR, timeZone));
 };
