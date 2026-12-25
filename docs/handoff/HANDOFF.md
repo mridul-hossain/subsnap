@@ -3,13 +3,20 @@
 > Read this first in every session. Update it before you stop (and whenever the usage guard fires).
 > Completed sprints: `docs/handoff/archive/sprint-NN.md` (frozen). Each sprint runs in a new conversation.
 
-- **Status:** ACTIVE (Sprint 2: S2-1 and S2-2 with the backend developers)  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
-- **Updated:** 2026-12-24 (Sprint 2 board written; final Sprint 1 handoff in `docs/handoff/archive/sprint-01.md`)
+- **Status:** ACTIVE (stopped by the owner 2026-12-25 03:15 mid-S2-1; no agent running; resume at "Next" 1)  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
+- **Updated:** 2026-12-25 (S2-2 merged as PR #45; S2-1 in three branches awaiting the final tester round)
 - **Sprint:** 2 — Core tracking and catalog (weeks 5–6). Goal: add, edit and list subscriptions offline. Exit: 10
   subscriptions added offline sync to a second device. Board: `docs/sprints/sprint-02.md` (S2-1 to S2-9).
-- **Branch in flight:** none. Main's history was rewritten once on 2026-12-22: never merge a branch based on the old
-  history (23 older remote branches still have old commits). `feat/s1-7-signin-polish` (0b512b6) is superseded by
-  PRs #36 and #37: kept, never merge it.
+- **Branches in flight (all pushed, no PRs yet), merge in this order:**
+  1. `feat/s2-1a-billing-renewal` (7108c73, base aa00b1d, 338 lines): `nextRenewal`, `monthlyEquivalent`, input
+     checks. Tester round 1 (240/240, no bugs), reviewer + security: no blockers; their fixes are in f0011f3/7108c73.
+  2. `feat/s2-1b-billing-waste` (bef3be9 = merge of A, 273 lines vs A): `wasteTotal` (zero-total bug fixed in
+     826b439, retested 281/281) and `reminderDates`. Not yet reviewed.
+  3. `test/s2-1-billing-properties` (9f40751, 358 lines, one file): fast-check property tests, 293/293 against
+     826b439. Still needs `git merge origin/feat/s2-1b-billing-waste`.
+  Keep, never merge: `feat/s2-1-billing` (tests-only round the owner approved), local
+  `test/s2-1-billing-properties-draft` (first property draft, superseded), `feat/s1-7-signin-polish` (0b512b6).
+  Main's history was rewritten once on 2026-12-22: never merge a branch based on the old history.
 - **Repo:** https://github.com/mridul-hossain/subsnap (public; `main` protected: PR + `Typecheck, lint, test` required, merge commits only, no force-push or deletion) · CI: `CI` (every PR/main), `DB` (supabase/** only)
 - **Emulator safety:** on this emulator `adb shell input tap` bypasses TalkBack and presses controls directly: never tap
   blindly near the delete sheet (the emulator is signed in to the owner's real staging account). `scratchpad\tester\ctap.py`
@@ -35,12 +42,18 @@
   `subsnap-staging` (ref `dviabtnikdpdhddmmzeg`, Canada Central), EAS project and Android dev build.
 
 ## Next (in order)
-1. In flight (pushed, no PRs yet): S2-1 on `feat/s2-1a-billing-renewal` then `feat/s2-1b-billing-waste` (owner
-   approved the tests; `feat/s2-1-billing` holds the tests-only round, keep it, never merge). S2-2 on
-   `feat/s2-2-schema` (pgTAP coverage + `billing_anchor` migration). Each goes tester -> reviewer + security ->
-   observer -> PR. Owner decisions are on the board (`docs/sprints/sprint-02.md`).
-2. Then S2-3 (local SQLite with drizzle) and S2-5 (catalog cache).
-3. S2-4: seed `docs/catalog-services.md` and `supabase/seed/plans.csv` with EMPTY prices and cancel links (never guess
+1. Finish S2-1 (the tester was stopped mid-round 3): tester retests A (7108c73) and B (bef3be9) and checks that
+   every new RangeError path (unsafe or > 2147483647 cents, cycleDays > 3660, unknown cycle, year < 1900) has an
+   example test; tester merges B into the properties branch and reruns. Then reviewer + security on B and on the
+   properties branch, observer on all three, PRs in order A -> B -> properties (each merged before the next PR is
+   opened against main). The PR bodies cite the reviews and note that the owner approved the tests (2026-12-24).
+2. Follow-up ticket before sync ships (from the S2-2 review): tie `subscriptions.plan_id` to `service_id`
+   (composite FK + `check (plan_id is null or service_id is not null)`) and a `trial_ends` check for trials.
+3. S2-3 (local SQLite with drizzle) and S2-5 (catalog cache). S2-3 and S2-8 must send `billing_anchor` (NOT NULL, no
+   default); when the user moves a renewal earlier, the anchor must move too (check `billing_anchor <= next_renewal`).
+4. S2-6 form: cap the price at a sane maximum (domain throws above 2147483647 cents, and a weekly price over ~$4.96M
+   overflows the monthly total). S2-7 list: cache one `Intl.DateTimeFormat` per time zone (slow to build on Hermes).
+5. S2-4: seed `docs/catalog-services.md` and `supabase/seed/plans.csv` with EMPTY prices and cancel links (never guess
    them; the owner fills them from the providers' pages).
 
 ## Open before release (carried over from Sprint 1 reviews)
@@ -83,10 +96,15 @@
   chunks. Reopen the app with `adb reverse tcp:8081 tcp:8081` and the
   `exp+subsnap://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081` link.
 - Google sign-in only works with the EAS dev APK (its signing key matches the Android OAuth client), not a local build.
-- State left on 2026-12-24: emulator `emulator-5554` runs the EAS dev APK, signed in to STAGING with the owner's
-  Google account; TalkBack off, font 1.0, light mode, device language. Metro may still run from worktree
-  `.claude/worktrees/agent-a7544649f4b8fb8c9` with a `node_modules` junction. Worktrees `agent-acbb1aa76d07a57fc` and
-  `agent-a7544649f4b8fb8c9` both have junctions: stop Metro and `rmdir` the junction before removing a worktree.
+- State left on 2026-12-25: everything stopped (local Supabase, Metro, emulator; `continuous-claude-postgres` left
+  running, it belongs to the owner's Claude tooling). The emulator's EAS dev APK is still signed in to STAGING with
+  the owner's Google account (TalkBack off, font 1.0, light mode). Agent worktrees under `.claude/worktrees/` remain
+  (S2 ones hold the branches above; Jest ignores `.claude/`). Worktrees `agent-acbb1aa76d07a57fc` and
+  `agent-a7544649f4b8fb8c9` have `node_modules` junctions: `rmdir` the junction before removing a worktree.
+- Staging DB does not have the `billing_anchor` migration yet (PR #45 only merged it to main); push it with the
+  migration step when staging is next updated. Never run the pgTAP suite against production.
+- Jest from Git Bash with a lower-case `/d/...` path misreports the coverage threshold; run from `D:/...` (CI on
+  Linux is unaffected).
   Local branches `backup/s1-7-pre-rebase` and `s1-7-rebased-local` (never pushed) are no longer needed; the owner can
   delete them.
 
