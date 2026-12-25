@@ -3,6 +3,11 @@
 The privacy policy, store labels and Law 25 impact assessment are written from this table. Update it in the same PR as
 any change that collects, stores or shares data.
 
+On-device data (SQLite, kv-store, SecureStore) is excluded from the operating system's cloud backup
+(`android.allowBackup: false`). Without an account, a new or reset phone starts empty. With an account, sync to
+Supabase is the backup. iOS: not set up yet (no Apple Developer account); before an iOS release, exclude the database
+from iCloud backup or state that it is included.
+
 | Data item | Purpose | Stored where | Processor | Retention |
 |---|---|---|---|---|
 | Email | Sign-in (email code) | Supabase Auth | Supabase | Until account deletion (≤30 days after) |

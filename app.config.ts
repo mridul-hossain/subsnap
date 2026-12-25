@@ -59,6 +59,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       monochromeImage: './assets/images/android-icon-monochrome.png',
     },
     predictiveBackGestureEnabled: false,
+    // No Google Drive auto backup: usage_daily must never leave the device, and SecureStore tokens can't be
+    // decrypted after a restore. With an account, Supabase sync is the backup (ADR-003).
+    allowBackup: false,
   },
   web: {
     output: 'server',

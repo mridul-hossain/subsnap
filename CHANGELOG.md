@@ -8,6 +8,10 @@ versions follow [SemVer](https://semver.org/).
 - Billing logic: next renewal dates (no month-end drift), monthly equivalents, the monthly total spent on rarely
   used subscriptions, and 9:00 local reminder times that hold across daylight-saving changes.
 
+### Changed
+- Android no longer copies SubSnap's data to your Google Drive backup. Your data stays on the phone, and with an
+  account it is kept in sync on our server instead.
+
 ## [0.1.0] - 2026-12-24
 Sprints 0 and 1. Pre-release: Android development builds only, not in a store.
 
