@@ -221,7 +221,13 @@ describe('wasteTotal properties', () => {
     fc
       .record({
         price: fc.record({
-          cents: fc.oneof(w(1, fc.constant(0)), w(9, int(1, 100_000))),
+          // Up to the DB int maximum: totals of monthly equivalents may pass it (S2-1b fix).
+          cents: fc.oneof(
+            w(1, fc.constant(0)),
+            w(7, int(1, 100_000)),
+            w(2, int(0, 2_147_483_647)),
+            w(1, fc.constant(2_147_483_647)),
+          ),
           currency: currencyArb,
         }),
         spec: specArb,
