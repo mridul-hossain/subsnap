@@ -170,3 +170,122 @@ test('getLocalDb opens and migrates one database, with no network or account', (
   expect(openDatabaseSync).toHaveBeenCalledTimes(1);
   expect(listActiveSubscriptions(local)).toEqual([]);
 });
+
+describe('tester: defaults, ordering and isolation', () => {
+  afterEach(() => jest.useRealTimers());
+
+  test('the default `now` is the current time for create, update and delete', () => {
+    jest.useFakeTimers({ now: NOW });
+    const { id, createdAt } = createSubscription(db, input);
+    expect(createdAt).toBe(NOW.toISOString());
+    jest.setSystemTime(LATER);
+    expect(updateSubscription(db, id, { amountCents: 1 })?.updatedAt).toBe(LATER.toISOString());
+    const DONE = new Date('2026-12-27T00:00:00.000Z');
+    jest.setSystemTime(DONE);
+    expect(softDeleteSubscription(db, id)).toBe(true);
+    expect(queue().map((q) => q.queued_at)).toEqual([NOW, LATER, DONE].map((d) => d.toISOString()));
+  });
+
+  test('the queue keeps call order over 200 mixed writes, with unique device ids', () => {
+    const expected: [string, string][] = [];
+    const ids: string[] = [];
+    for (let i = 0; i < 200; i++) {
+      const { id } = createSubscription(db, { ...input, amountCents: i }, NOW);
+      ids.push(id);
+      expected.push([id, 'upsert']);
+      if (i % 3 === 0 && i > 0) {
+        // Rows with (i - 1) % 5 === 0 are soft-deleted already: the update is a no-op, nothing is queued.
+        const deleted = (i - 1) % 5 === 0;
+        expect(updateSubscription(db, ids[i - 1]!, { amountCents: 1 }, LATER) === undefined).toBe(
+          deleted,
+        );
+        if (!deleted) expected.push([ids[i - 1]!, 'upsert']);
+      }
+      if (i % 5 === 0) {
+        softDeleteSubscription(db, id, LATER);
+        expected.push([id, 'delete']);
+      }
+    }
+    expect(new Set(ids).size).toBe(200);
+    expect(queue().map((q) => [q.row_id, q.op])).toEqual(expected);
+    expect(listActiveSubscriptions(db)).toHaveLength(200 - 40);
+  });
+
+  test('a CHECK failure on update leaves the row and the queue unchanged', () => {
+    const row = createSubscription(db, input, NOW);
+    expect(() => updateSubscription(db, row.id, { currency: 'EUR' as 'CAD' }, LATER)).toThrow();
+    expect(() => updateSubscription(db, row.id, { billingAnchor: '2027-02-01' }, LATER)).toThrow();
+    expect(listActiveSubscriptions(db)).toEqual([row]);
+    expect(queue()).toHaveLength(1);
+  });
+
+  test('write errors carry no row values', () => {
+    let message = '';
+    try {
+      createSubscription(
+        db,
+        { ...input, customName: 'Private Gym', amountCents: 4242, currency: 'EUR' as 'CAD' },
+        NOW,
+      );
+    } catch (e) {
+      message = (e as Error).message;
+    }
+    expect(message).toMatch(/CHECK constraint failed/);
+    expect(message).not.toMatch(/Private Gym|4242/);
+  });
+
+  test('the moved anchor is stored, also with an explicit undefined anchor', () => {
+    const { id } = createSubscription(db, input, NOW);
+    updateSubscription(db, id, { billingAnchor: undefined, nextRenewal: '2026-01-15' }, LATER);
+    expect(listActiveSubscriptions(db)[0]).toMatchObject({
+      billingAnchor: '2026-01-15',
+      nextRenewal: '2026-01-15',
+    });
+    updateSubscription(db, id, { nextRenewal: '2026-01-15', amountCents: 5 }, LATER);
+    expect(listActiveSubscriptions(db)[0]?.billingAnchor).toBe('2026-01-15');
+  });
+
+  test('a patch without a renewal keeps the anchor', () => {
+    const { id } = createSubscription(db, input, NOW);
+    expect(updateSubscription(db, id, { cycle: 'yearly' }, LATER)?.billingAnchor).toBe(
+      input.billingAnchor,
+    );
+  });
+
+  test('the list keeps paused and cancelled rows and drops only soft-deleted ones', () => {
+    const paused = createSubscription(db, {
+      ...input,
+      status: 'paused',
+      nextRenewal: '2027-02-01',
+    });
+    const gone = createSubscription(db, { ...input, nextRenewal: '2027-01-15' }, NOW);
+    const cancelled = createSubscription(
+      db,
+      { ...input, status: 'cancelled', nextRenewal: '2027-03-01' },
+      NOW,
+    );
+    softDeleteSubscription(db, gone.id, LATER);
+    expect(listActiveSubscriptions(db).map((s) => s.id)).toEqual([paused.id, cancelled.id]);
+    expect(expo.getFirstSync('SELECT count(*) AS n FROM subscriptions')).toEqual({ n: 3 });
+  });
+
+  test('initLocalDb turns on foreign keys and WAL, and reopening keeps the data', () => {
+    const fresh = openTestDb();
+    fresh.execSync('PRAGMA foreign_keys = OFF'); // node:sqlite defaults to ON, a device to OFF
+    const exec = jest.spyOn(fresh, 'execSync');
+    const first = initLocalDb(fresh);
+    expect(exec).toHaveBeenCalledWith(expect.stringMatching(/PRAGMA journal_mode = WAL/));
+    expect(fresh.getFirstSync('PRAGMA foreign_keys')).toEqual({ foreign_keys: 1 });
+    const { id } = createSubscription(first, input, NOW);
+    expect(listActiveSubscriptions(initLocalDb(fresh)).map((s) => s.id)).toEqual([id]);
+  });
+
+  test('getLocalDb opens subsnap.db once and keeps returning that instance', () => {
+    const { openDatabaseSync } = jest.requireMock('expo-sqlite');
+    const local = getLocalDb();
+    expect([getLocalDb(), getLocalDb()]).toEqual([local, local]);
+    expect(getLocalDb()).toBe(local);
+    expect(openDatabaseSync).toHaveBeenCalledTimes(1);
+    expect(openDatabaseSync).toHaveBeenCalledWith('subsnap.db');
+  });
+});
