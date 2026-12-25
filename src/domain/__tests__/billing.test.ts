@@ -95,6 +95,36 @@ describe('nextRenewal', () => {
       nextRenewal({ anchor: '2026-12-01', cycle: 'monthly' }, on('2026-12-24'), 'Mars/Base'),
     ).toThrow(RangeError);
   });
+
+  // Each part of the parseDate range check: month 0, month 13, day 0, and the message.
+  it.each(['2026-00-10', '2026-13-01', '2026-01-00', '2026-04-31'])(
+    'rejects the out-of-range date %p and names it',
+    (anchor) => {
+      expect(() => next(anchor, 'monthly', '2026-12-24')).toThrow(`Invalid date: ${anchor}`);
+    },
+  );
+
+  it('rejects an invalid now', () => {
+    expect(() =>
+      nextRenewal({ anchor: '2026-12-01', cycle: 'monthly' }, new Date('not a date'), TORONTO),
+    ).toThrow(RangeError);
+  });
+
+  it('rejects NaN custom cycleDays', () => {
+    expect(() => next('2026-12-01', 'custom', '2026-12-24', Number.NaN)).toThrow(
+      /positive integer cycleDays/,
+    );
+  });
+
+  it.each(['weekly', 'monthly', 'quarterly', 'yearly'] as const)(
+    'ignores cycleDays for %s',
+    (cycle) => {
+      expect(() => next('2026-12-01', cycle, '2026-12-24', 0)).not.toThrow();
+      expect(next('2026-12-01', cycle, '2026-12-24', 9999)).toBe(
+        next('2026-12-01', cycle, '2026-12-24'),
+      );
+    },
+  );
 });
 
 describe('monthlyEquivalent', () => {
@@ -181,5 +211,15 @@ describe('monthlyEquivalent', () => {
     const run = () => monthlyEquivalent(cad(1000), { cycle: unknownCycle });
     expect(run).toThrow(RangeError);
     expect(run).toThrow('Unknown cycle');
+  });
+
+  it('says why a bad price is rejected', () => {
+    expect(() => monthlyEquivalent(cad(2147483648), { cycle: 'monthly' })).toThrow(
+      /integer cents from 0 to 2147483647/,
+    );
+  });
+
+  it('ignores cycleDays for a non-custom cycle', () => {
+    expect(monthlyEquivalent(cad(12000), { cycle: 'yearly', cycleDays: 0 })).toEqual(cad(1000));
   });
 });
