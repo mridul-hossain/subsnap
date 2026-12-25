@@ -4,9 +4,12 @@ The privacy policy, store labels and Law 25 impact assessment are written from t
 any change that collects, stores or shares data.
 
 On-device data (SQLite, kv-store, SecureStore) is excluded from the operating system's cloud backup
-(`android.allowBackup: false`). Without an account, a new or reset phone starts empty. With an account, sync to
-Supabase is the backup. iOS: not set up yet (no Apple Developer account); before an iOS release, exclude the database
-from iCloud backup or state that it is included.
+(`android.allowBackup: false`) and from device-to-device transfer (the `expo-secure-store` plugin's
+`dataExtractionRules`, which some Android 12+ OEM transfer tools honour even when backup is off). Without an account,
+a new or reset phone starts empty. With an account, sync to Supabase is the backup. iOS: not set up yet (no Apple
+Developer account). Before an iOS release: exclude the database from iCloud backup or state that it is included, and
+store SecureStore items with `keychainAccessible: WHEN_UNLOCKED_THIS_DEVICE_ONLY` so tokens don't move to a new
+iPhone.
 
 | Data item | Purpose | Stored where | Processor | Retention |
 |---|---|---|---|---|

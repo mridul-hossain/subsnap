@@ -9,8 +9,8 @@ versions follow [SemVer](https://semver.org/).
   used subscriptions, and 9:00 local reminder times that hold across daylight-saving changes.
 
 ### Changed
-- Android no longer copies SubSnap's data to your Google Drive backup. Your data stays on the phone, and with an
-  account it is kept in sync on our server instead.
+- Android no longer copies SubSnap's data to your Google Drive backup or to a new phone during setup. Your data
+  stays on the phone, and with an account it is kept in sync on our server instead.
 
 ## [0.1.0] - 2026-12-24
 Sprints 0 and 1. Pre-release: Android development builds only, not in a store.
