@@ -320,3 +320,12 @@ describe('CHECK constraints reject bad rows', () => {
     );
   });
 });
+
+// Bug: json_type() accepts JSON5 (SQLite >= 3.42), so these pass the CHECK but JSON.parse (drizzle's json
+// mode) throws when the row is read back.
+describe('reminder_days must be strict JSON', () => {
+  test.each(['[3,]', '[0x10]', '[3,/*c*/7]', '[+3]'])('rejects %s', (reminder_days) => {
+    expect(() => JSON.parse(reminder_days)).toThrow();
+    expect(() => insertRow(db, 'subscriptions', sub({ reminder_days }))).toThrow();
+  });
+});
