@@ -3,8 +3,8 @@
 > Read this first in every session. Update it before you stop (and whenever the usage guard fires).
 > Completed sprints: `docs/handoff/archive/sprint-NN.md` (frozen). Each sprint runs in a new conversation.
 
-- **Status:** ACTIVE (no agent running; resume at "Next" 1)  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
-- **Updated:** 2026-12-25 (S2-1 done: PRs #48, #49, #50; S2-2 done: PR #45)
+- **Status:** ACTIVE (stopped by the owner 2026-12-25 mid-S2-3 test round; no agent running; resume at "Next" 1)  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
+- **Updated:** 2026-12-25 (S2-1 done: PRs #48–#50; S2-2 done: #45; v0.1.0 released; backup off: #54; S2-3 in test)
 - **Sprint:** 2 — Core tracking and catalog (weeks 5–6). Goal: add, edit and list subscriptions offline. Exit: 10
   subscriptions added offline sync to a second device. Board: `docs/sprints/sprint-02.md` (S2-1 to S2-9).
 - **Branches in flight:** none. Keep, never merge: `feat/s2-1-billing` (tests-only round the owner approved),
@@ -40,8 +40,20 @@
 
 ## Next (in order)
 1. S2-3 (local SQLite) in two stacked branches: `feat/s2-3-local-db` (123d110, schema + migrations + node:sqlite
-   test double, 350 lines) and `feat/s2-3-local-db-access` (cc06b23, drizzle types + data access, 374 lines). Tester
-   running. Then the developer applies the owner's answers (2026-12-25): any renewal-date edit sets
+   test double, 350 lines) and `feat/s2-3-local-db-access` (cc06b23, drizzle types + data access, 374 lines). The
+   tester was stopped by the owner mid-round (2026-12-25), before reporting. Its work is local only, not pushed and
+   not yet run to green:
+   - `tester/s2-3-p1` a34b3f9: CHECK edge tests for migration 1 (+112 lines);
+   - `tester/s2-3-p2` fd4523a: WIP access tests (+137 lines), committed by the main session when it stopped;
+   - `tester/s2-3-bug` 6287b87: a failing test. The `reminder_days` CHECK accepts JSON5 (SQLite's JSON
+     functions take it, for example trailing commas), which the app's `JSON.parse` can't read. Fix it in migration
+     1, for example by requiring `json(reminder_days) = reminder_days` or comparing with the `->`/`json()` canonical
+     form.
+
+   On resume: the tester reruns from those local branches (worktree `.claude/worktrees/agent-ac60f7f7e2bf3ea56`),
+   finishes the CHECK table and the device-risk notes (node:sqlite has SQLite 3.47; expo-sqlite 58 bundles
+   3.53), and reports. Then the developer fixes the JSON5 bug and applies the owner's answers (2026-12-25): any
+   renewal-date edit sets
    `billing_anchor` to the new date; add a nullable owner account id column to local subscriptions in migration 1
    (S2-8 asks "Add these N subscriptions to this account?" when another account signs in); the list keeps all
    non-deleted rows (S2-7 groups by status). Then tester again, reviews, PRs. Then S2-5 (catalog cache, stored in
@@ -108,8 +120,12 @@
 - State left on 2026-12-25: everything stopped (local Supabase, Metro, emulator; `continuous-claude-postgres` left
   running, it belongs to the owner's Claude tooling). The emulator's EAS dev APK is still signed in to STAGING with
   the owner's Google account (TalkBack off, font 1.0, light mode). Agent worktrees under `.claude/worktrees/` remain
-  (S2 ones hold the branches above; Jest ignores `.claude/`). Worktrees `agent-acbb1aa76d07a57fc` and
-  `agent-a7544649f4b8fb8c9` have `node_modules` junctions: `rmdir` the junction before removing a worktree.
+  (S2 ones hold the branches above; Jest ignores `.claude/`). Most S2 worktrees have `node_modules` junctions
+  to the main checkout: `rmdir` the junction before removing a worktree (never delete through it).
+  Checked again at the second stop (2026-12-25 evening): Metro, the emulator and local Supabase are not running.
+  The emulator's dev build predates PR #54, so it still has backup on until a dev-client rebuild.
+- Windows test notes: Git Bash's `TZ=` doesn't reach Node, so use PowerShell `$env:TZ`. A pre-commit hook blocks
+  `git commit --no-verify`.
 - Staging DB does not have the `billing_anchor` migration yet (PR #45 only merged it to main); push it with the
   migration step when staging is next updated. Never run the pgTAP suite against production.
 - Jest from Git Bash with a lower-case `/d/...` path misreports the coverage threshold; run from `D:/...` (CI on
