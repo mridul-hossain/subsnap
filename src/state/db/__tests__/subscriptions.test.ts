@@ -191,10 +191,18 @@ test('listSubscriptions breaks equal renewal dates by id', () => {
   expect(listSubscriptions(db).map((s) => s.id)).toEqual([...ids].sort());
 });
 
-test('the owner account id is optional on create and stored when given', () => {
+test('create stores owner_id NULL, even when the input carries one', () => {
   const owner = '0b5e5a2c-6f1d-4c7e-9a43-2d1f0e8b7c6a';
   expect(createSubscription(db, input, NOW).ownerId).toBeNull();
-  expect(createSubscription(db, { ...input, ownerId: owner }, NOW).ownerId).toBe(owner);
+  // @ts-expect-error ownerId is not part of SubscriptionInput
+  expect(createSubscription(db, { ...input, ownerId: owner }, NOW).ownerId).toBeNull();
+  const wider = { ...input, ownerId: owner };
+  expect(createSubscription(db, wider, NOW).ownerId).toBeNull();
+  expect(expo.getAllSync('SELECT owner_id FROM subscriptions')).toEqual([
+    { owner_id: null },
+    { owner_id: null },
+    { owner_id: null },
+  ]);
 });
 
 test('getLocalDb opens and migrates one database, with no network or account', () => {
@@ -471,9 +479,11 @@ describe('tester: explicit anchors, newer database, statuses and owner id', () =
     const newer = openTestDb();
     initLocalDb(newer);
     newer.execSync(
-      "INSERT INTO subscriptions (id, custom_name, amount_cents, currency, cycle, billing_anchor, next_renewal, created_at, updated_at) VALUES ('keep', 'Private Gym', 4242, 'CAD', 'monthly', '2026-01-31', '2026-02-28', 'x', 'x')",
+      "INSERT INTO subscriptions (id, custom_name, amount_cents, currency, cycle, billing_anchor, next_renewal, created_at, updated_at) VALUES ('keep', 'Private Gym', 4242, 'CAD', 'monthly', '2026-01-31', '2026-02-28', '2026-12-25T12:00:00.000Z', '2026-12-25T12:00:00.000Z')",
     );
     newer.execSync('PRAGMA user_version = 99');
+    // Kept open (in memory, closing would drop it) so the data can be checked afterwards.
+    const close = jest.spyOn(newer, 'closeSync').mockImplementation(() => {});
     jest.isolateModules(() => {
       const { openDatabaseSync } = jest.requireMock<{ openDatabaseSync: jest.Mock }>('expo-sqlite');
       const client = jest.requireActual<typeof import('../client')>('../client');
@@ -487,6 +497,7 @@ describe('tester: explicit anchors, newer database, statuses and owner id', () =
       expect(openDatabaseSync).toHaveBeenNthCalledWith(2, 'subsnap.db');
     });
     shared.openDatabaseSync.mock.calls.splice(calls);
+    expect(close).toHaveBeenCalledTimes(2);
     expect(newer.getFirstSync('PRAGMA user_version')).toEqual({ user_version: 99 });
     expect(newer.getAllSync('SELECT id FROM subscriptions')).toEqual([{ id: 'keep' }]);
   });
@@ -521,39 +532,56 @@ describe('tester: explicit anchors, newer database, statuses and owner id', () =
     expect(listSubscriptions(db).map((s) => s.id)).toEqual([a.id]);
   });
 
-  test('ownerId round-trips through create, list and update', () => {
-    const mine = createSubscription(db, { ...input, ownerId: OWNER }, NOW);
-    const none = createSubscription(
-      db,
-      { ...input, ownerId: null, nextRenewal: '2027-06-01' },
-      NOW,
-    );
+  // owner_id is written with SQL here: only S2-8's approved step may set it. Its CHECK is tested in migrations.
+  test('update can neither set nor clear owner_id, and list reads it back', () => {
+    const mine = createSubscription(db, input, NOW);
+    const none = createSubscription(db, { ...input, nextRenewal: '2027-06-01' }, NOW);
+    expo
+      .prepareSync('UPDATE subscriptions SET owner_id = ? WHERE id = ?')
+      .executeSync([OWNER, mine.id]);
     expect(listSubscriptions(db).map((s) => s.ownerId)).toEqual([OWNER, null]);
-    expect(updateSubscription(db, none.id, { ownerId: OWNER }, LATER)?.ownerId).toBe(OWNER);
-    expect(updateSubscription(db, mine.id, { ownerId: null }, LATER)?.ownerId).toBeNull();
-    expect(updateSubscription(db, none.id, { amountCents: 1 }, LATER)?.ownerId).toBe(OWNER);
+    // @ts-expect-error ownerId is not part of the patch type
+    expect(updateSubscription(db, none.id, { ownerId: OWNER }, LATER)?.ownerId).toBeNull();
+    // @ts-expect-error ownerId is not part of the patch type
+    expect(updateSubscription(db, mine.id, { ownerId: null }, LATER)?.ownerId).toBe(OWNER);
+    const wider = { amountCents: 1, ownerId: null };
+    expect(updateSubscription(db, mine.id, wider, LATER)).toMatchObject({
+      amountCents: 1,
+      ownerId: OWNER,
+    });
     expect(expo.getAllSync('SELECT owner_id FROM subscriptions ORDER BY next_renewal')).toEqual([
-      { owner_id: null },
       { owner_id: OWNER },
+      { owner_id: null },
     ]);
+    expect(queue().map((q) => q.op)).toEqual(['upsert', 'upsert', 'upsert', 'upsert', 'upsert']);
   });
 
-  // Documented, not a bug: the column only checks length 36; the id comes from Supabase auth, never the user.
-  test('an ownerId of 36 non-UUID characters is accepted', () => {
-    expect(createSubscription(db, { ...input, ownerId: 'x'.repeat(36) }, NOW).ownerId).toBe(
-      'x'.repeat(36),
-    );
-  });
-
-  test('a wrong-length ownerId fails the CHECK and queues nothing', () => {
-    expect(() => createSubscription(db, { ...input, ownerId: OWNER.slice(1) }, NOW)).toThrow(
-      /CHECK constraint failed/,
-    );
-    const { id } = createSubscription(db, input, NOW);
-    expect(() => updateSubscription(db, id, { ownerId: `${OWNER}0` }, LATER)).toThrow(
-      /CHECK constraint failed/,
-    );
-    expect(listSubscriptions(db)[0]?.ownerId).toBeNull();
-    expect(queue()).toHaveLength(1);
+  test('getLocalDb closes the database when opening fails, so retries leak nothing', () => {
+    const shared = jest.requireMock<{ openDatabaseSync: jest.Mock }>('expo-sqlite');
+    const calls = shared.openDatabaseSync.mock.calls.length;
+    const opened: SQLiteDatabase[] = [];
+    jest.isolateModules(() => {
+      const { openDatabaseSync } = jest.requireMock<{ openDatabaseSync: jest.Mock }>('expo-sqlite');
+      const client = jest.requireActual<typeof import('../client')>('../client');
+      const newer = () => {
+        const d = openTestDb();
+        d.execSync('PRAGMA user_version = 99');
+        jest.spyOn(d, 'closeSync');
+        opened.push(d);
+        return d;
+      };
+      openDatabaseSync.mockImplementationOnce(newer).mockImplementationOnce(newer);
+      expect(() => client.getLocalDb()).toThrow(/newer app version/);
+      expect(() => client.getLocalDb()).toThrow(/newer app version/);
+      // The singleton stayed unset: the next call opens again and succeeds.
+      const local = client.getLocalDb();
+      expect(client.getLocalDb()).toBe(local);
+    });
+    shared.openDatabaseSync.mock.calls.splice(calls);
+    expect(opened).toHaveLength(2);
+    for (const d of opened) {
+      expect(d.closeSync).toHaveBeenCalledTimes(1);
+      expect(() => d.getFirstSync('SELECT 1')).toThrow(); // really closed
+    }
   });
 });

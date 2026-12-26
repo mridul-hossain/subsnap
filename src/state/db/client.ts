@@ -14,5 +14,15 @@ export function initLocalDb(expo: SQLiteDatabase): LocalDb {
 
 let db: LocalDb | undefined;
 
-/** Opens and migrates the database on first use; call it at app start. */
-export const getLocalDb = (): LocalDb => (db ??= initLocalDb(openDatabaseSync('subsnap.db')));
+function openLocalDb(): LocalDb {
+  const expo = openDatabaseSync('subsnap.db');
+  try {
+    return initLocalDb(expo);
+  } catch (e) {
+    expo.closeSync(); // a failed open (e.g. a newer-version database) must not leak a connection per retry
+    throw e;
+  }
+}
+
+/** Opens and migrates the database on first use; call it at app start. A failed open is retried next call. */
+export const getLocalDb = (): LocalDb => (db ??= openLocalDb());

@@ -7,9 +7,10 @@ import type { LocalDb } from './client';
 import { subscriptions, syncQueue } from './schema';
 
 export type Subscription = typeof subscriptions.$inferSelect;
+// No ownerId: only S2-8's approved "add these subscriptions to this account?" step may set or clear it.
 export type SubscriptionInput = Omit<
   typeof subscriptions.$inferInsert,
-  'id' | 'createdAt' | 'updatedAt' | 'deletedAt'
+  'id' | 'createdAt' | 'updatedAt' | 'deletedAt' | 'ownerId'
 >;
 
 type Tx = Parameters<Parameters<LocalDb['transaction']>[0]>[0];
@@ -28,7 +29,15 @@ export function createSubscription(
   return db.transaction((tx) => {
     const row = tx
       .insert(subscriptions)
-      .values({ ...input, id: randomUUID(), createdAt: at, updatedAt: at, deletedAt: null })
+      // ownerId is forced too: a wider object can still carry it past the type.
+      .values({
+        ...input,
+        id: randomUUID(),
+        createdAt: at,
+        updatedAt: at,
+        deletedAt: null,
+        ownerId: null,
+      })
       .returning()
       .get();
     enqueue(tx, row.id, 'upsert', at);
@@ -55,7 +64,7 @@ export function updateSubscription(
   return db.transaction((tx) => {
     const row = tx
       .update(subscriptions)
-      .set({ ...patch, billingAnchor, updatedAt: at })
+      .set({ ...patch, billingAnchor, updatedAt: at, ownerId: undefined }) // undefined = column untouched
       .where(live(id))
       .returning()
       .get();

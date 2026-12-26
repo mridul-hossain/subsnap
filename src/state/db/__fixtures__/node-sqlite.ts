@@ -40,6 +40,7 @@ export function openTestDb(): SQLiteDatabase {
     getFirstSync: (source: string) => raw.prepare(source).get() ?? null,
     getAllSync: (source: string) => raw.prepare(source).all(),
     prepareSync,
+    closeSync: () => raw.close(),
     // Same as expo-sqlite's withTransactionSync.
     withTransactionSync(task: () => void) {
       raw.exec('BEGIN');
