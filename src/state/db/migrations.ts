@@ -7,8 +7,11 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 const MAX_REMINDERS = 10;
+// JSON columns: json_valid(x) takes strict RFC 8259 text only (SQLite >= 3.45), while json_type() and the other
+// JSON functions also take JSON5 ('[3,]'), which the app's JSON.parse rejects.
 // SQLite forbids subqueries in CHECK, so each of the at most 10 entries is checked by index.
 const reminderDaysCheck = [
+  'json_valid(reminder_days)',
   "json_type(reminder_days) = 'array'",
   `json_array_length(reminder_days) <= ${MAX_REMINDERS}`,
   ...Array.from({ length: MAX_REMINDERS }, (_, i) => {
@@ -35,7 +38,9 @@ CREATE TABLE subscriptions (
   usage_status TEXT NOT NULL DEFAULT 'unknown'
     CHECK (usage_status IN ('daily', 'weekly', 'monthly', 'rarely', 'never', 'unknown')),
   value_rating INTEGER CHECK (value_rating BETWEEN 1 AND 5),
-  needs TEXT CHECK (needs IS NULL OR (json_valid(needs) AND length(needs) < 4096)),
+  needs TEXT CHECK (
+    needs IS NULL OR (json_valid(needs) AND json_type(needs) = 'object' AND length(needs) < 4096)
+  ),
   essential INTEGER NOT NULL DEFAULT 0 CHECK (essential IN (0, 1)),
   included_via TEXT CHECK (included_via IN ('bundle', 'phone_plan', 'credit_card', 'other')),
   reminder_days TEXT NOT NULL DEFAULT '[3]' CHECK (${reminderDaysCheck}),
@@ -43,6 +48,8 @@ CREATE TABLE subscriptions (
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
   deleted_at TEXT,
+  -- Supabase auth user id (UUID) of the account the row belongs to; NULL = created signed out. Set by S2-8.
+  owner_id TEXT CHECK (owner_id IS NULL OR length(owner_id) = 36),
   CHECK (cycle <> 'custom' OR cycle_days IS NOT NULL),
   CHECK (service_id IS NOT NULL OR custom_name IS NOT NULL),
   CHECK (plan_id IS NULL OR service_id IS NOT NULL),
@@ -56,13 +63,13 @@ CREATE TABLE catalog_services (
   logo_url TEXT,
   cancel_url_en TEXT,
   cancel_url_fr TEXT,
-  cancel_steps TEXT,
+  cancel_steps TEXT CHECK (cancel_steps IS NULL OR json_valid(cancel_steps)),
   manage_plan_url_en TEXT,
   manage_plan_url_fr TEXT,
   billed_via TEXT,
   android_package TEXT,
   usage_measurable TEXT NOT NULL,
-  regions TEXT NOT NULL,
+  regions TEXT NOT NULL CHECK (json_valid(regions)),
   fetched_at TEXT NOT NULL
 ) STRICT;
 
@@ -75,8 +82,8 @@ CREATE TABLE catalog_plans (
   amount_cents INTEGER NOT NULL CHECK (amount_cents BETWEEN 0 AND 2147483647),
   cycle TEXT NOT NULL CHECK (cycle IN ('monthly', 'yearly')),
   tier_rank INTEGER NOT NULL,
-  features TEXT NOT NULL DEFAULT '{}',
-  bundle_includes TEXT NOT NULL DEFAULT '[]',
+  features TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(features)),
+  bundle_includes TEXT NOT NULL DEFAULT '[]' CHECK (json_valid(bundle_includes)),
   price_excludes_tax INTEGER NOT NULL DEFAULT 1 CHECK (price_excludes_tax IN (0, 1)),
   source_url TEXT,
   last_verified_at TEXT NOT NULL CHECK (last_verified_at IS date(last_verified_at)),
@@ -101,6 +108,11 @@ export const MIGRATIONS: readonly string[] = [V1];
 export function migrate(db: SQLiteDatabase, migrations: readonly string[] = MIGRATIONS) {
   const current =
     db.getFirstSync<{ user_version: number }>('PRAGMA user_version')?.user_version ?? 0;
+  if (current > migrations.length) {
+    throw new Error(
+      `Local database is at version ${current}, written by a newer app version (this one knows ${migrations.length}).`,
+    );
+  }
   migrations.slice(current).forEach((sql, i) => {
     db.withTransactionSync(() => {
       db.execSync(sql);
