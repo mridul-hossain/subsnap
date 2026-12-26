@@ -20,6 +20,9 @@ const reminderDaysCheck = [
   }),
 ].join(' AND ');
 
+// Exactly Date#toISOString output: other ISO forms (offsets, no millis, a space) re-format differently and fail.
+const instant = (col: string) => `${col} IS strftime('%Y-%m-%dT%H:%M:%fZ', ${col})`;
+
 const V1 = `
 CREATE TABLE subscriptions (
   id TEXT PRIMARY KEY NOT NULL,
@@ -45,9 +48,9 @@ CREATE TABLE subscriptions (
   included_via TEXT CHECK (included_via IN ('bundle', 'phone_plan', 'credit_card', 'other')),
   reminder_days TEXT NOT NULL DEFAULT '[3]' CHECK (${reminderDaysCheck}),
   source TEXT NOT NULL DEFAULT 'manual' CHECK (source IN ('manual', 'ocr', 'csv')),
-  created_at TEXT NOT NULL,
-  updated_at TEXT NOT NULL,
-  deleted_at TEXT,
+  created_at TEXT NOT NULL CHECK (${instant('created_at')}),
+  updated_at TEXT NOT NULL CHECK (${instant('updated_at')}),
+  deleted_at TEXT CHECK (${instant('deleted_at')}),
   -- Supabase auth user id (UUID) of the account the row belongs to; NULL = created signed out. Set by S2-8.
   owner_id TEXT CHECK (owner_id IS NULL OR length(owner_id) = 36),
   CHECK (cycle <> 'custom' OR cycle_days IS NOT NULL),
