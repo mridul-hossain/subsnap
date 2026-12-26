@@ -122,6 +122,12 @@ describe('migrate', () => {
     migrate(stub, ['SELECT 1;']);
     expect(execSync.mock.calls).toEqual([['SELECT 1;'], ['PRAGMA user_version = 1']]);
   });
+
+  test('refuses a database left by a newer app version and changes nothing', () => {
+    db.execSync(`PRAGMA user_version = ${MIGRATIONS.length + 1}`);
+    expect(() => migrate(db)).toThrow(/newer app version/);
+    expect(version(db)).toBe(MIGRATIONS.length + 1);
+  });
 });
 
 describe('CHECK constraints accept valid edge values', () => {
@@ -152,7 +158,8 @@ describe('CHECK constraints accept valid edge values', () => {
     ['value rating 1', { value_rating: 1 }],
     ['value rating 5', { value_rating: 5 }],
     ['needs JSON object', { needs: '{"hd":true,"screens":2}' }],
-    ['needs 4095 chars', { needs: `"${'a'.repeat(4093)}"` }],
+    ['needs 4095 chars', { needs: `{"a":"${'a'.repeat(4087)}"}` }],
+    ['needs empty object', { needs: '{}' }],
     ['essential 1', { essential: 1 }],
     ['included via bundle', { included_via: 'bundle' }],
     ['included via phone plan', { included_via: 'phone_plan' }],
@@ -164,13 +171,16 @@ describe('CHECK constraints accept valid edge values', () => {
     ['catalog service with no custom name', { service_id: 'svc', custom_name: null }],
     ['10 reminders, last at 365', { reminder_days: '[0,1,2,3,4,5,6,7,8,365]' }],
     ['reminders with JSON whitespace', { reminder_days: ' [ 3 , 7 ] ' }],
+    ['reminders over several lines', { reminder_days: '[\n\t3,\r\n  7\n]' }],
+    ['owner account id', { owner_id: '0b5e5a2c-6f1d-4c7e-9a43-2d1f0e8b7c6a' }],
+    ['no owner account', { owner_id: null }],
     ['text cents that convert losslessly', { amount_cents: '999' }],
   ])('%s', (_, o) => {
     expect(() => insertRow(db, 'subscriptions', sub(o))).not.toThrow();
   });
 
   test('catalog rows and queue rows', () => {
-    insertRow(db, 'catalog_services', service({ id: 'svc' }));
+    insertRow(db, 'catalog_services', service({ id: 'svc', cancel_steps: '[{"en":"Open"}]' }));
     expect(() =>
       insertRow(db, 'catalog_plans', plan({ amount_cents: 0, currency: 'USD', region: 'US' })),
     ).not.toThrow();
@@ -246,7 +256,13 @@ describe('CHECK constraints reject bad rows', () => {
     ['name 201 chars', { custom_name: 'a'.repeat(201) }],
     ['value rating 0', { value_rating: 0 }],
     ['fractional value rating', { value_rating: 4.5 }],
-    ['needs 4096 chars', { needs: `"${'a'.repeat(4094)}"` }],
+    ['needs 4096 chars', { needs: `{"a":"${'a'.repeat(4088)}"}` }],
+    ['needs a JSON string', { needs: '"hd"' }],
+    ['needs a JSON array', { needs: '[]' }],
+    ['owner id 35 chars', { owner_id: 'a'.repeat(35) }],
+    ['owner id 37 chars', { owner_id: 'a'.repeat(37) }],
+    ['owner id empty', { owner_id: '' }],
+    ['owner id an integer', { owner_id: 42 }],
     ['currency NULL', { currency: null }],
     ['currency with a space', { currency: 'CAD ' }],
     ['anchor with slashes', { billing_anchor: '2026/01/31' }],
@@ -299,7 +315,24 @@ describe('CHECK constraints reject bad rows', () => {
     expect(() => insertRow(db, 'sync_queue', queued(o))).toThrow(REJECTED);
   });
 
-  // catalog_services has no CHECKs (the server checks the catalog); only its NOT NULL columns guard it.
+  // The server checks the catalog; locally only NOT NULL and strict JSON (what JSON.parse can read) guard it.
+  test.each<[string, Record<string, unknown>]>([
+    ['regions JSON5', { regions: '["CA",]' }],
+    ['regions not JSON', { regions: 'CA,US' }],
+    ['cancel_steps JSON5', { cancel_steps: "['Open']" }],
+  ])('catalog service: %s', (_, o) => {
+    expect(() => insertRow(db, 'catalog_services', service(o))).toThrow(REJECTED);
+  });
+
+  test.each<[string, Record<string, unknown>]>([
+    ['features JSON5', { features: '{ads:false}' }],
+    ['features not JSON', { features: '' }],
+    ['bundle_includes JSON5', { bundle_includes: '["svc",]' }],
+  ])('catalog plan JSON: %s', (_, o) => {
+    insertRow(db, 'catalog_services', service({ id: 'svc' }));
+    expect(() => insertRow(db, 'catalog_plans', plan(o))).toThrow(REJECTED);
+  });
+
   test.each(['name', 'category', 'usage_measurable', 'regions', 'fetched_at'])(
     'catalog service: %s missing',
     (col) => {
@@ -318,5 +351,14 @@ describe('CHECK constraints reject bad rows', () => {
         strict: 1,
       })),
     );
+  });
+});
+
+// Regression: json_type() accepts JSON5 (SQLite >= 3.42), so these passed the CHECK but JSON.parse (drizzle json
+// mode) throws when the row is read back.
+describe('reminder_days must be strict JSON', () => {
+  test.each(['[3,]', '[0x10]', '[3,/*c*/7]', '[+3]'])('rejects %s', (reminder_days) => {
+    expect(() => JSON.parse(reminder_days)).toThrow();
+    expect(() => insertRow(db, 'subscriptions', sub({ reminder_days }))).toThrow(REJECTED);
   });
 });
