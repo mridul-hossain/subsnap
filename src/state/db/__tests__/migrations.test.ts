@@ -362,3 +362,196 @@ describe('reminder_days must be strict JSON', () => {
     expect(() => insertRow(db, 'subscriptions', sub({ reminder_days }))).toThrow(REJECTED);
   });
 });
+
+describe('tester: newer database, strict JSON and owner id', () => {
+  test('a newer database throws before any write, with no row values in the message', () => {
+    insertRow(
+      db,
+      'subscriptions',
+      sub({ id: 'keep', custom_name: 'Private Gym', amount_cents: 4242 }),
+    );
+    db.execSync(`PRAGMA user_version = ${MIGRATIONS.length + 5}`);
+    let message = '';
+    try {
+      migrate(db);
+    } catch (e) {
+      message = (e as Error).message;
+    }
+    expect(message).toMatch(/newer app version/);
+    expect(message).not.toMatch(/Private Gym|4242|keep|CREATE|subscriptions/);
+    expect(version(db)).toBe(MIGRATIONS.length + 5);
+    expect(db.getAllSync('SELECT id, custom_name FROM subscriptions')).toEqual([
+      { id: 'keep', custom_name: 'Private Gym' },
+    ]);
+  });
+
+  test('a newer database opens no transaction and runs no SQL', () => {
+    const execSync = jest.fn();
+    const withTransactionSync = jest.fn();
+    const stub = {
+      getFirstSync: () => ({ user_version: 2 }),
+      withTransactionSync,
+      execSync,
+    } as unknown as SQLiteDatabase;
+    expect(() => migrate(stub, ['SELECT 1;'])).toThrow(/version 2.*knows 1/);
+    expect(withTransactionSync).not.toHaveBeenCalled();
+    expect(execSync).not.toHaveBeenCalled();
+  });
+
+  // Each value is JSON5 that SQLite reads (json_valid(x, 2) = 1, so the old json_type() checks let it through)
+  // but JSON.parse rejects: drizzle could store it and then fail to read the row back.
+  const JSON5_OBJECTS = [
+    "{'hd':true}",
+    '{"s":\'x\'}',
+    '{"n":0x2}',
+    '{"n":.5}',
+    '{"n":5.}',
+    '{"n":+1}',
+    '{"n":Infinity}',
+    '{"n":NaN}',
+    '{"s":"\\x41"}',
+    '{"s":"a\\\nb"}',
+    '{"s":"\\v"}',
+    '{"s":"\\0"}',
+    '{"s":"a\tb"}',
+    '{"hd":true}//c',
+    '{/*c*/"hd":true}',
+    '\u00a0{"hd":true}',
+    '{"hd":true}\u2028',
+    '\ufeff{"hd":true}',
+    '{"hd":true\u000b}',
+    '{\f"hd":true}',
+  ];
+  const JSON5_ARRAYS = [
+    '[3]//c',
+    '\u00a0[3]',
+    '[3]\u2028',
+    '\ufeff[3]',
+    '[3\u000b]',
+    '[\f3]',
+    '[3,\u20297]',
+  ];
+  const isJson5Only = (text: string) => {
+    expect(() => JSON.parse(text)).toThrow();
+    expect(db.getFirstSync(`SELECT json_valid('${text.replace(/'/g, "''")}', 2) AS ok`)).toEqual({
+      ok: 1,
+    });
+  };
+
+  test.each(JSON5_OBJECTS)('needs rejects JSON5 %j', (needs) => {
+    isJson5Only(needs);
+    expect(() => insertRow(db, 'subscriptions', sub({ needs }))).toThrow(REJECTED);
+  });
+
+  test.each(JSON5_ARRAYS)('reminder_days rejects JSON5 %j', (reminder_days) => {
+    isJson5Only(reminder_days);
+    expect(() => insertRow(db, 'subscriptions', sub({ reminder_days }))).toThrow(REJECTED);
+  });
+
+  const catalogJson = ['regions', 'cancel_steps', 'features', 'bundle_includes'] as const;
+  const insertCatalog = (col: (typeof catalogJson)[number], value: unknown) => {
+    if (col === 'regions' || col === 'cancel_steps') {
+      insertRow(db, 'catalog_services', service({ [col]: value }));
+    } else {
+      insertRow(db, 'catalog_services', service({ id: 'svc' }));
+      insertRow(db, 'catalog_plans', plan({ [col]: value }));
+    }
+  };
+
+  test.each(
+    catalogJson.flatMap((col) =>
+      [...JSON5_OBJECTS, ...JSON5_ARRAYS].map((v): [(typeof catalogJson)[number], string] => [
+        col,
+        v,
+      ]),
+    ),
+  )('%s rejects JSON5 %j', (col, value) => {
+    isJson5Only(value);
+    expect(() => insertCatalog(col, value)).toThrow(REJECTED);
+  });
+
+  test.each<[(typeof catalogJson)[number], unknown]>([
+    ['regions', ''],
+    ['cancel_steps', ''],
+    ['features', ''],
+    ['bundle_includes', ' '],
+    ['features', null],
+    ['bundle_includes', null],
+    ['regions', null],
+  ])('%s rejects %j', (col, value) => {
+    expect(() => insertCatalog(col, value)).toThrow(REJECTED);
+  });
+
+  // Strict JSON with RFC 8259 whitespace (space, tab, CR, LF) and escapes: accepted, and JSON.parse reads it back.
+  test.each<[string, Record<string, unknown>]>([
+    ['needs with whitespace', { needs: ' {\n\t"hd" : true ,\r\n "screens": 2 } ' }],
+    ['needs nested', { needs: '{"a":{"b":[1,2,null]},"c":-0.5e-3}' }],
+    ['needs with escapes', { needs: '{"s":"\\u00e9\\ud83d\\ude00\\n\\/\\"","\\u0000":"\\t"}' }],
+    ['needs with raw UTF-8', { needs: '{"nom":"Télé ✓ 😀"}' }],
+    ['reminders with every RFC whitespace', { reminder_days: '\t[\r\n3 ,\t7\n]\r\n' }],
+  ])('subscription accepts %s', (_, o) => {
+    insertRow(db, 'subscriptions', sub({ id: 'json', ...o }));
+    const [col, text] = Object.entries(o)[0]!;
+    const row = db.getFirstSync<Record<string, string>>(`SELECT ${col} FROM subscriptions`);
+    expect(row?.[col]).toBe(text);
+    expect(() => JSON.parse(text as string)).not.toThrow();
+  });
+
+  test.each<[(typeof catalogJson)[number], string]>([
+    ['regions', ' [ "CA" ,\r\n "US" ] '],
+    ['regions', '[]'],
+    ['cancel_steps', '\n[\t{"en":"Ouvrir \\u00e9","fr":"Ouvrir é"}\n]'],
+    ['cancel_steps', '{"steps":[]}'],
+    ['features', ' { "ads" : false , "hd" : true } '],
+    ['features', '{}'],
+    ['bundle_includes', '\t[ "svc" ]\r\n'],
+    ['bundle_includes', '[]'],
+  ])('%s accepts strict JSON %j', (col, value) => {
+    expect(() => JSON.parse(value)).not.toThrow();
+    expect(() => insertCatalog(col, value)).not.toThrow();
+  });
+
+  test('cancel_steps may be NULL; catalog defaults are strict JSON', () => {
+    insertRow(db, 'catalog_services', service({ id: 'svc', cancel_steps: null }));
+    insertRow(db, 'catalog_plans', plan({ id: 'p' }));
+    const row = db.getFirstSync<{ features: string; bundle_includes: string }>(
+      'SELECT features, bundle_includes FROM catalog_plans',
+    );
+    expect(row).toEqual({ features: '{}', bundle_includes: '[]' });
+  });
+
+  test.each(['null', 'true', '1', '"{}"', '[{}]'])('needs rejects the non-object %s', (needs) => {
+    expect(() => insertRow(db, 'subscriptions', sub({ needs }))).toThrow(REJECTED);
+  });
+
+  // Documented, not a bug: the CHECK is length-only, so any 36-char text passes; the value comes from Supabase
+  // auth (always a UUID), never from user input.
+  test.each([
+    ['36 letters', 'a'.repeat(36)],
+    ['36 spaces', ' '.repeat(36)],
+    ['36 accented chars (72 bytes)', 'é'.repeat(36)],
+    ['upper-case UUID', '0B5E5A2C-6F1D-4C7E-9A43-2D1F0E8B7C6A'],
+  ])('owner_id accepts %s (length-only check)', (_, owner_id) => {
+    expect(() => insertRow(db, 'subscriptions', sub({ owner_id }))).not.toThrow();
+  });
+
+  test.each<[string, unknown]>([
+    ['a UUID without dashes (32)', '0b5e5a2c6f1d4c7e9a432d1f0e8b7c6a'],
+    ['a braced UUID (38)', '{0b5e5a2c-6f1d-4c7e-9a43-2d1f0e8b7c6a}'],
+    ['a 36-byte blob', new Uint8Array(36)],
+    ['a real number', 1.5],
+  ])('owner_id rejects %s', (_, owner_id) => {
+    expect(() => insertRow(db, 'subscriptions', sub({ owner_id }))).toThrow(REJECTED);
+  });
+
+  test('owner_id is nullable with no default', () => {
+    insertRow(db, 'subscriptions', sub({ id: 'o' }));
+    expect(db.getFirstSync('SELECT owner_id FROM subscriptions')).toEqual({ owner_id: null });
+    const col = db
+      .getAllSync<{ name: string; notnull: number; dflt_value: unknown; type: string }>(
+        'PRAGMA table_info(subscriptions)',
+      )
+      .find((c) => c.name === 'owner_id');
+    expect(col).toEqual(expect.objectContaining({ type: 'TEXT', notnull: 0, dflt_value: null }));
+  });
+});
