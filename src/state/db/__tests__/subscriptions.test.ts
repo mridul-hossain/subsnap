@@ -556,6 +556,88 @@ describe('tester: explicit anchors, newer database, statuses and owner id', () =
     expect(queue().map((q) => q.op)).toEqual(['upsert', 'upsert', 'upsert', 'upsert', 'upsert']);
   });
 
+  // Code-set columns from a wider object (a cast here; any non-literal object in the app) are ignored.
+  const OLD = '2000-01-01T00:00:00.000Z';
+  const codeSet = { id: 'evil', createdAt: OLD, updatedAt: OLD, deletedAt: OLD, ownerId: OWNER };
+
+  test('create ignores id, timestamps, deleted_at and owner_id from a wider object', () => {
+    const row = createSubscription(db, { ...input, ...codeSet } as SubscriptionInput, NOW);
+    expect(row.id).not.toBe('evil');
+    expect(row).toMatchObject({
+      createdAt: NOW.toISOString(),
+      updatedAt: NOW.toISOString(),
+      deletedAt: null,
+      ownerId: null,
+    });
+    expect(listSubscriptions(db)).toEqual([row]);
+    expect(queue()).toEqual([{ row_id: row.id, op: 'upsert', queued_at: NOW.toISOString() }]);
+  });
+
+  test('update ignores id, timestamps, deleted_at and owner_id from a wider object', () => {
+    const row = createSubscription(db, input, NOW);
+    const other = createSubscription(db, { ...input, nextRenewal: '2027-06-01' }, NOW);
+    const patch = { amountCents: 1, ...codeSet } as Partial<SubscriptionInput>;
+    const updated = { ...row, amountCents: 1, updatedAt: LATER.toISOString() };
+    expect(updateSubscription(db, row.id, patch, LATER)).toEqual(updated);
+    expect(listSubscriptions(db)).toEqual([updated, other]);
+    expect(expo.getAllSync("SELECT id FROM subscriptions WHERE id = 'evil'")).toEqual([]);
+    expect(queue().map((q) => [q.row_id, q.op])).toEqual([
+      [row.id, 'upsert'],
+      [other.id, 'upsert'],
+      [row.id, 'upsert'],
+    ]);
+  });
+
+  // Required<> makes this list every editable field, so a field added to or dropped from the allowlist shows here.
+  test('every editable field is written by create and by update', () => {
+    const first: Required<SubscriptionInput> = {
+      serviceId: 'svc',
+      planId: 'plan',
+      customName: 'Gym',
+      amountCents: 999,
+      currency: 'USD',
+      cycle: 'custom',
+      cycleDays: 30,
+      billingAnchor: '2026-01-31',
+      nextRenewal: '2027-01-31',
+      isTrial: true,
+      trialEnds: '2027-01-08',
+      status: 'paused',
+      usageStatus: 'weekly',
+      valueRating: 4,
+      needs: { hd: true },
+      essential: true,
+      includedVia: 'bundle',
+      reminderDays: [1, 7],
+      source: 'ocr',
+    };
+    const second: Required<SubscriptionInput> = {
+      serviceId: null,
+      planId: null,
+      customName: 'Pool',
+      amountCents: 1,
+      currency: 'CAD',
+      cycle: 'yearly',
+      cycleDays: null,
+      billingAnchor: '2026-02-28',
+      nextRenewal: '2027-02-28',
+      isTrial: false,
+      trialEnds: null,
+      status: 'cancelled',
+      usageStatus: 'never',
+      valueRating: null,
+      needs: null,
+      essential: false,
+      includedVia: null,
+      reminderDays: [],
+      source: 'csv',
+    };
+    const { id } = createSubscription(db, first, NOW);
+    expect(listSubscriptions(db)[0]).toMatchObject(first);
+    expect(updateSubscription(db, id, second, LATER)).toMatchObject(second);
+    expect(listSubscriptions(db)[0]).toMatchObject(second);
+  });
+
   test('getLocalDb closes the database when opening fails, so retries leak nothing', () => {
     const shared = jest.requireMock<{ openDatabaseSync: jest.Mock }>('expo-sqlite');
     const calls = shared.openDatabaseSync.mock.calls.length;

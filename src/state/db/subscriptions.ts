@@ -7,11 +7,37 @@ import type { LocalDb } from './client';
 import { subscriptions, syncQueue } from './schema';
 
 export type Subscription = typeof subscriptions.$inferSelect;
-// No ownerId: only S2-8's approved "add these subscriptions to this account?" step may set or clear it.
-export type SubscriptionInput = Omit<
-  typeof subscriptions.$inferInsert,
-  'id' | 'createdAt' | 'updatedAt' | 'deletedAt' | 'ownerId'
->;
+
+// The only columns callers may write; create and update copy just these, so a wider object cannot touch the rest.
+// Not here: id, createdAt, updatedAt, deletedAt (set by this file) and ownerId (only S2-8's approved "add these
+// subscriptions to this account?" step may set it). A new column stays read-only until it is added here.
+const EDITABLE = [
+  'serviceId',
+  'planId',
+  'customName',
+  'amountCents',
+  'currency',
+  'cycle',
+  'cycleDays',
+  'billingAnchor',
+  'nextRenewal',
+  'isTrial',
+  'trialEnds',
+  'status',
+  'usageStatus',
+  'valueRating',
+  'needs',
+  'essential',
+  'includedVia',
+  'reminderDays',
+  'source',
+] as const satisfies readonly (keyof typeof subscriptions.$inferInsert)[];
+
+export type SubscriptionInput = Pick<typeof subscriptions.$inferInsert, (typeof EDITABLE)[number]>;
+
+// undefined keys are dropped: drizzle would skip them anyway (insert uses the default, update leaves the column).
+const editable = <T extends Partial<SubscriptionInput>>(input: T): T =>
+  Object.fromEntries(EDITABLE.filter((k) => input[k] !== undefined).map((k) => [k, input[k]])) as T;
 
 type Tx = Parameters<Parameters<LocalDb['transaction']>[0]>[0];
 
@@ -29,14 +55,12 @@ export function createSubscription(
   return db.transaction((tx) => {
     const row = tx
       .insert(subscriptions)
-      // ownerId is forced too: a wider object can still carry it past the type.
       .values({
-        ...input,
+        ...editable(input),
         id: randomUUID(),
         createdAt: at,
         updatedAt: at,
         deletedAt: null,
-        ownerId: null,
       })
       .returning()
       .get();
@@ -64,7 +88,7 @@ export function updateSubscription(
   return db.transaction((tx) => {
     const row = tx
       .update(subscriptions)
-      .set({ ...patch, billingAnchor, updatedAt: at, ownerId: undefined }) // undefined = column untouched
+      .set({ ...editable(patch), billingAnchor, updatedAt: at })
       .where(live(id))
       .returning()
       .get();
