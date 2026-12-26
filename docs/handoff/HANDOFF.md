@@ -3,11 +3,11 @@
 > Read this first in every session. Update it before you stop (and whenever the usage guard fires).
 > Completed sprints: `docs/handoff/archive/sprint-NN.md` (frozen). Each sprint runs in a new conversation.
 
-- **Status:** ACTIVE (S2-3 reviewed; merging 5 stacked PRs; resume at "Next" 1)  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
-- **Updated:** 2026-12-26 (S2-1 done: PRs #48–#50; S2-2 done: #45; v0.1.0 released; backup off: #54; S2-3 in PRs)
+- **Status:** ACTIVE (S2-3 merged; next S2-5; resume at "Next" 1)  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
+- **Updated:** 2026-12-26 (S2-1 done: PRs #48–#50; S2-2 done: #45; v0.1.0 released; backup off: #54; S2-3 done: #57–#61)
 - **Sprint:** 2 — Core tracking and catalog (weeks 5–6). Goal: add, edit and list subscriptions offline. Exit: 10
   subscriptions added offline sync to a second device. Board: `docs/sprints/sprint-02.md` (S2-1 to S2-9).
-- **Branches in flight:** S2-3's five stacked PR branches (Next 1). Keep, never merge: `feat/s2-3-local-db` (0346175)
+- **Branches in flight:** none. Keep, never merge: `feat/s2-3-local-db` (0346175)
   and `feat/s2-3-local-db-access` (f864db3), the S2-3 history the PRs copy their files from, plus `feat/s2-1-billing` (tests-only round the owner approved),
   `test/s2-1-billing-properties` (superseded by `chore/s2-1-billing-properties`, PR #50), local
   `test/s2-1-billing-properties-draft` and `tester/*` branches (incl. `tester/s2-3-*`), `feat/s1-7-signin-polish` (0b512b6).
@@ -40,14 +40,10 @@
   `subsnap-staging` (ref `dviabtnikdpdhddmmzeg`, Canada Central), EAS project and Android dev build.
 
 ## Next (in order)
-1. S2-3 (local SQLite): developer, three tester rounds, code review and security review (GO, recheck GO) and the
-   observer (GO) are done. The work on `feat/s2-3-local-db-access` (f864db3, 1,671 lines) was rebuilt as five stacked
-   branches, each copying whole files from f864db3 so every PR stays under 400 lines (tests count):
-   `feat/s2-3a-local-db-migrations` (349), `chore/s2-3b-migration-check-tests` (326), `feat/s2-3c-local-db-access`
-   (389), `chore/s2-3d-local-db-edge-tests` (328), `chore/s2-3e-json-and-client-tests` (279; its `src/` equals
-   f864db3). Open each against main after the previous merges; merge all five back to back (3c's leak and
-   close-on-failure tests land in 3d and 3e). Before 3c merges: the code reviewer's GO on 31f7ba1..f864db3 (the
-   editable-field allowlist). After 3e: CHANGELOG line, board "Done", HANDOFF, devlog.
+1. S2-3 done 2026-12-26: PRs #57–#61, merged back to back (CI and every review green). Main's `src/state/db`
+   equals the reviewed f864db3 except fc0054c, which drops a test of how SQLite treats a `24:00` time (3.47 in local
+   Node keeps it, 3.54 in CI's Node 22.24 rolls it over; `toISOString` never writes it). Next: S2-5 (catalog cache,
+   stored in the S2-3 tables), with S2-4 (seed with EMPTY prices) alongside.
    What S2-3 does: migration 1 (STRICT tables, CHECKs on every column incl. strict JSON and ISO timestamps; refuses a
    database from a newer app version), drizzle schema, `getLocalDb` (closes the DB if init fails), and
    create/update/softDelete/listSubscriptions, each write plus its id-only `sync_queue` row in one transaction.
@@ -57,8 +53,8 @@
    earlier renewal fails the CHECK). S2-5/S2-8: `fetched_at`/`queued_at` have no format CHECK yet (no writer;
    Postgres sends `+00:00`): add one in a new migration with the writer. Measure on the emulator: drizzle never
    finalizes prepared statements in expo-sqlite (memory over a session); WAL and a real file upgrade are untested.
-   S2-7: `useLiveQuery` needs `enableChangeListener: true` in `client.ts`. Then S2-5 (catalog cache, stored in
-   the S2-3 tables). Root layout should call `getLocalDb()` at start (frontend, with S2-6/S2-7).
+   S2-7: `useLiveQuery` needs `enableChangeListener: true` in `client.ts`; `editable()` claims to return the
+   caller's full type (review nit: narrow it or comment it). Root layout should call `getLocalDb()` at start (frontend, with S2-6/S2-7).
    Android backup and transfer off: PR #54 (`allowBackup: false` + the expo-secure-store plugin's
    `dataExtractionRules`); needs a dev-client rebuild to reach the emulator.
    S2-8 (security review, enforce on the server, never trust the phone): `user_id` defaults to `auth.uid()` with RLS
