@@ -364,3 +364,196 @@ describe('tester: defaults, ordering and isolation', () => {
     expect(offenders).toEqual([]);
   });
 });
+
+describe('tester: explicit anchors, newer database, statuses and owner id', () => {
+  const OWNER = '0b5e5a2c-6f1d-4c7e-9a43-2d1f0e8b7c6a';
+  const errorOf = (write: () => unknown) => {
+    try {
+      write();
+    } catch (e) {
+      return (e as Error).message;
+    }
+    throw new Error('expected the write to fail');
+  };
+
+  test.each<[string, Partial<SubscriptionInput>, string, string]>([
+    [
+      'earlier than a later renewal',
+      { billingAnchor: '2026-06-30', nextRenewal: '2027-03-31' },
+      '2026-06-30',
+      '2027-03-31',
+    ],
+    [
+      'equal to an earlier renewal',
+      { billingAnchor: '2025-11-30', nextRenewal: '2025-11-30' },
+      '2025-11-30',
+      '2025-11-30',
+    ],
+    [
+      'with the renewal resent unchanged',
+      { billingAnchor: '2026-12-31', nextRenewal: input.nextRenewal },
+      '2026-12-31',
+      input.nextRenewal,
+    ],
+    ['alone, renewal untouched', { billingAnchor: '2026-02-28' }, '2026-02-28', input.nextRenewal],
+  ])('an explicit anchor %s is stored as given', (_, patch, anchor, renewal) => {
+    const { id } = createSubscription(db, input, NOW);
+    expect(updateSubscription(db, id, patch, LATER)).toMatchObject({
+      billingAnchor: anchor,
+      nextRenewal: renewal,
+    });
+    expect(listSubscriptions(db)[0]).toMatchObject({ billingAnchor: anchor, nextRenewal: renewal });
+    expect(queue().map((q) => q.op)).toEqual(['upsert', 'upsert']);
+  });
+
+  test('an explicit anchor after the changed renewal fails the CHECK and changes nothing', () => {
+    const row = createSubscription(db, { ...input, customName: 'Private Gym' }, NOW);
+    const message = errorOf(() =>
+      updateSubscription(
+        db,
+        row.id,
+        { billingAnchor: '2027-02-01', nextRenewal: '2027-01-15' },
+        LATER,
+      ),
+    );
+    expect(message).toMatch(/CHECK constraint failed/);
+    expect(message).not.toMatch(/Private Gym|2027-0|2599|Failed query|params/);
+    expect(listSubscriptions(db)).toEqual([row]);
+    expect(queue()).toHaveLength(1);
+  });
+
+  // Risk for S2-6 (not a bug by the rule "an explicit anchor wins"): a form that sends the stored anchor back
+  // with a new renewal keeps the old anchor, and fails the CHECK when the renewal moves before it.
+  test('resending the stored anchor with a new renewal keeps the old anchor', () => {
+    const row = createSubscription(db, input, NOW);
+    expect(
+      updateSubscription(
+        db,
+        row.id,
+        { billingAnchor: row.billingAnchor, nextRenewal: '2027-02-28' },
+        LATER,
+      ),
+    ).toMatchObject({ billingAnchor: input.billingAnchor, nextRenewal: '2027-02-28' });
+    expect(() =>
+      updateSubscription(
+        db,
+        row.id,
+        { billingAnchor: row.billingAnchor, nextRenewal: '2025-12-31' },
+        LATER,
+      ),
+    ).toThrow(/CHECK constraint failed/);
+  });
+
+  test('re-anchoring compares with the stored renewal, so a second identical edit keeps the new anchor', () => {
+    const { id } = createSubscription(db, input, NOW);
+    updateSubscription(db, id, { nextRenewal: '2027-02-28' }, LATER);
+    updateSubscription(db, id, { billingAnchor: '2027-01-31' }, LATER);
+    expect(updateSubscription(db, id, { nextRenewal: '2027-02-28' }, LATER)).toMatchObject({
+      billingAnchor: '2027-01-31',
+      nextRenewal: '2027-02-28',
+    });
+  });
+
+  test('a renewal edit on a soft-deleted row changes nothing', () => {
+    const { id } = createSubscription(db, input, NOW);
+    softDeleteSubscription(db, id, NOW);
+    expect(updateSubscription(db, id, { nextRenewal: '2027-05-01' }, LATER)).toBeUndefined();
+    expect(expo.getFirstSync('SELECT billing_anchor, next_renewal FROM subscriptions')).toEqual({
+      billing_anchor: input.billingAnchor,
+      next_renewal: input.nextRenewal,
+    });
+  });
+
+  // Fresh registry as in the getLocalDb test above; the shared mock's calls are trimmed afterwards.
+  test('getLocalDb surfaces the newer-database error, caches nothing and retries on the next call', () => {
+    const shared = jest.requireMock<{ openDatabaseSync: jest.Mock }>('expo-sqlite');
+    const calls = shared.openDatabaseSync.mock.calls.length;
+    const newer = openTestDb();
+    initLocalDb(newer);
+    newer.execSync(
+      "INSERT INTO subscriptions (id, custom_name, amount_cents, currency, cycle, billing_anchor, next_renewal, created_at, updated_at) VALUES ('keep', 'Private Gym', 4242, 'CAD', 'monthly', '2026-01-31', '2026-02-28', 'x', 'x')",
+    );
+    newer.execSync('PRAGMA user_version = 99');
+    jest.isolateModules(() => {
+      const { openDatabaseSync } = jest.requireMock<{ openDatabaseSync: jest.Mock }>('expo-sqlite');
+      const client = jest.requireActual<typeof import('../client')>('../client');
+      openDatabaseSync.mockClear();
+      openDatabaseSync.mockImplementationOnce(() => newer).mockImplementationOnce(() => newer);
+      const message = errorOf(() => client.getLocalDb());
+      expect(message).toMatch(/version 99.*newer app version/);
+      expect(message).not.toMatch(/Private Gym|4242|keep/);
+      expect(() => client.getLocalDb()).toThrow(/newer app version/);
+      expect(openDatabaseSync).toHaveBeenCalledTimes(2);
+      expect(openDatabaseSync).toHaveBeenNthCalledWith(2, 'subsnap.db');
+    });
+    shared.openDatabaseSync.mock.calls.splice(calls);
+    expect(newer.getFirstSync('PRAGMA user_version')).toEqual({ user_version: 99 });
+    expect(newer.getAllSync('SELECT id FROM subscriptions')).toEqual([{ id: 'keep' }]);
+  });
+
+  test('initLocalDb throws on a newer database too', () => {
+    const newer = openTestDb();
+    newer.execSync('PRAGMA user_version = 2');
+    expect(() => initLocalDb(newer)).toThrow(/newer app version/);
+  });
+
+  test('the list follows status edits and only soft delete removes a row', () => {
+    const a = createSubscription(db, { ...input, nextRenewal: '2027-02-01' }, NOW);
+    const b = createSubscription(
+      db,
+      { ...input, status: 'cancelled', nextRenewal: '2027-02-01' },
+      NOW,
+    );
+    const c = createSubscription(
+      db,
+      { ...input, status: 'paused', nextRenewal: '2027-01-01' },
+      NOW,
+    );
+    updateSubscription(db, a.id, { status: 'paused' }, LATER);
+    updateSubscription(db, c.id, { status: 'cancelled' }, LATER);
+    const ab = [a.id, b.id].sort();
+    expect(listSubscriptions(db).map((s) => [s.id, s.status])).toEqual([
+      [c.id, 'cancelled'],
+      ...ab.map((id) => [id, id === a.id ? 'paused' : 'cancelled']),
+    ]);
+    softDeleteSubscription(db, b.id, LATER);
+    softDeleteSubscription(db, c.id, LATER);
+    expect(listSubscriptions(db).map((s) => s.id)).toEqual([a.id]);
+  });
+
+  test('ownerId round-trips through create, list and update', () => {
+    const mine = createSubscription(db, { ...input, ownerId: OWNER }, NOW);
+    const none = createSubscription(
+      db,
+      { ...input, ownerId: null, nextRenewal: '2027-06-01' },
+      NOW,
+    );
+    expect(listSubscriptions(db).map((s) => s.ownerId)).toEqual([OWNER, null]);
+    expect(updateSubscription(db, none.id, { ownerId: OWNER }, LATER)?.ownerId).toBe(OWNER);
+    expect(updateSubscription(db, mine.id, { ownerId: null }, LATER)?.ownerId).toBeNull();
+    expect(updateSubscription(db, none.id, { amountCents: 1 }, LATER)?.ownerId).toBe(OWNER);
+    expect(expo.getAllSync('SELECT owner_id FROM subscriptions ORDER BY next_renewal')).toEqual([
+      { owner_id: null },
+      { owner_id: OWNER },
+    ]);
+  });
+
+  // Documented, not a bug: the column only checks length 36; the id comes from Supabase auth, never the user.
+  test('an ownerId of 36 non-UUID characters is accepted', () => {
+    expect(createSubscription(db, { ...input, ownerId: 'x'.repeat(36) }, NOW).ownerId).toBe(
+      'x'.repeat(36),
+    );
+  });
+
+  test('a wrong-length ownerId fails the CHECK and queues nothing', () => {
+    expect(() => createSubscription(db, { ...input, ownerId: OWNER.slice(1) }, NOW)).toThrow(
+      /CHECK constraint failed/,
+    );
+    const { id } = createSubscription(db, input, NOW);
+    expect(() => updateSubscription(db, id, { ownerId: `${OWNER}0` }, LATER)).toThrow(
+      /CHECK constraint failed/,
+    );
+    expect(listSubscriptions(db)[0]?.ownerId).toBeNull();
+    expect(queue()).toHaveLength(1);
+  });
+});
