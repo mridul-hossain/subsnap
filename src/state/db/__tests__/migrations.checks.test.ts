@@ -276,15 +276,13 @@ describe('created_at / updated_at / deleted_at are toISOString instants', () => 
     expect(() => insertRow(db, 'subscriptions', sub({ [col]: v }))).toThrow(REJECTED);
   });
 
-  // SQLite quirks, pinned: 'now' fails as a non-deterministic CHECK (still rejected); 24:00 of a day round-trips
-  // (never written by toISOString, and it sorts where the next midnight does).
-  test("'now' is rejected; 24:00:00.000 on a day is accepted", () => {
+  // SQLite quirk, pinned: 'now' fails as a non-deterministic CHECK (still rejected).
+  // Not asserted: whether T24:00:00.000Z passes depends on the SQLite build (3.47.2 accepts it, the one in CI's
+  // latest Node 22 rejects it). toISOString never writes 24:00, so the app is not affected either way.
+  test("'now' is rejected", () => {
     expect(() => insertRow(db, 'subscriptions', sub({ created_at: 'now' }))).toThrow(
       /non-deterministic/,
     );
-    expect(() =>
-      insertRow(db, 'subscriptions', sub({ created_at: '2026-12-25T24:00:00.000Z' })),
-    ).not.toThrow();
   });
 
   test('deleted_at may be NULL', () => {
