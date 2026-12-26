@@ -7,6 +7,8 @@ versions follow [SemVer](https://semver.org/).
 ### Added
 - Billing logic: next renewal dates (no month-end drift), monthly equivalents, the monthly total spent on rarely
   used subscriptions, and 9:00 local reminder times that hold across daylight-saving changes.
+- Subscriptions are stored on the phone and work without an account; each change is queued for sync. The add,
+  edit and list screens come next.
 
 ### Changed
 - Android no longer copies SubSnap's data to your Google Drive backup or to a new phone during setup. Your data
