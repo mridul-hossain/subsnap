@@ -354,6 +354,49 @@ describe('CHECK constraints reject bad rows', () => {
   });
 });
 
+// Instants must be exactly what Date#toISOString writes, so string order is time order.
+describe('created_at / updated_at / deleted_at are toISOString instants', () => {
+  const real = new Date(Date.UTC(2028, 1, 29, 23, 59, 59, 7)).toISOString();
+  test.each(['created_at', 'updated_at', 'deleted_at'])('%s accepts toISOString output', (col) => {
+    expect(() => insertRow(db, 'subscriptions', sub({ [col]: real }))).not.toThrow();
+  });
+
+  test.each(
+    ['created_at', 'updated_at', 'deleted_at'].flatMap((col) =>
+      [
+        '2026-12-25T12:00:00Z',
+        '2026-12-25T12:00:00.000+00:00',
+        '2026-12-25 12:00:00.000Z',
+        '2026-12-25T12:00:00.000',
+        '2026-12-25T12:00:00.000z',
+        '2026-12-25',
+        '2026-02-30T12:00:00.000Z',
+        '2026-12-31T24:00:00.000Z',
+        '2026-12-25T12:00:00.0000Z',
+        ` ${T}`,
+        '',
+      ].map((v): [string, string] => [col, v]),
+    ),
+  )('%s rejects %j', (col, v) => {
+    expect(() => insertRow(db, 'subscriptions', sub({ [col]: v }))).toThrow(REJECTED);
+  });
+
+  // SQLite quirks, pinned: 'now' fails as a non-deterministic CHECK (still rejected); 24:00 of a day round-trips
+  // (never written by toISOString, and it sorts where the next midnight does).
+  test("'now' is rejected; 24:00:00.000 on a day is accepted", () => {
+    expect(() => insertRow(db, 'subscriptions', sub({ created_at: 'now' }))).toThrow(
+      /non-deterministic/,
+    );
+    expect(() =>
+      insertRow(db, 'subscriptions', sub({ created_at: '2026-12-25T24:00:00.000Z' })),
+    ).not.toThrow();
+  });
+
+  test('deleted_at may be NULL', () => {
+    expect(() => insertRow(db, 'subscriptions', sub({ deleted_at: null }))).not.toThrow();
+  });
+});
+
 // Regression: json_type() accepts JSON5 (SQLite >= 3.42), so these passed the CHECK but JSON.parse (drizzle json
 // mode) throws when the row is read back.
 describe('reminder_days must be strict JSON', () => {
