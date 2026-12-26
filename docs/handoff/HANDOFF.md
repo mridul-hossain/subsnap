@@ -3,13 +3,14 @@
 > Read this first in every session. Update it before you stop (and whenever the usage guard fires).
 > Completed sprints: `docs/handoff/archive/sprint-NN.md` (frozen). Each sprint runs in a new conversation.
 
-- **Status:** ACTIVE (stopped by the owner 2026-12-25 mid-S2-3 test round; no agent running; resume at "Next" 1)  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
-- **Updated:** 2026-12-25 (S2-1 done: PRs #48–#50; S2-2 done: #45; v0.1.0 released; backup off: #54; S2-3 in test)
+- **Status:** ACTIVE (S2-3 reviewed; merging 5 stacked PRs; resume at "Next" 1)  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
+- **Updated:** 2026-12-26 (S2-1 done: PRs #48–#50; S2-2 done: #45; v0.1.0 released; backup off: #54; S2-3 in PRs)
 - **Sprint:** 2 — Core tracking and catalog (weeks 5–6). Goal: add, edit and list subscriptions offline. Exit: 10
   subscriptions added offline sync to a second device. Board: `docs/sprints/sprint-02.md` (S2-1 to S2-9).
-- **Branches in flight:** none. Keep, never merge: `feat/s2-1-billing` (tests-only round the owner approved),
+- **Branches in flight:** S2-3's five stacked PR branches (Next 1). Keep, never merge: `feat/s2-3-local-db` (0346175)
+  and `feat/s2-3-local-db-access` (f864db3), the S2-3 history the PRs copy their files from, plus `feat/s2-1-billing` (tests-only round the owner approved),
   `test/s2-1-billing-properties` (superseded by `chore/s2-1-billing-properties`, PR #50), local
-  `test/s2-1-billing-properties-draft` and `tester/*` branches, `feat/s1-7-signin-polish` (0b512b6).
+  `test/s2-1-billing-properties-draft` and `tester/*` branches (incl. `tester/s2-3-*`), `feat/s1-7-signin-polish` (0b512b6).
   Main's history was rewritten once on 2026-12-22: never merge a branch based on the old history.
 - **Repo:** https://github.com/mridul-hossain/subsnap (public; `main` protected: PR + `Typecheck, lint, test` required, merge commits only, no force-push or deletion; ruleset "Release tags are permanent": `v*` tags can be created but never moved or deleted, no bypass) · CI: `CI` (every PR/main), `DB` (supabase/** only)
 - **Emulator safety:** on this emulator `adb shell input tap` bypasses TalkBack and presses controls directly: never tap
@@ -39,32 +40,36 @@
   `subsnap-staging` (ref `dviabtnikdpdhddmmzeg`, Canada Central), EAS project and Android dev build.
 
 ## Next (in order)
-1. S2-3 (local SQLite) in two stacked branches: `feat/s2-3-local-db` (123d110, schema + migrations + node:sqlite
-   test double, 350 lines) and `feat/s2-3-local-db-access` (cc06b23, drizzle types + data access, 374 lines). The
-   tester was stopped by the owner mid-round (2026-12-25), before reporting. Its work is local only, not pushed and
-   not yet run to green:
-   - `tester/s2-3-p1` a34b3f9: CHECK edge tests for migration 1 (+112 lines);
-   - `tester/s2-3-p2` fd4523a: WIP access tests (+137 lines), committed by the main session when it stopped;
-   - `tester/s2-3-bug` 6287b87: a failing test. The `reminder_days` CHECK accepts JSON5 (SQLite's JSON
-     functions take it, for example trailing commas), which the app's `JSON.parse` can't read. Fix it in migration
-     1, for example by requiring `json(reminder_days) = reminder_days` or comparing with the `->`/`json()` canonical
-     form.
-
-   On resume: the tester reruns from those local branches (worktree `.claude/worktrees/agent-ac60f7f7e2bf3ea56`),
-   finishes the CHECK table and the device-risk notes (node:sqlite has SQLite 3.47; expo-sqlite 58 bundles
-   3.53), and reports. Then the developer fixes the JSON5 bug and applies the owner's answers (2026-12-25): any
-   renewal-date edit sets
-   `billing_anchor` to the new date; add a nullable owner account id column to local subscriptions in migration 1
-   (S2-8 asks "Add these N subscriptions to this account?" when another account signs in); the list keeps all
-   non-deleted rows (S2-7 groups by status). Then tester again, reviews, PRs. Then S2-5 (catalog cache, stored in
+1. S2-3 (local SQLite): developer, three tester rounds, code review and security review (GO, recheck GO) and the
+   observer (GO) are done. The work on `feat/s2-3-local-db-access` (f864db3, 1,671 lines) was rebuilt as five stacked
+   branches, each copying whole files from f864db3 so every PR stays under 400 lines (tests count):
+   `feat/s2-3a-local-db-migrations` (349), `chore/s2-3b-migration-check-tests` (326), `feat/s2-3c-local-db-access`
+   (389), `chore/s2-3d-local-db-edge-tests` (328), `chore/s2-3e-json-and-client-tests` (279; its `src/` equals
+   f864db3). Open each against main after the previous merges; merge all five back to back (3c's leak and
+   close-on-failure tests land in 3d and 3e). Before 3c merges: the code reviewer's GO on 31f7ba1..f864db3 (the
+   editable-field allowlist). After 3e: CHANGELOG line, board "Done", HANDOFF, devlog.
+   What S2-3 does: migration 1 (STRICT tables, CHECKs on every column incl. strict JSON and ISO timestamps; refuses a
+   database from a newer app version), drizzle schema, `getLocalDb` (closes the DB if init fails), and
+   create/update/softDelete/listSubscriptions, each write plus its id-only `sync_queue` row in one transaction.
+   Owner answers applied: any renewal edit re-anchors (resending the same date doesn't; an explicit anchor wins),
+   the list keeps all non-deleted rows (S2-7 groups by status), nullable `owner_id` that only S2-8 may set.
+   S2-6 form: leave `billingAnchor` out of the patch when the renewal changes, or the old anchor wins (and an
+   earlier renewal fails the CHECK). S2-5/S2-8: `fetched_at`/`queued_at` have no format CHECK yet (no writer;
+   Postgres sends `+00:00`): add one in a new migration with the writer. Measure on the emulator: drizzle never
+   finalizes prepared statements in expo-sqlite (memory over a session); WAL and a real file upgrade are untested.
+   S2-7: `useLiveQuery` needs `enableChangeListener: true` in `client.ts`. Then S2-5 (catalog cache, stored in
    the S2-3 tables). Root layout should call `getLocalDb()` at start (frontend, with S2-6/S2-7).
    Android backup and transfer off: PR #54 (`allowBackup: false` + the expo-secure-store plugin's
    `dataExtractionRules`); needs a dev-client rebuild to reach the emulator.
-   S2-3 and S2-8 must send `billing_anchor` (NOT NULL, no default); when the user moves a renewal earlier, the anchor
-   must move too (check `billing_anchor <= next_renewal`). S2-3 SQLite schema: CHECK `currency in ('CAD','USD')`
-   (rows from SQLite/sync reach `wasteTotal` unchecked) and cap `reminder_days` (e.g. 0–365, at most ~10 entries;
-   the server column has no check either: add it in the follow-up ticket below).
-2. Follow-up ticket before sync ships (from the S2-2 and S2-1 reviews): tie `subscriptions.plan_id` to `service_id`
+   S2-8 (security review, enforce on the server, never trust the phone): `user_id` defaults to `auth.uid()` with RLS
+   `USING`/`WITH CHECK (user_id = auth.uid())` and no column grant on it; never send local `owner_id` as `user_id`;
+   pgTAP test that account B's upsert with account A's row id fails; push only rows whose `owner_id` is the
+   signed-in user, rows with NULL only after the owner-approved prompt (which sets `owner_id` in the same
+   transaction), never another account's; push an explicit column list; a queued delete becomes a server soft
+   delete; sign-out and "delete my data" hard-delete local rows and the queue (consider `secure_delete`/`VACUUM`).
+   When iOS resumes: expo-sqlite's file is under `Documents/SQLite`, which iCloud backs up: exclude it.
+2. Follow-up ticket before sync ships (from the S2-2 and S2-1 reviews; the server checks are looser than the
+   local ones, so an S2-8 pull could be rejected on the phone): tie `subscriptions.plan_id` to `service_id`
    (composite FK + `check (plan_id is null or service_id is not null)`), a `trial_ends` check for trials, and a
    `reminder_days` range check.
 3. Reminder scheduler (Sprint 3): `reminderDates` returns past instants too; callers drop those before `now`.
@@ -97,7 +102,9 @@
 - The account card's `act` catch swallows thrown errors: once Sentry exists, report a fixed tag (no message, no user data).
 - Follow-up (app config, main session): on Android a light/dark or font-scale change remounts the app ("not listed
   in android:configChanges"). Add `uiMode`/`fontScale` handling via app config + dev-client rebuild in a later ticket.
-- Minor: Jest per-test timeout is 20 s.
+- Minor: Jest per-test timeout is 20 s. `collectCoverageFrom` covers only src/domain and src/i18n (add src/state).
+- `npm audit`: 20 moderate (glob/minimatch via jest and expo build tooling, already on main); the fix needs a major
+  Jest upgrade: separate chore, check SDK 58 first.
 
 ## Blocked on the owner
 - Confirm GitHub billing spending limit is $0 (docs/engineering/ci-budget.md).
