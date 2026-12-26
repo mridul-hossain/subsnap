@@ -105,7 +105,54 @@ CREATE TABLE sync_queue (
 ) STRICT;
 `;
 
-export const MIGRATIONS: readonly string[] = [V1];
+const https = (col: string) => `${col} IS NULL OR ${col} LIKE 'https://%'`;
+
+// S2-5: SQLite cannot add a CHECK to a column, so the two catalog tables are rebuilt with the fetched_at format,
+// JSON shapes and https links (same as the server). They only ever hold a cache of the server catalog (nothing
+// references them and no writer shipped before this), so they are dropped: an empty cache is refreshed at launch.
+const V2 = `
+DROP TABLE catalog_plans;
+DROP TABLE catalog_services;
+
+CREATE TABLE catalog_services (
+  id TEXT PRIMARY KEY NOT NULL,
+  name TEXT NOT NULL,
+  category TEXT NOT NULL,
+  logo_url TEXT CHECK (${https('logo_url')}),
+  cancel_url_en TEXT CHECK (${https('cancel_url_en')}),
+  cancel_url_fr TEXT CHECK (${https('cancel_url_fr')}),
+  cancel_steps TEXT CHECK (cancel_steps IS NULL OR json_valid(cancel_steps)),
+  manage_plan_url_en TEXT CHECK (${https('manage_plan_url_en')}),
+  manage_plan_url_fr TEXT CHECK (${https('manage_plan_url_fr')}),
+  billed_via TEXT,
+  android_package TEXT,
+  usage_measurable TEXT NOT NULL,
+  regions TEXT NOT NULL CHECK (json_valid(regions) AND json_type(regions) = 'array'),
+  fetched_at TEXT NOT NULL CHECK (${instant('fetched_at')})
+) STRICT;
+
+CREATE TABLE catalog_plans (
+  id TEXT PRIMARY KEY NOT NULL,
+  service_id TEXT NOT NULL REFERENCES catalog_services (id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  region TEXT NOT NULL CHECK (region IN ('CA', 'US')),
+  currency TEXT NOT NULL CHECK (currency IN ('CAD', 'USD')),
+  amount_cents INTEGER NOT NULL CHECK (amount_cents BETWEEN 0 AND 2147483647),
+  cycle TEXT NOT NULL CHECK (cycle IN ('monthly', 'yearly')),
+  tier_rank INTEGER NOT NULL,
+  features TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(features) AND json_type(features) = 'object'),
+  bundle_includes TEXT NOT NULL DEFAULT '[]'
+    CHECK (json_valid(bundle_includes) AND json_type(bundle_includes) = 'array'),
+  price_excludes_tax INTEGER NOT NULL DEFAULT 1 CHECK (price_excludes_tax IN (0, 1)),
+  source_url TEXT CHECK (${https('source_url')}),
+  last_verified_at TEXT NOT NULL CHECK (last_verified_at IS date(last_verified_at)),
+  active INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0, 1)),
+  fetched_at TEXT NOT NULL CHECK (${instant('fetched_at')})
+) STRICT;
+CREATE INDEX catalog_plans_service_idx ON catalog_plans (service_id);
+`;
+
+export const MIGRATIONS: readonly string[] = [V1, V2];
 
 /** Applies the pending migrations, each in its own transaction together with its user_version bump. */
 export function migrate(db: SQLiteDatabase, migrations: readonly string[] = MIGRATIONS) {
