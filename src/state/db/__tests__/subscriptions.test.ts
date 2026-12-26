@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { getLocalDb, initLocalDb, type LocalDb } from '../client';
 import {
   createSubscription,
-  listActiveSubscriptions,
+  listSubscriptions,
   softDeleteSubscription,
   updateSubscription,
   type SubscriptionInput,
@@ -71,7 +71,7 @@ describe('createSubscription', () => {
       { ...input, reminderDays: [1, 7], needs: { people: 2 }, isTrial: true },
       NOW,
     );
-    expect(listActiveSubscriptions(db)).toEqual([row]);
+    expect(listSubscriptions(db)).toEqual([row]);
     expect(row).toMatchObject({ reminderDays: [1, 7], needs: { people: 2 }, isTrial: true });
   });
 
@@ -83,7 +83,7 @@ describe('createSubscription', () => {
   test('rolls back the row when the queue write fails', () => {
     failQueueWrites();
     expect(() => createSubscription(db, input, NOW)).toThrow('queue down');
-    expect(listActiveSubscriptions(db)).toEqual([]);
+    expect(listSubscriptions(db)).toEqual([]);
   });
 });
 
@@ -100,15 +100,35 @@ describe('updateSubscription', () => {
     expect(queue().map((q) => q.op)).toEqual(['upsert', 'upsert']);
   });
 
-  test('moving the renewal before the anchor moves the anchor too', () => {
+  test('any renewal edit, earlier or later, moves the anchor to the new date', () => {
     const { id } = createSubscription(db, input, NOW);
     expect(updateSubscription(db, id, { nextRenewal: '2025-12-15' }, LATER)).toMatchObject({
       billingAnchor: '2025-12-15',
       nextRenewal: '2025-12-15',
     });
-    expect(updateSubscription(db, id, { nextRenewal: '2026-03-15' }, LATER)?.billingAnchor).toBe(
-      '2025-12-15',
+    expect(updateSubscription(db, id, { nextRenewal: '2026-03-15' }, LATER)).toMatchObject({
+      billingAnchor: '2026-03-15',
+      nextRenewal: '2026-03-15',
+    });
+  });
+
+  test('a later renewal moves the anchor on a fresh row too', () => {
+    const { id } = createSubscription(db, input, NOW);
+    expect(updateSubscription(db, id, { nextRenewal: '2027-02-28' }, LATER)?.billingAnchor).toBe(
+      '2027-02-28',
     );
+  });
+
+  // A form that sends every field back must not re-anchor a month-end plan on each save.
+  test('resending the unchanged renewal date keeps the anchor', () => {
+    const { id } = createSubscription(db, input, NOW);
+    const row = updateSubscription(
+      db,
+      id,
+      { nextRenewal: input.nextRenewal, amountCents: 5 },
+      LATER,
+    );
+    expect(row).toMatchObject({ billingAnchor: input.billingAnchor, amountCents: 5 });
   });
 
   test('an explicit anchor wins', () => {
@@ -134,7 +154,7 @@ describe('updateSubscription', () => {
     const { id } = createSubscription(db, input, NOW);
     failQueueWrites();
     expect(() => updateSubscription(db, id, { amountCents: 1 }, LATER)).toThrow('queue down');
-    expect(listActiveSubscriptions(db)[0]?.amountCents).toBe(input.amountCents);
+    expect(listSubscriptions(db)[0]?.amountCents).toBe(input.amountCents);
   });
 });
 
@@ -143,7 +163,7 @@ describe('softDeleteSubscription', () => {
     const { id } = createSubscription(db, input, NOW);
     expect(softDeleteSubscription(db, id, LATER)).toBe(true);
     expect(softDeleteSubscription(db, id, LATER)).toBe(false);
-    expect(listActiveSubscriptions(db)).toEqual([]);
+    expect(listSubscriptions(db)).toEqual([]);
     expect(expo.getFirstSync('SELECT deleted_at, updated_at FROM subscriptions')).toEqual({
       deleted_at: LATER.toISOString(),
       updated_at: LATER.toISOString(),
@@ -155,14 +175,26 @@ describe('softDeleteSubscription', () => {
     const { id } = createSubscription(db, input, NOW);
     failQueueWrites();
     expect(() => softDeleteSubscription(db, id, LATER)).toThrow('queue down');
-    expect(listActiveSubscriptions(db)).toHaveLength(1);
+    expect(listSubscriptions(db)).toHaveLength(1);
   });
 });
 
-test('listActiveSubscriptions orders by next renewal', () => {
+test('listSubscriptions orders by next renewal', () => {
   const late = createSubscription(db, { ...input, nextRenewal: '2027-03-01' }, NOW);
   const soon = createSubscription(db, { ...input, nextRenewal: '2027-02-01' }, NOW);
-  expect(listActiveSubscriptions(db).map((s) => s.id)).toEqual([soon.id, late.id]);
+  expect(listSubscriptions(db).map((s) => s.id)).toEqual([soon.id, late.id]);
+});
+
+test('listSubscriptions breaks equal renewal dates by id', () => {
+  // 20 random ids: inserting them already in id order by chance is about 1 in 20!.
+  const ids = Array.from({ length: 20 }, () => createSubscription(db, input, NOW).id);
+  expect(listSubscriptions(db).map((s) => s.id)).toEqual([...ids].sort());
+});
+
+test('the owner account id is optional on create and stored when given', () => {
+  const owner = '0b5e5a2c-6f1d-4c7e-9a43-2d1f0e8b7c6a';
+  expect(createSubscription(db, input, NOW).ownerId).toBeNull();
+  expect(createSubscription(db, { ...input, ownerId: owner }, NOW).ownerId).toBe(owner);
 });
 
 test('getLocalDb opens and migrates one database, with no network or account', () => {
@@ -170,7 +202,7 @@ test('getLocalDb opens and migrates one database, with no network or account', (
   const local = getLocalDb();
   expect(getLocalDb()).toBe(local);
   expect(openDatabaseSync).toHaveBeenCalledTimes(1);
-  expect(listActiveSubscriptions(local)).toEqual([]);
+  expect(listSubscriptions(local)).toEqual([]);
 });
 
 describe('tester: defaults, ordering and isolation', () => {
@@ -210,7 +242,7 @@ describe('tester: defaults, ordering and isolation', () => {
     }
     expect(new Set(ids).size).toBe(200);
     expect(queue().map((q) => [q.row_id, q.op])).toEqual(expected);
-    expect(listActiveSubscriptions(db)).toHaveLength(200 - 40);
+    expect(listSubscriptions(db)).toHaveLength(200 - 40);
   });
 
   test('a CHECK failure on update leaves the row and the queue unchanged', () => {
@@ -221,7 +253,7 @@ describe('tester: defaults, ordering and isolation', () => {
     expect(() => updateSubscription(db, row.id, { billingAnchor: '2027-02-01' }, LATER)).toThrow(
       /CHECK constraint failed/,
     );
-    expect(listActiveSubscriptions(db)).toEqual([row]);
+    expect(listSubscriptions(db)).toEqual([row]);
     expect(queue()).toHaveLength(1);
   });
 
@@ -255,12 +287,12 @@ describe('tester: defaults, ordering and isolation', () => {
   test('the moved anchor is stored, also with an explicit undefined anchor', () => {
     const { id } = createSubscription(db, input, NOW);
     updateSubscription(db, id, { billingAnchor: undefined, nextRenewal: '2026-01-15' }, LATER);
-    expect(listActiveSubscriptions(db)[0]).toMatchObject({
+    expect(listSubscriptions(db)[0]).toMatchObject({
       billingAnchor: '2026-01-15',
       nextRenewal: '2026-01-15',
     });
     updateSubscription(db, id, { nextRenewal: '2026-01-15', amountCents: 5 }, LATER);
-    expect(listActiveSubscriptions(db)[0]?.billingAnchor).toBe('2026-01-15');
+    expect(listSubscriptions(db)[0]?.billingAnchor).toBe('2026-01-15');
   });
 
   test('a patch without a renewal keeps the anchor', () => {
@@ -283,7 +315,7 @@ describe('tester: defaults, ordering and isolation', () => {
       NOW,
     );
     softDeleteSubscription(db, gone.id, LATER);
-    expect(listActiveSubscriptions(db).map((s) => s.id)).toEqual([paused.id, cancelled.id]);
+    expect(listSubscriptions(db).map((s) => s.id)).toEqual([paused.id, cancelled.id]);
     expect(expo.getFirstSync('SELECT count(*) AS n FROM subscriptions')).toEqual({ n: 3 });
   });
 
@@ -295,7 +327,7 @@ describe('tester: defaults, ordering and isolation', () => {
     expect(exec).toHaveBeenCalledWith(expect.stringMatching(/PRAGMA journal_mode = WAL/));
     expect(fresh.getFirstSync('PRAGMA foreign_keys')).toEqual({ foreign_keys: 1 });
     const { id } = createSubscription(first, input, NOW);
-    expect(listActiveSubscriptions(initLocalDb(fresh)).map((s) => s.id)).toEqual([id]);
+    expect(listSubscriptions(initLocalDb(fresh)).map((s) => s.id)).toEqual([id]);
   });
 
   // Fresh module registry, so the count does not depend on the earlier getLocalDb test. The mock function is
@@ -312,7 +344,7 @@ describe('tester: defaults, ordering and isolation', () => {
       expect(client.getLocalDb()).toBe(local);
       expect(openDatabaseSync).toHaveBeenCalledTimes(1);
       expect(openDatabaseSync).toHaveBeenCalledWith('subsnap.db');
-      expect(listActiveSubscriptions(local)).toEqual([]);
+      expect(listSubscriptions(local)).toEqual([]);
     });
     shared.openDatabaseSync.mock.calls.splice(calls);
   });

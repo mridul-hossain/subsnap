@@ -29,6 +29,7 @@ export const subscriptions = sqliteTable('subscriptions', {
   createdAt: text('created_at').notNull(),
   updatedAt: text('updated_at').notNull(),
   deletedAt: text('deleted_at'),
+  ownerId: text('owner_id'), // Supabase auth user id; null = created signed out. Not synced yet (S2-8).
 });
 
 export const catalogServices = sqliteTable('catalog_services', {

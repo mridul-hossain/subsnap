@@ -36,7 +36,10 @@ export function createSubscription(
   });
 }
 
-/** Returns undefined when the row is missing or soft-deleted. */
+/**
+ * Returns undefined when the row is missing or soft-deleted. A changed next_renewal also sets billing_anchor to
+ * the new date (owner rule); pass billingAnchor only to set the anchor on purpose (it then wins).
+ */
 export function updateSubscription(
   db: LocalDb,
   id: string,
@@ -44,11 +47,10 @@ export function updateSubscription(
   now = new Date(),
 ): Subscription | undefined {
   const at = now.toISOString();
-  // Moving the renewal before the anchor moves the anchor with it (CHECK billing_anchor <= next_renewal).
   const billingAnchor =
     patch.billingAnchor ??
     (patch.nextRenewal
-      ? sql<string>`min(${subscriptions.billingAnchor}, ${patch.nextRenewal})`
+      ? sql<string>`CASE WHEN ${subscriptions.nextRenewal} = ${patch.nextRenewal} THEN ${subscriptions.billingAnchor} ELSE ${patch.nextRenewal} END`
       : undefined);
   return db.transaction((tx) => {
     const row = tx
@@ -76,11 +78,11 @@ export function softDeleteSubscription(db: LocalDb, id: string, now = new Date()
   });
 }
 
-/** Rows that are not soft-deleted (any status), soonest renewal first. */
-export const listActiveSubscriptions = (db: LocalDb): Subscription[] =>
+/** Rows that are not soft-deleted (active, paused and cancelled), soonest renewal first, then by id. */
+export const listSubscriptions = (db: LocalDb): Subscription[] =>
   db
     .select()
     .from(subscriptions)
     .where(isNull(subscriptions.deletedAt))
-    .orderBy(asc(subscriptions.nextRenewal))
+    .orderBy(asc(subscriptions.nextRenewal), asc(subscriptions.id))
     .all();
