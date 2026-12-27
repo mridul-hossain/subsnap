@@ -173,4 +173,53 @@ describe('version 2 catalog checks', () => {
     db.execSync("DELETE FROM catalog_services WHERE id = 'svc'");
     expect(db.getAllSync('SELECT id FROM catalog_plans')).toEqual([]);
   });
+
+  // Same as the server's case-sensitive LIKE 'https://%'. The upper-case HTTPS case is in migrations.v2.test.ts.
+  const LINKS = [
+    'logo_url',
+    'cancel_url_en',
+    'cancel_url_fr',
+    'manage_plan_url_en',
+    'manage_plan_url_fr',
+  ];
+  test.each(
+    ['Https://a.test', 'https:/a.test', 'https:a.test', 'https//a.test'].flatMap((v) => [
+      ...LINKS.map((col): [string, string, string] => ['catalog_services', col, v]),
+      ['catalog_plans', 'source_url', v] as [string, string, string],
+    ]),
+  )('%s.%s rejects %j', (table, col, value) => {
+    const row = table === 'catalog_plans' ? plan : service;
+    expect(() => insertRow(db, table, row({ id: 'x', [col]: value }))).toThrow(REJECTED);
+  });
+
+  it("accepts a bare 'https://' and wildcard characters, as the server does", () => {
+    insertRow(db, 'catalog_services', service({ id: 's1', logo_url: 'https://' }));
+    insertRow(db, 'catalog_plans', plan({ source_url: 'https://a.test/?q=[*]%_' }));
+  });
+
+  it('cancel_steps takes an empty array or NULL', () => {
+    insertRow(db, 'catalog_services', service({ id: 's1', cancel_steps: '[]' }));
+    insertRow(db, 'catalog_services', service({ id: 's2', cancel_steps: null }));
+    expect(
+      db.getAllSync("SELECT cancel_steps FROM catalog_services WHERE id LIKE 's_' ORDER BY id"),
+    ).toEqual([{ cancel_steps: '[]' }, { cancel_steps: null }]);
+  });
+
+  // Server: billed_via nullable, usage_measurable NOT NULL; both IN lists are case-sensitive.
+  test.each<[string, Record<string, unknown>]>([
+    ['billed_via in another case', { billed_via: 'Direct' }],
+    ['billed_via empty', { billed_via: '' }],
+    ['usage_measurable NULL', { usage_measurable: null }],
+    ['usage_measurable in another case', { usage_measurable: 'PARTIAL' }],
+    ['usage_measurable empty', { usage_measurable: '' }],
+  ])('service rejects %s', (_, o) => {
+    expect(() => insertRow(db, 'catalog_services', service({ id: 'x', ...o }))).toThrow(REJECTED);
+  });
+
+  it('caps count characters, not bytes', () => {
+    insertRow(db, 'catalog_services', service({ id: 's1', name: 'é'.repeat(200) }));
+    expect(() =>
+      insertRow(db, 'catalog_services', service({ id: 's2', name: 'é'.repeat(201) })),
+    ).toThrow(REJECTED);
+  });
 });
