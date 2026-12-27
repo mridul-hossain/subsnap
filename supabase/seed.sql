@@ -1,4 +1,5 @@
 -- SubSnap catalog seed (S2-4). The owner edits this file; it is the only source of the catalog.
+-- Edit the catalog here only: a direct edit on staging or production is overwritten by the next seed run.
 -- Loaded by `npx supabase db reset` (local) and safe to run again: every insert is an upsert on id, so an edit here
 -- (name, category, regions, links, prices) replaces the row's values. Removing a row here does NOT delete it from
 -- the database (subscriptions may point at it): delete it by hand. Plain SQL only: the CLI seed runner sends the file
@@ -7,9 +8,10 @@
 -- 1. Services: one row per service. Fill id, name, category, regions only.
 --    id       lower-case kebab slug, never changed once shipped (subscriptions reference it), e.g. 'disney-plus'
 --    name     official brand name as the provider writes it
---    category one of: streaming-video, music, books, news, cloud-storage, software, security, gaming,
---             health-fitness, food-delivery, shopping, education, telecom, utilities, dating, other
---             (the "rotate" suggestion compares services in one category, so keep alternatives together)
+--    category one of: streaming-video, sports, live-tv, music, radio, audiobooks, books, news, cloud-storage,
+--             software, security, home-security, gaming, health-fitness, food-delivery, groceries, meal-kits,
+--             shopping, education, telecom, utilities, dating, bundle, other (a CHECK in the schema enforces it;
+--             the "rotate" suggestion compares services in one category, so only substitutes share one)
 --    regions  '{CA,US}', '{CA}' or '{US}': where the provider sells it. "-- check:" notes are open questions.
 -- 2. Service details: add a row once you have checked the provider's own pages (never guess a link).
 --    Links are https only; cancel_steps is a JSON array of {"en": "...", "fr": "..."} steps;
@@ -19,8 +21,9 @@
 --    id '<service>-<plan>-<region>-<cycle>' e.g. 'netflix-standard-ca-monthly'; currency CAD | USD (what the
 --    provider charges in that region); cycle monthly | yearly; tier_rank 1 = cheapest tier of the service;
 --    amount_cents before tax in integer cents: 9.99 is 999 (a decimal or a negative stops the seed);
---    last_verified_at 'YYYY-MM-DD', never in the future (older than 90 days shows "about"); features JSON, e.g. '{"seats": 2, "max_quality": "hd", "ads": false}'; bundle_includes service ids,
---    e.g. '{disney-plus,hulu}'. Copy the template row for each plan.
+--    last_verified_at 'YYYY-MM-DD', from 2020-01-01 to today (older than 90 days shows "about");
+--    features JSON, e.g. '{"seats": 2, "max_quality": "hd", "ads": false}';
+--    bundle_includes service ids, e.g. '{disney-plus,hulu}'. Copy the template row for each plan.
 
 insert into public.services_catalog (id, name, category, regions) values
   -- streaming-video
@@ -34,13 +37,6 @@ insert into public.services_catalog (id, name, category, regions) values
   ('peacock', 'Peacock', 'streaming-video', '{US}'),
   ('hulu', 'Hulu', 'streaming-video', '{US}'), -- check: also in Disney+ bundles
   ('youtube-premium', 'YouTube Premium', 'streaming-video', '{CA,US}'), -- check: includes youtube-music (bundle)
-  ('youtube-tv', 'YouTube TV', 'streaming-video', '{US}'),
-  ('sling-tv', 'Sling TV', 'streaming-video', '{US}'),
-  ('fubo', 'Fubo', 'streaming-video', '{CA,US}'), -- check: CA offer; 2025 merger with Hulu + Live TV
-  ('espn', 'ESPN', 'streaming-video', '{US}'), -- check: name (ESPN+ vs the 2025 ESPN app plans)
-  ('dazn', 'DAZN', 'streaming-video', '{CA,US}'),
-  ('tsn-plus', 'TSN+', 'streaming-video', '{CA}'),
-  ('sportsnet-plus', 'Sportsnet+', 'streaming-video', '{CA}'),
   ('cbc-gem', 'CBC Gem', 'streaming-video', '{CA}'),
   ('ici-tou-tv', 'ICI TOU.TV', 'streaming-video', '{CA}'),
   ('club-illico', 'Club illico', 'streaming-video', '{CA}'),
@@ -52,9 +48,18 @@ insert into public.services_catalog (id, name, category, regions) values
   ('crunchyroll', 'Crunchyroll', 'streaming-video', '{CA,US}'),
   ('mubi', 'MUBI', 'streaming-video', '{CA,US}'),
   ('criterion-channel', 'The Criterion Channel', 'streaming-video', '{CA,US}'),
-  ('nba-league-pass', 'NBA League Pass', 'streaming-video', '{CA,US}'),
-  ('mlb-tv', 'MLB.TV', 'streaming-video', '{CA,US}'),
-  ('nfl-plus', 'NFL+', 'streaming-video', '{US}'),
+  -- sports
+  ('espn', 'ESPN', 'sports', '{US}'), -- check: name (ESPN+ vs the 2025 ESPN app plans)
+  ('dazn', 'DAZN', 'sports', '{CA,US}'),
+  ('tsn-plus', 'TSN+', 'sports', '{CA}'),
+  ('sportsnet-plus', 'Sportsnet+', 'sports', '{CA}'),
+  ('nba-league-pass', 'NBA League Pass', 'sports', '{CA,US}'),
+  ('mlb-tv', 'MLB.TV', 'sports', '{CA,US}'),
+  ('nfl-plus', 'NFL+', 'sports', '{US}'),
+  -- live-tv
+  ('youtube-tv', 'YouTube TV', 'live-tv', '{US}'),
+  ('sling-tv', 'Sling TV', 'live-tv', '{US}'),
+  ('fubo', 'Fubo', 'live-tv', '{CA,US}'), -- check: CA offer; 2025 merger with Hulu + Live TV
   -- music
   ('spotify', 'Spotify', 'music', '{CA,US}'),
   ('apple-music', 'Apple Music', 'music', '{CA,US}'),
@@ -62,11 +67,13 @@ insert into public.services_catalog (id, name, category, regions) values
   ('amazon-music-unlimited', 'Amazon Music Unlimited', 'music', '{CA,US}'),
   ('tidal', 'TIDAL', 'music', '{CA,US}'),
   ('deezer', 'Deezer', 'music', '{CA,US}'),
-  ('siriusxm', 'SiriusXM', 'music', '{CA,US}'),
   ('pandora', 'Pandora', 'music', '{US}'),
   ('soundcloud', 'SoundCloud', 'music', '{CA,US}'), -- check: name of the paid plan (Go+)
+  -- radio
+  ('siriusxm', 'SiriusXM', 'radio', '{CA,US}'),
+  -- audiobooks
+  ('audible', 'Audible', 'audiobooks', '{CA,US}'),
   -- books
-  ('audible', 'Audible', 'books', '{CA,US}'),
   ('kindle-unlimited', 'Kindle Unlimited', 'books', '{CA,US}'),
   ('kobo-plus', 'Kobo Plus', 'books', '{CA,US}'), -- check: US
   ('everand', 'Everand', 'books', '{CA,US}'), -- check: name (formerly Scribd)
@@ -111,6 +118,10 @@ insert into public.services_catalog (id, name, category, regions) values
   ('bitwarden', 'Bitwarden', 'security', '{CA,US}'),
   ('norton', 'Norton 360', 'security', '{CA,US}'), -- check: name (Norton 360 vs Norton)
   ('mcafee', 'McAfee', 'security', '{CA,US}'),
+  -- home-security
+  ('ring', 'Ring', 'home-security', '{CA,US}'), -- check: plan name (Ring Protect / Ring Home)
+  ('nest-aware', 'Nest Aware', 'home-security', '{CA,US}'), -- check: renamed Google Home Premium (2025)?
+  ('simplisafe', 'SimpliSafe', 'home-security', '{US}'),
   -- gaming
   ('xbox-game-pass', 'Xbox Game Pass', 'gaming', '{CA,US}'), -- check: Ultimate includes ea-play (bundle)
   ('playstation-plus', 'PlayStation Plus', 'gaming', '{CA,US}'),
@@ -138,11 +149,13 @@ insert into public.services_catalog (id, name, category, regions) values
   ('uber-one', 'Uber One', 'food-delivery', '{CA,US}'),
   ('doordash-dashpass', 'DashPass', 'food-delivery', '{CA,US}'), -- check: name (DashPass vs DoorDash DashPass)
   ('skipthedishes', 'SkipTheDishes', 'food-delivery', '{CA}'), -- check: name of the membership (Skip+)
-  ('instacart-plus', 'Instacart+', 'food-delivery', '{CA,US}'),
   ('grubhub-plus', 'Grubhub+', 'food-delivery', '{US}'),
-  ('hellofresh', 'HelloFresh', 'food-delivery', '{CA,US}'),
-  ('chefs-plate', 'Chefs Plate', 'food-delivery', '{CA}'),
-  ('blue-apron', 'Blue Apron', 'food-delivery', '{US}'),
+  -- groceries
+  ('instacart-plus', 'Instacart+', 'groceries', '{CA,US}'),
+  -- meal-kits
+  ('hellofresh', 'HelloFresh', 'meal-kits', '{CA,US}'),
+  ('chefs-plate', 'Chefs Plate', 'meal-kits', '{CA}'),
+  ('blue-apron', 'Blue Apron', 'meal-kits', '{US}'),
   -- shopping
   ('amazon-prime', 'Amazon Prime', 'shopping', '{CA,US}'), -- check: includes prime-video (bundle)
   ('walmart-plus', 'Walmart+', 'shopping', '{US}'),
@@ -181,14 +194,12 @@ insert into public.services_catalog (id, name, category, regions) values
   ('bumble', 'Bumble', 'dating', '{CA,US}'),
   ('hinge', 'Hinge', 'dating', '{CA,US}'),
   ('match', 'Match', 'dating', '{CA,US}'),
+  -- bundle
+  ('apple-one', 'Apple One', 'bundle', '{CA,US}'), -- check: bundle of apple-music, apple-tv, icloud-plus, ...
   -- other
-  ('apple-one', 'Apple One', 'other', '{CA,US}'), -- check: bundle of apple-music, apple-tv, icloud-plus, ...
   ('linkedin-premium', 'LinkedIn Premium', 'other', '{CA,US}'),
   ('x-premium', 'X Premium', 'other', '{CA,US}'),
   ('snapchat-plus', 'Snapchat+', 'other', '{CA,US}'),
-  ('ring', 'Ring', 'other', '{CA,US}'), -- check: plan name (Ring Protect / Ring Home)
-  ('nest-aware', 'Nest Aware', 'other', '{CA,US}'), -- check: renamed Google Home Premium (2025)?
-  ('simplisafe', 'SimpliSafe', 'other', '{US}'),
   ('caa', 'CAA', 'other', '{CA}'),
   ('aaa', 'AAA', 'other', '{US}')
 on conflict (id) do update set name = excluded.name, category = excluded.category, regions = excluded.regions;
@@ -214,13 +225,13 @@ insert into public.service_plans (id, service_id, region, currency, name, cycle,
 select id, service_id, region, currency, name, cycle, tier_rank::int,
   -- Casting the message to int/date stops the seed with it: Postgres would round 9.99 to 10, not refuse it.
   case when amount_cents is null then null
-    when amount_cents::numeric >= 0 and amount_cents::numeric = trunc(amount_cents::numeric)
-    then amount_cents::numeric::int
-    else format('plan %s: amount_cents %s must be whole cents, 0 or more (9.99 is 999)', id, amount_cents)::int end,
+    -- A negative is left to the table's amount_cents >= 0 check.
+    when amount_cents::numeric = trunc(amount_cents::numeric) then amount_cents::numeric::int
+    else format('plan %s: amount_cents %s must be whole cents (9.99 is 999)', id, amount_cents)::int end,
   -- A missing source_url on a started row fails the table's https check instead of loading silently.
   coalesce(source_url, 'missing'),
-  case when last_verified_at::date > current_date
-    then format('plan %s: last_verified_at %s is in the future', id, last_verified_at)::date
+  case when last_verified_at::date > current_date or last_verified_at::date < '2020-01-01'
+    then format('plan %s: last_verified_at %s must be from 2020-01-01 to today', id, last_verified_at)::date
     else last_verified_at::date end,
   coalesce(features::jsonb, '{}'),
   coalesce(bundle_includes::text[], '{}'), coalesce(price_excludes_tax::boolean, true), coalesce(active::boolean, true)

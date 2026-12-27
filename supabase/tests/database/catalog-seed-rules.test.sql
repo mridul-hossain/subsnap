@@ -6,7 +6,7 @@ create extension if not exists pgtap with schema extensions;
 -- Run as postgres: the hosted CLI login role cannot use the `extensions` schema, where pgTAP lives.
 set local role postgres;
 set local search_path = public, extensions;
-select plan(21);
+select plan(19);
 
 -- ---------- the seed fills only id, name, category, regions (never invent links, steps or prices) ----------
 select is_empty($$ select id from public.services_catalog where num_nonnulls(logo_url, cancel_url_en, cancel_url_fr,
@@ -29,18 +29,15 @@ insert into public.services_catalog (id, name, category, regions) values
   ('bad-trail-', 'zz Bad trail', 'other', '{CA}'),
   ('bad space', 'zz Bad space', 'other', '{CA}'),
   ('zz-ok-9', 'zz Ok slug', 'other', '{CA}'),
-  ('zz-dup-name', 'NETFLIX', 'other', '{CA}'),
-  ('zz-bad-cat', 'zz Bad category', 'streaming', '{CA}'),
-  ('zz-bad-cat-case', 'zz Bad category case', 'Music', '{CA}'),
   ('zz-no-region', 'zz No region', 'other', '{}'),
   ('zz-eu', 'zz EU', 'other', '{CA,EU}'),
   ('zz-twice', 'zz Twice', 'other', '{CA,CA}'),
   ('zz-ca-only', 'zz CA only', 'other', '{CA}');
 update public.services_catalog set cancel_steps = v.steps::jsonb
   from (values ('zz-ok-9', '[{"en": "Open Account", "fr": "Ouvrez Compte"}]'),
-               ('zz-dup-name', '{"en": "x", "fr": "y"}'),
-               ('zz-bad-cat', '["Open Account"]'),
-               ('zz-bad-cat-case', '[{"en": "Open Account"}]'),
+               ('Bad-Upper', '{"en": "x", "fr": "y"}'),
+               ('bad_underscore', '["Open Account"]'),
+               ('bad--double', '[{"en": "Open Account"}]'),
                ('zz-no-region', '[{"en": "Open Account", "fr": 1}]'),
                ('zz-eu', '"Open Account"')) as v (id, steps)
   where services_catalog.id = v.id;
@@ -56,12 +53,8 @@ insert into public.service_plans (id, service_id, name, region, currency, amount
 select set_eq($$ select id from public.services_catalog where id !~ '^[a-z0-9]+(-[a-z0-9]+)*$' $$,
   $$ values ('-bad-lead'), ('Bad-Upper'), ('bad space'), ('bad--double'), ('bad-trail-'), ('bad_underscore') $$,
   'the slug check reports upper case, underscores, doubled, leading and trailing dashes and spaces');
-select set_eq($$ select lower(name) from public.services_catalog group by 1 having count(*) > 1 $$,
-  $$ values ('netflix') $$, 'the name check reports a name that differs only in case');
-select set_eq($$ select id from public.services_catalog where category not in ('streaming-video', 'music', 'books',
-  'news', 'cloud-storage', 'software', 'security', 'gaming', 'health-fitness', 'food-delivery', 'shopping',
-  'education', 'telecom', 'utilities', 'dating', 'other') $$,
-  $$ values ('zz-bad-cat'), ('zz-bad-cat-case') $$, 'the category check reports a value outside the set');
+-- Names that differ only in case and categories outside the set cannot be inserted at all since the
+-- catalog_category_check migration: subscriptions-catalog.test.sql proves both rejects.
 select set_eq($$ select id from public.services_catalog where cardinality(regions) = 0
   or not regions <@ '{CA,US}' or cardinality(regions) <> cardinality(array(select distinct unnest(regions))) $$,
   $$ values ('zz-eu'), ('zz-no-region'), ('zz-twice') $$, 'the region check reports empty, unknown and repeated regions');
@@ -69,7 +62,7 @@ select set_eq($$ select id from public.services_catalog where cancel_steps is no
   jsonb_typeof(cancel_steps) <> 'array' or exists (
     select 1 from jsonb_array_elements(case jsonb_typeof(cancel_steps) when 'array' then cancel_steps else '[]' end) e
     where jsonb_typeof(e -> 'en') is distinct from 'string' or jsonb_typeof(e -> 'fr') is distinct from 'string')) $$,
-  $$ values ('zz-bad-cat'), ('zz-bad-cat-case'), ('zz-dup-name'), ('zz-eu'), ('zz-no-region') $$,
+  $$ values ('Bad-Upper'), ('bad--double'), ('bad_underscore'), ('zz-eu'), ('zz-no-region') $$,
   'the cancel_steps check reports an object, bare strings, a missing fr, a non-text fr and a scalar');
 select set_eq($$ select id from public.service_plans where source_url is null or jsonb_typeof(features) <> 'object' $$,
   $$ values ('zz-array-features'), ('zz-no-source') $$, 'the plan check reports a missing source page and array features');

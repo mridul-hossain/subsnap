@@ -12,9 +12,10 @@ select is_empty($$ select id from public.services_catalog where id !~ '^[a-z0-9]
   'every service id is a lower-case kebab slug');
 select is_empty($$ select lower(name) from public.services_catalog group by 1 having count(*) > 1 $$,
   'no two services share a name');
-select is_empty($$ select id from public.services_catalog where category not in ('streaming-video', 'music', 'books',
-  'news', 'cloud-storage', 'software', 'security', 'gaming', 'health-fitness', 'food-delivery', 'shopping',
-  'education', 'telecom', 'utilities', 'dating', 'other') $$, 'every category is in the documented set');
+select is_empty($$ select id from public.services_catalog where category not in ('streaming-video', 'sports',
+  'live-tv', 'music', 'radio', 'audiobooks', 'books', 'news', 'cloud-storage', 'software', 'security', 'home-security',
+  'gaming', 'health-fitness', 'food-delivery', 'groceries', 'meal-kits', 'shopping', 'education', 'telecom',
+  'utilities', 'dating', 'bundle', 'other') $$, 'every category is in the documented set');
 select is_empty($$ select id from public.services_catalog where cardinality(regions) = 0
   or not regions <@ '{CA,US}' or cardinality(regions) <> cardinality(array(select distinct unnest(regions))) $$,
   'every service sells in CA, US or both, each listed once');
