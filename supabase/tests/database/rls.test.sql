@@ -11,9 +11,11 @@ insert into auth.users (id, email) values
   ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'a@example.test'),
   ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'b@example.test');
 
-insert into public.services_catalog (id, name, category) values ('netflix', 'Netflix', 'streaming');
+insert into public.services_catalog (id, name, category) values ('netflix', 'Netflix', 'streaming')
+  on conflict (id) do nothing; -- the seed may already hold it
 insert into public.service_plans (id, service_id, name, region, currency, amount_cents, cycle, tier_rank, last_verified_at)
-  values ('netflix-standard-ca-monthly', 'netflix', 'Standard', 'CA', 'CAD', 1899, 'monthly', 2, '2026-12-01');
+  values ('netflix-standard-ca-monthly', 'netflix', 'Standard', 'CA', 'CAD', 1899, 'monthly', 2, '2026-12-01')
+  on conflict (id) do nothing;
 insert into public.subscriptions (id, user_id, service_id, amount_cents, currency, cycle, next_renewal, billing_anchor)
   values ('11111111-1111-1111-1111-111111111111', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'netflix', 1899, 'CAD', 'monthly', '2027-01-05', '2026-12-01');
 insert into public.usage_checkins (id, user_id, subscription_id, frequency)

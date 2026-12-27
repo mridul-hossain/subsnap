@@ -1,0 +1,301 @@
+-- SubSnap catalog seed (S2-4). The owner edits this file; it is the only source of the catalog.
+-- Loaded by `npx supabase db reset` (local) and safe to run again: every insert is an upsert on id, so an edit here
+-- (name, category, regions, links, prices) replaces the row's values. Removing a row here does NOT delete it from
+-- the database (subscriptions may point at it): delete it by hand. Plain SQL only: the CLI seed runner sends the file
+-- as one batch, so psql commands such as \copy fail.
+--
+-- 1. Services: one row per service. Fill id, name, category, regions only.
+--    id       lower-case kebab slug, never changed once shipped (subscriptions reference it), e.g. 'disney-plus'
+--    name     official brand name as the provider writes it
+--    category one of: streaming-video, music, books, news, cloud-storage, software, security, gaming,
+--             health-fitness, food-delivery, shopping, education, telecom, utilities, dating, other
+--             (the "rotate" suggestion compares services in one category, so keep alternatives together)
+--    regions  '{CA,US}', '{CA}' or '{US}': where the provider sells it. "-- check:" notes are open questions.
+-- 2. Service details: add a row once you have checked the provider's own pages (never guess a link).
+--    Links are https only; cancel_steps is a JSON array of {"en": "...", "fr": "..."} steps;
+--    billed_via: direct | app_store | google_play | mixed; usage_measurable: phone_primary | partial | not_measurable.
+-- 3. Plans: one row per service x region x plan x cycle. A row loads only once amount_cents, source_url and
+--    last_verified_at are filled from the provider's page; a row with only some of them fails the seed on purpose.
+--    id '<service>-<plan>-<region>-<cycle>' e.g. 'netflix-standard-ca-monthly'; currency CAD | USD (what the
+--    provider charges in that region); cycle monthly | yearly; tier_rank 1 = cheapest tier of the service;
+--    amount_cents before tax as an integer (9.99 => 999); last_verified_at 'YYYY-MM-DD' (older than 90 days shows
+--    "about"); features JSON, e.g. '{"seats": 2, "max_quality": "hd", "ads": false}'; bundle_includes service ids,
+--    e.g. '{disney-plus,hulu}'. Copy the template row for each plan.
+
+insert into public.services_catalog (id, name, category, regions) values
+  -- streaming-video
+  ('netflix', 'Netflix', 'streaming-video', '{CA,US}'),
+  ('disney-plus', 'Disney+', 'streaming-video', '{CA,US}'),
+  ('prime-video', 'Prime Video', 'streaming-video', '{CA,US}'), -- check: also included in amazon-prime (bundle)
+  ('crave', 'Crave', 'streaming-video', '{CA}'),
+  ('apple-tv', 'Apple TV', 'streaming-video', '{CA,US}'), -- check: name (Apple TV+ was renamed Apple TV in 2025)
+  ('hbo-max', 'HBO Max', 'streaming-video', '{US}'), -- check: not sold in CA (HBO is on Crave)?
+  ('paramount-plus', 'Paramount+', 'streaming-video', '{CA,US}'),
+  ('peacock', 'Peacock', 'streaming-video', '{US}'),
+  ('hulu', 'Hulu', 'streaming-video', '{US}'), -- check: also in Disney+ bundles
+  ('youtube-premium', 'YouTube Premium', 'streaming-video', '{CA,US}'), -- check: includes youtube-music (bundle)
+  ('youtube-tv', 'YouTube TV', 'streaming-video', '{US}'),
+  ('sling-tv', 'Sling TV', 'streaming-video', '{US}'),
+  ('fubo', 'Fubo', 'streaming-video', '{CA,US}'), -- check: CA offer; 2025 merger with Hulu + Live TV
+  ('espn', 'ESPN', 'streaming-video', '{US}'), -- check: name (ESPN+ vs the 2025 ESPN app plans)
+  ('dazn', 'DAZN', 'streaming-video', '{CA,US}'),
+  ('tsn-plus', 'TSN+', 'streaming-video', '{CA}'),
+  ('sportsnet-plus', 'Sportsnet+', 'streaming-video', '{CA}'),
+  ('cbc-gem', 'CBC Gem', 'streaming-video', '{CA}'),
+  ('ici-tou-tv', 'ICI TOU.TV', 'streaming-video', '{CA}'),
+  ('club-illico', 'Club illico', 'streaming-video', '{CA}'),
+  ('britbox', 'BritBox', 'streaming-video', '{CA,US}'),
+  ('acorn-tv', 'Acorn TV', 'streaming-video', '{CA,US}'),
+  ('starz', 'STARZ', 'streaming-video', '{US}'), -- check: CA (sold as a channel add-on there?)
+  ('amc-plus', 'AMC+', 'streaming-video', '{CA,US}'), -- check: CA
+  ('shudder', 'Shudder', 'streaming-video', '{CA,US}'),
+  ('crunchyroll', 'Crunchyroll', 'streaming-video', '{CA,US}'),
+  ('mubi', 'MUBI', 'streaming-video', '{CA,US}'),
+  ('criterion-channel', 'The Criterion Channel', 'streaming-video', '{CA,US}'),
+  ('nba-league-pass', 'NBA League Pass', 'streaming-video', '{CA,US}'),
+  ('mlb-tv', 'MLB.TV', 'streaming-video', '{CA,US}'),
+  ('nfl-plus', 'NFL+', 'streaming-video', '{US}'),
+  -- music
+  ('spotify', 'Spotify', 'music', '{CA,US}'),
+  ('apple-music', 'Apple Music', 'music', '{CA,US}'),
+  ('youtube-music', 'YouTube Music', 'music', '{CA,US}'), -- check: duplicate of youtube-premium for its subscribers
+  ('amazon-music-unlimited', 'Amazon Music Unlimited', 'music', '{CA,US}'),
+  ('tidal', 'TIDAL', 'music', '{CA,US}'),
+  ('deezer', 'Deezer', 'music', '{CA,US}'),
+  ('siriusxm', 'SiriusXM', 'music', '{CA,US}'),
+  ('pandora', 'Pandora', 'music', '{US}'),
+  ('soundcloud', 'SoundCloud', 'music', '{CA,US}'), -- check: name of the paid plan (Go+)
+  -- books
+  ('audible', 'Audible', 'books', '{CA,US}'),
+  ('kindle-unlimited', 'Kindle Unlimited', 'books', '{CA,US}'),
+  ('kobo-plus', 'Kobo Plus', 'books', '{CA,US}'), -- check: US
+  ('everand', 'Everand', 'books', '{CA,US}'), -- check: name (formerly Scribd)
+  -- news
+  ('new-york-times', 'The New York Times', 'news', '{CA,US}'),
+  ('the-athletic', 'The Athletic', 'news', '{CA,US}'), -- check: included in NYT All Access (bundle)
+  ('washington-post', 'The Washington Post', 'news', '{CA,US}'),
+  ('wall-street-journal', 'The Wall Street Journal', 'news', '{CA,US}'),
+  ('financial-times', 'Financial Times', 'news', '{CA,US}'),
+  ('the-economist', 'The Economist', 'news', '{CA,US}'),
+  ('the-new-yorker', 'The New Yorker', 'news', '{CA,US}'),
+  ('the-atlantic', 'The Atlantic', 'news', '{CA,US}'),
+  ('bloomberg', 'Bloomberg', 'news', '{CA,US}'),
+  ('globe-and-mail', 'The Globe and Mail', 'news', '{CA}'),
+  ('toronto-star', 'Toronto Star', 'news', '{CA}'),
+  ('national-post', 'National Post', 'news', '{CA}'),
+  ('le-devoir', 'Le Devoir', 'news', '{CA}'),
+  ('apple-news-plus', 'Apple News+', 'news', '{CA,US}'),
+  -- cloud-storage
+  ('icloud-plus', 'iCloud+', 'cloud-storage', '{CA,US}'),
+  ('google-one', 'Google One', 'cloud-storage', '{CA,US}'), -- check: AI plans renamed Google AI Pro
+  ('dropbox', 'Dropbox', 'cloud-storage', '{CA,US}'),
+  ('backblaze', 'Backblaze', 'cloud-storage', '{CA,US}'),
+  ('sync-com', 'Sync.com', 'cloud-storage', '{CA,US}'),
+  -- software
+  ('microsoft-365', 'Microsoft 365', 'software', '{CA,US}'), -- check: includes OneDrive storage (bundle)
+  ('adobe-creative-cloud', 'Adobe Creative Cloud', 'software', '{CA,US}'),
+  ('adobe-acrobat', 'Adobe Acrobat', 'software', '{CA,US}'), -- check: included in some Creative Cloud plans
+  ('canva', 'Canva', 'software', '{CA,US}'),
+  ('chatgpt', 'ChatGPT', 'software', '{CA,US}'),
+  ('claude', 'Claude', 'software', '{CA,US}'),
+  ('notion', 'Notion', 'software', '{CA,US}'),
+  ('grammarly', 'Grammarly', 'software', '{CA,US}'),
+  ('quickbooks', 'QuickBooks', 'software', '{CA,US}'),
+  ('ynab', 'YNAB', 'software', '{CA,US}'),
+  -- security
+  ('nordvpn', 'NordVPN', 'security', '{CA,US}'),
+  ('expressvpn', 'ExpressVPN', 'security', '{CA,US}'),
+  ('proton', 'Proton', 'security', '{CA,US}'),
+  ('1password', '1Password', 'security', '{CA,US}'),
+  ('lastpass', 'LastPass', 'security', '{CA,US}'),
+  ('bitwarden', 'Bitwarden', 'security', '{CA,US}'),
+  ('norton', 'Norton 360', 'security', '{CA,US}'), -- check: name (Norton 360 vs Norton)
+  ('mcafee', 'McAfee', 'security', '{CA,US}'),
+  -- gaming
+  ('xbox-game-pass', 'Xbox Game Pass', 'gaming', '{CA,US}'), -- check: Ultimate includes ea-play (bundle)
+  ('playstation-plus', 'PlayStation Plus', 'gaming', '{CA,US}'),
+  ('nintendo-switch-online', 'Nintendo Switch Online', 'gaming', '{CA,US}'),
+  ('ea-play', 'EA Play', 'gaming', '{CA,US}'),
+  ('ubisoft-plus', 'Ubisoft+', 'gaming', '{CA,US}'),
+  ('apple-arcade', 'Apple Arcade', 'gaming', '{CA,US}'),
+  ('google-play-pass', 'Google Play Pass', 'gaming', '{CA,US}'),
+  ('geforce-now', 'GeForce NOW', 'gaming', '{CA,US}'),
+  ('discord-nitro', 'Discord Nitro', 'gaming', '{CA,US}'),
+  ('roblox-premium', 'Roblox Premium', 'gaming', '{CA,US}'),
+  -- health-fitness
+  ('peloton', 'Peloton', 'health-fitness', '{CA,US}'),
+  ('strava', 'Strava', 'health-fitness', '{CA,US}'),
+  ('apple-fitness-plus', 'Apple Fitness+', 'health-fitness', '{CA,US}'),
+  ('fitbit-premium', 'Fitbit Premium', 'health-fitness', '{CA,US}'), -- check: name after Google's changes
+  ('myfitnesspal', 'MyFitnessPal', 'health-fitness', '{CA,US}'),
+  ('noom', 'Noom', 'health-fitness', '{CA,US}'),
+  ('calm', 'Calm', 'health-fitness', '{CA,US}'),
+  ('headspace', 'Headspace', 'health-fitness', '{CA,US}'),
+  ('goodlife-fitness', 'GoodLife Fitness', 'health-fitness', '{CA}'),
+  ('planet-fitness', 'Planet Fitness', 'health-fitness', '{CA,US}'),
+  ('anytime-fitness', 'Anytime Fitness', 'health-fitness', '{CA,US}'),
+  -- food-delivery
+  ('uber-one', 'Uber One', 'food-delivery', '{CA,US}'),
+  ('doordash-dashpass', 'DashPass', 'food-delivery', '{CA,US}'), -- check: name (DashPass vs DoorDash DashPass)
+  ('skipthedishes', 'SkipTheDishes', 'food-delivery', '{CA}'), -- check: name of the membership (Skip+)
+  ('instacart-plus', 'Instacart+', 'food-delivery', '{CA,US}'),
+  ('grubhub-plus', 'Grubhub+', 'food-delivery', '{US}'),
+  ('hellofresh', 'HelloFresh', 'food-delivery', '{CA,US}'),
+  ('chefs-plate', 'Chefs Plate', 'food-delivery', '{CA}'),
+  ('blue-apron', 'Blue Apron', 'food-delivery', '{US}'),
+  -- shopping
+  ('amazon-prime', 'Amazon Prime', 'shopping', '{CA,US}'), -- check: includes prime-video (bundle)
+  ('walmart-plus', 'Walmart+', 'shopping', '{US}'),
+  ('costco', 'Costco', 'shopping', '{CA,US}'),
+  ('sams-club', 'Sam''s Club', 'shopping', '{US}'),
+  ('target-circle-360', 'Target Circle 360', 'shopping', '{US}'),
+  ('pc-insiders', 'PC Insiders', 'shopping', '{CA}'), -- check: still offered, name
+  -- education
+  ('duolingo', 'Duolingo', 'education', '{CA,US}'),
+  ('babbel', 'Babbel', 'education', '{CA,US}'),
+  ('rosetta-stone', 'Rosetta Stone', 'education', '{CA,US}'),
+  ('masterclass', 'MasterClass', 'education', '{CA,US}'),
+  ('coursera', 'Coursera', 'education', '{CA,US}'),
+  ('skillshare', 'Skillshare', 'education', '{CA,US}'),
+  -- telecom
+  ('rogers', 'Rogers', 'telecom', '{CA}'),
+  ('bell', 'Bell', 'telecom', '{CA}'),
+  ('telus', 'TELUS', 'telecom', '{CA}'),
+  ('fido', 'Fido', 'telecom', '{CA}'),
+  ('koodo', 'Koodo', 'telecom', '{CA}'),
+  ('virgin-plus', 'Virgin Plus', 'telecom', '{CA}'),
+  ('freedom-mobile', 'Freedom Mobile', 'telecom', '{CA}'),
+  ('videotron', 'Vidéotron', 'telecom', '{CA}'),
+  ('public-mobile', 'Public Mobile', 'telecom', '{CA}'),
+  ('verizon', 'Verizon', 'telecom', '{US}'),
+  ('att', 'AT&T', 'telecom', '{US}'),
+  ('t-mobile', 'T-Mobile', 'telecom', '{US}'),
+  ('xfinity', 'Xfinity', 'telecom', '{US}'),
+  ('spectrum', 'Spectrum', 'telecom', '{US}'),
+  -- utilities (CA only: US utilities are too local for a shared catalog)
+  ('hydro-one', 'Hydro One', 'utilities', '{CA}'),
+  ('bc-hydro', 'BC Hydro', 'utilities', '{CA}'),
+  ('hydro-quebec', 'Hydro-Québec', 'utilities', '{CA}'),
+  -- dating
+  ('tinder', 'Tinder', 'dating', '{CA,US}'),
+  ('bumble', 'Bumble', 'dating', '{CA,US}'),
+  ('hinge', 'Hinge', 'dating', '{CA,US}'),
+  ('match', 'Match', 'dating', '{CA,US}'),
+  -- other
+  ('apple-one', 'Apple One', 'other', '{CA,US}'), -- check: bundle of apple-music, apple-tv, icloud-plus, ...
+  ('linkedin-premium', 'LinkedIn Premium', 'other', '{CA,US}'),
+  ('x-premium', 'X Premium', 'other', '{CA,US}'),
+  ('snapchat-plus', 'Snapchat+', 'other', '{CA,US}'),
+  ('ring', 'Ring', 'other', '{CA,US}'), -- check: plan name (Ring Protect / Ring Home)
+  ('nest-aware', 'Nest Aware', 'other', '{CA,US}'), -- check: renamed Google Home Premium (2025)?
+  ('simplisafe', 'SimpliSafe', 'other', '{US}'),
+  ('caa', 'CAA', 'other', '{CA}'),
+  ('aaa', 'AAA', 'other', '{US}')
+on conflict (id) do update set name = excluded.name, category = excluded.category, regions = excluded.regions;
+
+-- Service details (owner): copy the commented example, one row per checked service. The first row only keeps the
+-- list valid while it is empty (a null id matches nothing).
+-- ('netflix', 'https://...', 'https://...', 'https://...', 'https://...', 'https://...',
+--  '[{"en": "Open Account", "fr": "Ouvrez Compte"}]', 'mixed', 'com.netflix.mediaclient', 'partial'),
+update public.services_catalog s set
+  logo_url = d.logo_url, cancel_url_en = d.cancel_url_en, cancel_url_fr = d.cancel_url_fr,
+  manage_plan_url_en = d.manage_plan_url_en, manage_plan_url_fr = d.manage_plan_url_fr,
+  cancel_steps = d.cancel_steps::jsonb, billed_via = d.billed_via, android_package = d.android_package,
+  usage_measurable = coalesce(d.usage_measurable, 'partial')
+from (values
+  (null, null, null, null, null, null, null, null, null, null)
+) as d (id, logo_url, cancel_url_en, cancel_url_fr, manage_plan_url_en, manage_plan_url_fr, cancel_steps,
+        billed_via, android_package, usage_measurable)
+where s.id = d.id;
+
+-- Plans (owner): template for the top 40 services, one row per region they sell in. Untouched rows are skipped.
+insert into public.service_plans (id, service_id, region, currency, name, cycle, tier_rank, amount_cents,
+  source_url, last_verified_at, features, bundle_includes, price_excludes_tax, active)
+select id, service_id, region, currency, name, cycle, tier_rank::int, amount_cents::int,
+  -- A missing source_url on a started row fails the table's https check instead of loading silently.
+  coalesce(source_url, 'missing'), last_verified_at::date, coalesce(features::jsonb, '{}'),
+  coalesce(bundle_includes::text[], '{}'), coalesce(price_excludes_tax::boolean, true), coalesce(active::boolean, true)
+from (values
+  -- (id, service_id, region, currency, name, cycle, tier_rank, amount_cents, source_url, last_verified_at,
+  --  features, bundle_includes, price_excludes_tax, active)
+  (null, 'netflix', 'CA', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'netflix', 'US', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'disney-plus', 'CA', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'disney-plus', 'US', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'amazon-prime', 'CA', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'amazon-prime', 'US', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'crave', 'CA', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'apple-tv', 'CA', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'apple-tv', 'US', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'hbo-max', 'US', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'paramount-plus', 'CA', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'paramount-plus', 'US', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'peacock', 'US', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'hulu', 'US', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'youtube-premium', 'CA', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'youtube-premium', 'US', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'youtube-tv', 'US', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'dazn', 'CA', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'dazn', 'US', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'spotify', 'CA', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'spotify', 'US', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'apple-music', 'CA', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'apple-music', 'US', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'amazon-music-unlimited', 'CA', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'amazon-music-unlimited', 'US', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'siriusxm', 'CA', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'siriusxm', 'US', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'audible', 'CA', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'audible', 'US', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'kindle-unlimited', 'CA', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'kindle-unlimited', 'US', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'new-york-times', 'CA', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'new-york-times', 'US', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'globe-and-mail', 'CA', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'icloud-plus', 'CA', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'icloud-plus', 'US', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'google-one', 'CA', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'google-one', 'US', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'dropbox', 'CA', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'dropbox', 'US', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'microsoft-365', 'CA', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'microsoft-365', 'US', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'adobe-creative-cloud', 'CA', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'adobe-creative-cloud', 'US', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'canva', 'CA', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'canva', 'US', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'chatgpt', 'CA', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'chatgpt', 'US', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'nordvpn', 'CA', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'nordvpn', 'US', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'xbox-game-pass', 'CA', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'xbox-game-pass', 'US', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'playstation-plus', 'CA', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'playstation-plus', 'US', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'nintendo-switch-online', 'CA', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'nintendo-switch-online', 'US', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'peloton', 'CA', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'peloton', 'US', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'strava', 'CA', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'strava', 'US', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'uber-one', 'CA', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'uber-one', 'US', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'doordash-dashpass', 'CA', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'doordash-dashpass', 'US', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'instacart-plus', 'CA', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'instacart-plus', 'US', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'costco', 'CA', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'costco', 'US', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'walmart-plus', 'US', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'duolingo', 'CA', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'duolingo', 'US', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'apple-one', 'CA', null, null, null, null, null, null, null, null, null, null, null),
+  (null, 'apple-one', 'US', null, null, null, null, null, null, null, null, null, null, null)
+) as p (id, service_id, region, currency, name, cycle, tier_rank, amount_cents, source_url, last_verified_at,
+        features, bundle_includes, price_excludes_tax, active)
+where num_nonnulls(amount_cents, source_url, last_verified_at) > 0
+on conflict (id) do update set service_id = excluded.service_id, region = excluded.region,
+  currency = excluded.currency, name = excluded.name, cycle = excluded.cycle, tier_rank = excluded.tier_rank,
+  amount_cents = excluded.amount_cents, source_url = excluded.source_url, last_verified_at = excluded.last_verified_at,
+  features = excluded.features, bundle_includes = excluded.bundle_includes,
+  price_excludes_tax = excluded.price_excludes_tax, active = excluded.active;
