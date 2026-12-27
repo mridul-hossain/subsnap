@@ -90,7 +90,15 @@ test.each<[string, Record<string, unknown>]>([
   ].flatMap((col): [string, Record<string, unknown>][] => [
     [`${col} over http`, { [col]: 'http://example.test' }],
     [`${col} as javascript:`, { [col]: 'javascript:alert(1)' }],
+    [
+      `${col} as upper-case HTTPS (the server's LIKE is case-sensitive)`,
+      { [col]: 'HTTPS://a.test' },
+    ],
   ]),
+  ['an unknown billed_via', { billed_via: 'paypal' }],
+  ['an unknown usage_measurable', { usage_measurable: 'always' }],
+  ['cancel_steps as an object', { cancel_steps: '{"steps":[]}' }],
+  ['cancel_steps as a string', { cancel_steps: '"Open"' }],
 ])('catalog service rejects %s', (_, o) => {
   expect(() => insertRow(db, 'catalog_services', service(o))).toThrow(REJECTED);
 });
@@ -103,6 +111,52 @@ test.each<[string, Record<string, unknown>]>([
 ])('catalog plan rejects %s', (_, o) => {
   insertRow(db, 'catalog_services', service({ id: 'svc' }));
   expect(() => insertRow(db, 'catalog_plans', plan(o))).toThrow(REJECTED);
+});
+
+test('every server value of billed_via and usage_measurable is accepted', () => {
+  for (const billed_via of ['direct', 'app_store', 'google_play', 'mixed', null])
+    insertRow(db, 'catalog_services', service({ billed_via }));
+  for (const usage_measurable of ['phone_primary', 'partial', 'not_measurable'])
+    insertRow(db, 'catalog_services', service({ usage_measurable }));
+  expect(db.getAllSync('SELECT id FROM catalog_services')).toHaveLength(8);
+});
+
+type Kind = 'text' | 'url' | 'array' | 'object';
+// A value of exactly `len` characters of each kind.
+const sized = (kind: Kind, len: number) =>
+  ({
+    text: 'x'.repeat(len),
+    url: `https://${'a'.repeat(len - 8)}`,
+    array: `["${'a'.repeat(len - 4)}"]`,
+    object: `{"a":"${'a'.repeat(len - 8)}"}`,
+  })[kind];
+const urls = [
+  'logo_url',
+  'cancel_url_en',
+  'cancel_url_fr',
+  'manage_plan_url_en',
+  'manage_plan_url_fr',
+];
+test.each<[string, string, Kind, number]>([
+  ...['id', 'name', 'category', 'android_package'].map((c): [string, string, Kind, number] => [
+    'catalog_services',
+    c,
+    'text',
+    200,
+  ]),
+  ...urls.map((c): [string, string, Kind, number] => ['catalog_services', c, 'url', 2048]),
+  ['catalog_services', 'cancel_steps', 'array', 8192],
+  ['catalog_services', 'regions', 'array', 200],
+  ['catalog_plans', 'id', 'text', 200],
+  ['catalog_plans', 'name', 'text', 200],
+  ['catalog_plans', 'source_url', 'url', 2048],
+  ['catalog_plans', 'features', 'object', 8192],
+  ['catalog_plans', 'bundle_includes', 'array', 8192],
+])('%s.%s takes %s up to %i characters', (table, col, kind, cap) => {
+  if (table === 'catalog_plans') insertRow(db, 'catalog_services', service({ id: 'svc' }));
+  const row = table === 'catalog_plans' ? plan : service;
+  expect(() => insertRow(db, table, row({ [col]: sized(kind, cap) }))).not.toThrow();
+  expect(() => insertRow(db, table, row({ [col]: sized(kind, cap + 1) }))).toThrow(REJECTED);
 });
 
 test('https links and NULL links are accepted', () => {

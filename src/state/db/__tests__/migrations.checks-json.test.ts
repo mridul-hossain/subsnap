@@ -104,7 +104,7 @@ test.each(['null', 'true', '1', '"{}"', '[{}]'])('needs rejects the non-object %
   expect(() => insertRow(db, 'subscriptions', sub({ needs }))).toThrow(REJECTED);
 });
 
-// The server checks the catalog; locally only NOT NULL and strict JSON (what JSON.parse can read) guard it.
+// Catalog JSON is strict JSON (what JSON.parse can read); shapes and caps: migrations.v2.test.ts.
 const catalogJson = ['regions', 'cancel_steps', 'features', 'bundle_includes'] as const;
 type CatalogJson = (typeof catalogJson)[number];
 const insertCatalog = (col: CatalogJson, value: unknown) => {
@@ -160,7 +160,7 @@ test.each<[CatalogJson, string]>([
   ['regions', ' [ "CA" ,\r\n "US" ] '],
   ['regions', '[]'],
   ['cancel_steps', '\n[\t{"en":"Ouvrir \\u00e9","fr":"Ouvrir é"}\n]'],
-  ['cancel_steps', '{"steps":[]}'],
+  ['cancel_steps', '["Open","Ouvrir"]'],
   ['features', ' { "ads" : false , "hd" : true } '],
   ['features', '{}'],
   ['bundle_includes', '\t[ "svc" ]\r\n'],
