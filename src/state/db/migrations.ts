@@ -105,7 +105,61 @@ CREATE TABLE sync_queue (
 ) STRICT;
 `;
 
-export const MIGRATIONS: readonly string[] = [V1];
+// GLOB is case-sensitive like the server's LIKE ('HTTPS://' fails both); SQLite's LIKE is not.
+const link = (col: string) =>
+  `${col} IS NULL OR (${col} GLOB 'https://*' AND length(${col}) <= 2048)`;
+const short = (col: string) => `length(${col}) <= 200`;
+const json = (col: string, type: 'array' | 'object', max: number) =>
+  `json_valid(${col}) AND json_type(${col}) = '${type}' AND length(${col}) <= ${max}`;
+
+// S2-5: SQLite cannot add a CHECK to a column, so the two catalog tables are rebuilt with the fetched_at format,
+// JSON shapes, https links, the server's enums and length caps. They only ever hold a cache of the server catalog
+// (nothing references them and no writer shipped before this), so they are dropped: an empty cache is refreshed
+// at launch. cancel_steps: a CHECK cannot look inside each step (no subqueries), so S2-6 must check that every
+// step is a string and render the steps as plain text.
+const V2 = `
+DROP TABLE catalog_plans;
+DROP TABLE catalog_services;
+
+CREATE TABLE catalog_services (
+  id TEXT PRIMARY KEY NOT NULL CHECK (${short('id')}),
+  name TEXT NOT NULL CHECK (${short('name')}),
+  category TEXT NOT NULL CHECK (${short('category')}),
+  logo_url TEXT CHECK (${link('logo_url')}),
+  cancel_url_en TEXT CHECK (${link('cancel_url_en')}),
+  cancel_url_fr TEXT CHECK (${link('cancel_url_fr')}),
+  cancel_steps TEXT CHECK (cancel_steps IS NULL OR (${json('cancel_steps', 'array', 8192)})),
+  manage_plan_url_en TEXT CHECK (${link('manage_plan_url_en')}),
+  manage_plan_url_fr TEXT CHECK (${link('manage_plan_url_fr')}),
+  billed_via TEXT CHECK (billed_via IN ('direct', 'app_store', 'google_play', 'mixed')),
+  android_package TEXT CHECK (${short('android_package')}),
+  usage_measurable TEXT NOT NULL
+    CHECK (usage_measurable IN ('phone_primary', 'partial', 'not_measurable')),
+  regions TEXT NOT NULL CHECK (${json('regions', 'array', 200)}),
+  fetched_at TEXT NOT NULL CHECK (${instant('fetched_at')})
+) STRICT;
+
+CREATE TABLE catalog_plans (
+  id TEXT PRIMARY KEY NOT NULL CHECK (${short('id')}),
+  service_id TEXT NOT NULL REFERENCES catalog_services (id) ON DELETE CASCADE,
+  name TEXT NOT NULL CHECK (${short('name')}),
+  region TEXT NOT NULL CHECK (region IN ('CA', 'US')),
+  currency TEXT NOT NULL CHECK (currency IN ('CAD', 'USD')),
+  amount_cents INTEGER NOT NULL CHECK (amount_cents BETWEEN 0 AND 2147483647),
+  cycle TEXT NOT NULL CHECK (cycle IN ('monthly', 'yearly')),
+  tier_rank INTEGER NOT NULL,
+  features TEXT NOT NULL DEFAULT '{}' CHECK (${json('features', 'object', 8192)}),
+  bundle_includes TEXT NOT NULL DEFAULT '[]' CHECK (${json('bundle_includes', 'array', 8192)}),
+  price_excludes_tax INTEGER NOT NULL DEFAULT 1 CHECK (price_excludes_tax IN (0, 1)),
+  source_url TEXT CHECK (${link('source_url')}),
+  last_verified_at TEXT NOT NULL CHECK (last_verified_at IS date(last_verified_at)),
+  active INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0, 1)),
+  fetched_at TEXT NOT NULL CHECK (${instant('fetched_at')})
+) STRICT;
+CREATE INDEX catalog_plans_service_idx ON catalog_plans (service_id);
+`;
+
+export const MIGRATIONS: readonly string[] = [V1, V2];
 
 /** Applies the pending migrations, each in its own transaction together with its user_version bump. */
 export function migrate(db: SQLiteDatabase, migrations: readonly string[] = MIGRATIONS) {
