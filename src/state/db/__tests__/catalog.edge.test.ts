@@ -84,7 +84,7 @@ describe('row-count check', () => {
   ])('services count %s', async (_, count, status) => {
     await seed();
     const before = all();
-    const r = await refreshCatalogIfStale(db, fake(ok(two, count), ok([])).client, NOW);
+    const r = await refreshCatalogIfStale(db, fake(ok(two, count), ok([plan()])).client, NOW);
     expect(r).toEqual({ status, skipped: 0 });
     if (status === 'failed') expect(all()).toEqual(before);
     else expect(ids('catalog_services')).toEqual(['netflix', 'spotify']);
@@ -106,11 +106,12 @@ describe('row-count check', () => {
     else expect(ids('catalog_plans')).toEqual(['netflix-basic', 'netflix-std']);
   });
 
-  it('an empty plans list with count 0 is a real (empty) plans list', async () => {
+  it('an empty plans list with count 0 fails and keeps the cache', async () => {
     await seed();
+    const before = all();
     const r = await refreshCatalogIfStale(db, fake(ok([svc()]), ok([], 0)).client, NOW);
-    expect(r).toEqual({ status: 'refreshed', skipped: 0 });
-    expect(ids('catalog_plans')).toEqual([]);
+    expect(r).toEqual({ status: 'failed', skipped: 0 });
+    expect(all()).toEqual(before);
   });
 
   test.each([
@@ -181,10 +182,15 @@ describe('bad values from the server are skipped, the rest is written', () => {
 describe('removed services', () => {
   it('a cached plan goes with its service when the server drops the service', async () => {
     await seed();
-    const r = await refreshCatalogIfStale(db, fake(ok([svc({ id: 'spotify' })])).client, NOW);
+    const spotify = ok([plan({ id: 'spotify-premium', service_id: 'spotify' })]);
+    const r = await refreshCatalogIfStale(
+      db,
+      fake(ok([svc({ id: 'spotify' })]), spotify).client,
+      NOW,
+    );
     expect(r).toEqual({ status: 'refreshed', skipped: 0 });
     expect(ids('catalog_services')).toEqual(['spotify']);
-    expect(ids('catalog_plans')).toEqual([]);
+    expect(ids('catalog_plans')).toEqual(['spotify-premium']);
   });
 
   it('a cached plan goes with its service even if the server still lists the plan', async () => {
@@ -197,27 +203,55 @@ describe('removed services', () => {
   });
 });
 
-// Decision from the code: an all-skipped list is a replace in which nothing could be written. Rows the server
-// still lists keep their cached version, so a cache is never wiped by bad rows; fetched_at is not moved, so
-// the cache stays stale and the next launch tries again.
+// Every service row skipped: the whole refresh rolls back ('failed', skipped = the services skipped), so bad
+// rows never wipe or change the cache; fetched_at does not move, so the next launch tries again.
 describe('every service row skipped', () => {
   const badAll = ok([svc({ regions: null }), svc({ id: 'spotify', logo_url: 'http://x.test' })]);
 
-  it('keeps the cached rows the server still lists, and stays stale', async () => {
+  it('fails and keeps the cache unchanged, and stays stale', async () => {
     await seed();
-    const [services] = all();
+    const before = all();
     const r = await refreshCatalogIfStale(db, fake(badAll, ok([plan()])).client, NOW);
-    expect(r).toEqual({ status: 'refreshed', skipped: 2 });
-    expect(all()[0]).toEqual(services);
-    expect(ids('catalog_plans')).toEqual(['netflix-basic']);
+    expect(r).toEqual({ status: 'failed', skipped: 2 });
+    expect(all()).toEqual(before);
     expect(catalogFetchedAt(db)).toBe(OLD.toISOString());
   });
 
-  it('on an empty cache writes nothing (plans fail their service) and stays stale', async () => {
+  it('the rollback leaves changed, new and removed plans and their fetched_at as they were', async () => {
+    await seed();
+    const before = all();
+    const plans = ok([plan({ name: 'Basic v2', amount_cents: 1 }), plan({ id: 'new-plan' })]);
+    const r = await refreshCatalogIfStale(db, fake(badAll, plans).client, NOW);
+    expect(r).toEqual({ status: 'failed', skipped: 2 });
+    expect(all()).toEqual(before);
+    expect(expo.getAllSync('SELECT name, amount_cents, fetched_at FROM catalog_plans')).toEqual([
+      { name: 'Basic', amount_cents: 1234, fetched_at: OLD.toISOString() },
+    ]);
+  });
+
+  it('on an empty cache writes nothing and stays stale', async () => {
     const r = await refreshCatalogIfStale(db, fake(badAll, ok([plan()])).client, NOW);
-    expect(r).toEqual({ status: 'refreshed', skipped: 3 });
+    expect(r).toEqual({ status: 'failed', skipped: 2 });
     expect(all()).toEqual([[], []]);
     expect(catalogFetchedAt(db)).toBeNull();
+  });
+
+  it('with one service written, the rest skipped, it is refreshed and counts every skipped row', async () => {
+    await seed();
+    const services = ok([
+      svc({ id: 'bad1', regions: null }),
+      svc(),
+      svc({ id: 'bad2', name: null }),
+    ]);
+    // The plan of a skipped (never cached) service fails its foreign key: skipped too.
+    const plans = ok([plan({ name: 'Basic v2' }), plan({ id: 'bad1-p', service_id: 'bad1' })]);
+    const r = await refreshCatalogIfStale(db, fake(services, plans).client, NOW);
+    expect(r).toEqual({ status: 'refreshed', skipped: 3 });
+    expect(ids('catalog_services')).toEqual(['netflix']);
+    expect(expo.getAllSync('SELECT id, name FROM catalog_plans')).toEqual([
+      { id: 'netflix-basic', name: 'Basic v2' },
+    ]);
+    expect(catalogFetchedAt(db)).toBe(NOW.toISOString());
   });
 });
 
@@ -335,7 +369,12 @@ describe('refreshCatalogAtLaunch', () => {
   });
 
   it('a fresh cache is not fetched', async () => {
-    await refreshCatalogIfStale(db, fake(ok([svc()])).client, new Date());
+    const seeded = await refreshCatalogIfStale(
+      db,
+      fake(ok([svc()]), ok([plan()])).client,
+      new Date(),
+    );
+    expect(seeded.status).toBe('refreshed');
     const { client, from } = fake(ok([svc()]));
     const { refresh } = load(client, () => db);
     expect(await refresh()).toEqual({ status: 'fresh', skipped: 0 });
