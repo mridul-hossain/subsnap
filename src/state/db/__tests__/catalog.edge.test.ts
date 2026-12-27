@@ -291,21 +291,16 @@ describe('no row values leave the module', () => {
 
   it('a database error while writing does not reject or carry the row', async () => {
     const logs = spies();
-    // A row that throws on read stands in for any unexpected error inside the transaction.
-    const r = await refreshCatalogIfStale(
-      db,
-      fake(
-        ok([
-          {
-            get id(): string {
-              throw new Error('Netflix 1234');
-            },
-          },
-        ]),
-      ).client,
-      NOW,
-    );
+    // A row that throws on read stands in for any unexpected error inside the transaction (it throws again
+    // after its savepoint, when the ids of the rows to keep are collected); the valid rows keep that path.
+    const broken = {
+      get id(): string {
+        throw new Error('Netflix 1234');
+      },
+    };
+    const r = await refreshCatalogIfStale(db, fake(ok([svc()]), ok([plan(), broken])).client, NOW);
     expect(r).toEqual({ status: 'failed', skipped: 0 });
+    expect(all()).toEqual([[], []]);
     for (const spy of logs) expect(spy).not.toHaveBeenCalled();
   });
 });
