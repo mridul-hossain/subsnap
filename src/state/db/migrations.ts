@@ -116,7 +116,7 @@ const json = (col: string, type: 'array' | 'object', max: number) =>
 // JSON shapes, https links, the server's enums and length caps. They only ever hold a cache of the server catalog
 // (nothing references them and no writer shipped before this), so they are dropped: an empty cache is refreshed
 // at launch. cancel_steps: a CHECK cannot look inside each step (no subqueries), so S2-6 must check that every
-// step is a string and render the steps as plain text.
+// step is an { "en": string, "fr": string } object and render the steps as plain text.
 const V2 = `
 DROP TABLE catalog_plans;
 DROP TABLE catalog_services;
