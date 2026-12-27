@@ -3,14 +3,16 @@
 > Read this first in every session. Update it before you stop (and whenever the usage guard fires).
 > Completed sprints: `docs/handoff/archive/sprint-NN.md` (frozen). Each sprint runs in a new conversation.
 
-- **Status:** ACTIVE (S2-3 merged; next S2-5; resume at "Next" 1)  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
-- **Updated:** 2026-12-26 (S2-1 done: PRs #48–#50; S2-2 done: #45; v0.1.0 released; backup off: #54; S2-3 done: #57–#61)
+- **Status:** ACTIVE (S2-5 code merged, wiring pending; next S2-4 with the owner, then S2-6/S2-7; resume at "Next" 1)  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
+- **Updated:** 2026-12-27 (S2-1 done: PRs #48–#50; S2-2 done: #45; v0.1.0 released; backup off: #54; S2-3 done: #57–#61; S2-5 code: #63–#66)
 - **Sprint:** 2 — Core tracking and catalog (weeks 5–6). Goal: add, edit and list subscriptions offline. Exit: 10
   subscriptions added offline sync to a second device. Board: `docs/sprints/sprint-02.md` (S2-1 to S2-9).
 - **Branches in flight:** none. Keep, never merge: `feat/s2-3-local-db` (0346175)
   and `feat/s2-3-local-db-access` (f864db3), the S2-3 history the PRs copy their files from, plus `feat/s2-1-billing` (tests-only round the owner approved),
   `test/s2-1-billing-properties` (superseded by `chore/s2-1-billing-properties`, PR #50), local
-  `test/s2-1-billing-properties-draft` and `tester/*` branches (incl. `tester/s2-3-*`), `feat/s1-7-signin-polish` (0b512b6).
+  `test/s2-1-billing-properties-draft` and `tester/*` branches (incl. `tester/s2-3-*`, `tester/s2-5-a`, `tester/s2-5-b`),
+  `feat/s1-7-signin-polish` (0b512b6), and the four S2-5 PR branches. Worktrees kept (clean): `tester-s2-5`,
+  `review-s2-5` (both at 2fa1839), `agent-a98cb709274370f81` (`feat/s2-5-catalog-cache`, 4006769).
   Main's history was rewritten once on 2026-12-22: never merge a branch based on the old history.
 - **Repo:** https://github.com/mridul-hossain/subsnap (public; `main` protected: PR + `Typecheck, lint, test` required, merge commits only, no force-push or deletion; ruleset "Release tags are permanent": `v*` tags can be created but never moved or deleted, no bypass) · CI: `CI` (every PR/main), `DB` (supabase/** only)
 - **Emulator safety:** on this emulator `adb shell input tap` bypasses TalkBack and presses controls directly: never tap
@@ -40,7 +42,27 @@
   `subsnap-staging` (ref `dviabtnikdpdhddmmzeg`, Canada Central), EAS project and Android dev build.
 
 ## Next (in order)
-1. S2-3 done 2026-12-26: PRs #57–#61, merged back to back (CI and every review green). Main's `src/state/db`
+1. S2-5 code merged 2026-12-27: PRs #63–#66, back to back, CI green on each (code review GO on all four, security
+   GO after a fix round, observer GO; main's `src` equals the tested 2fa1839). `refreshCatalogAtLaunch()`
+   (`src/state/db/catalog.ts`) refreshes when the cache is 7+ days old, keeps the old cache offline, on any error,
+   on an empty services or plans list, on a count mismatch, or when no service row could be written; one attempt
+   per launch, never rejects, logs nothing. Migration 2 rebuilt the catalog tables with `fetched_at` ISO, https-only
+   (`GLOB`, case-sensitive) links, server enums, JSON shapes and length caps (local only: the server has no caps,
+   so an over-long server value is skipped on the phone).
+   Still open, in order:
+   - **Wiring (closes S2-5):** nothing calls `refreshCatalogAtLaunch()`. Frontend: call it once from the root
+     layout after the first render (`void refreshCatalogAtLaunch()`), with S2-6.
+   - **S2-4 unblocks the cache:** an empty plans list means `failed`, so nothing is cached until plans are seeded.
+   - **`cancel_steps` shape is undecided:** the server column is plain `jsonb`, migration 2's comment says "each step
+     a string", the tests use `[{ "en": …, "fr": … }]`. Decide in S2-4 (seed) and S2-6 (render); S2-6 must check
+     each step's shape and render plain text only.
+   - **S2-6 links:** re-parse every catalog link with `new URL()`, require `protocol === 'https:'` before opening.
+   - **Measure on a device after S2-4:** drizzle's unfinalized statements (about 3 per row, held for the session),
+     the synchronous replace on the JS thread, and the 1000-row `max_rows` cap: plans (services × regions × cycles)
+     hit it first, and then the count check makes every refresh fail quietly, so page plans before that.
+   - The SQLite 3.53.3 replay tool is gone (only `log-setup.js` and `compare.js` remain in the scratchpad), so
+     S2-5 was tested on 3.47 (local) and 3.54 (CI) only.
+2. S2-3 done 2026-12-26: PRs #57–#61, merged back to back (CI and every review green). Main's `src/state/db`
    equals the reviewed f864db3 except fc0054c, which drops a test of how SQLite treats a `24:00` time (3.47 in local
    Node keeps it, 3.54 in CI's Node 22.24 rolls it over; `toISOString` never writes it). Next: S2-5 (catalog cache,
    stored in the S2-3 tables), with S2-4 (seed with EMPTY prices) alongside.
@@ -50,8 +72,8 @@
    Owner answers applied: any renewal edit re-anchors (resending the same date doesn't; an explicit anchor wins),
    the list keeps all non-deleted rows (S2-7 groups by status), nullable `owner_id` that only S2-8 may set.
    S2-6 form: leave `billingAnchor` out of the patch when the renewal changes, or the old anchor wins (and an
-   earlier renewal fails the CHECK). S2-5/S2-8: `fetched_at`/`queued_at` have no format CHECK yet (no writer;
-   Postgres sends `+00:00`): add one in a new migration with the writer. Measure on the emulator: drizzle never
+   earlier renewal fails the CHECK). `fetched_at` got its format CHECK in migration 2 (S2-5); S2-8: `queued_at` has
+   none yet (no writer): add one in a new migration with the writer. Measure on the emulator: drizzle never
    finalizes prepared statements in expo-sqlite (memory over a session); WAL and a real file upgrade are untested.
    S2-7: `useLiveQuery` needs `enableChangeListener: true` in `client.ts`; `editable()` claims to return the
    caller's full type (review nit: narrow it or comment it). Root layout should call `getLocalDb()` at start (frontend, with S2-6/S2-7).
