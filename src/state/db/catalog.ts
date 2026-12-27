@@ -2,7 +2,7 @@
 // out), stored in catalog_services / catalog_plans, refreshed at launch once it is 7 days old.
 // Never throws and never logs: a failure keeps the old cache and the app starts as usual.
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { max, notInArray } from 'drizzle-orm';
+import { max, notInArray, TransactionRollbackError } from 'drizzle-orm';
 
 import { isCatalogStale } from '@/domain/catalog';
 import type { Database } from '@/types/db';
@@ -21,6 +21,11 @@ const PLAN_COLS =
   'id, service_id, name, region, currency, amount_cents, cycle, tier_rank, features, bundle_includes, price_excludes_tax, source_url, last_verified_at, active';
 
 export type CatalogRefresh = {
+  /**
+   * fresh: the cache is under 7 days old, nothing fetched. no-server: no Supabase project configured.
+   * refreshed: the server catalog was written (some rows may be skipped). failed: the old cache is kept
+   * unchanged (offline, a server error, an empty or cut-off list, every service row skipped, a write error).
+   */
   status: 'fresh' | 'no-server' | 'failed' | 'refreshed';
   /** Server rows that failed the local checks and were not written. */
   skipped: number;
@@ -77,48 +82,57 @@ export const catalogFetchedAt = (db: LocalDb): string | null =>
 /**
  * Writes a complete server catalog in one transaction: upserts every row, then removes the rows the server no
  * longer lists. A row that fails the local checks (or whose service is missing) is skipped and counted; its
- * previous cached version, if any, stays as it was, since the server still lists it. Returns the skipped count.
+ * previous cached version, if any, stays as it was, since the server still lists it. When every service row is
+ * skipped, nothing is written ('failed', with the services skipped).
  */
-export function replaceCatalog(
+function replaceCatalog(
   db: LocalDb,
   services: readonly ServerService[],
   plans: readonly ServerPlan[],
   now: Date,
-): number {
+): CatalogRefresh {
   const at = now.toISOString();
-  return db.transaction((tx) => {
-    let skipped = 0;
-    // Each row in its own savepoint: a failed row rolls back alone, the rest of the refresh goes on.
-    const write = (insert: (sp: typeof tx) => void) => {
-      try {
-        tx.transaction(insert);
-      } catch {
-        skipped++;
-      }
-    };
-    for (const r of services)
-      write((sp) => {
-        const row = toService(r, at);
-        sp.insert(catalogServices)
-          .values(row)
-          .onConflictDoUpdate({ target: catalogServices.id, set: row })
-          .run();
-      });
-    for (const r of plans)
-      write((sp) => {
-        const row = toPlan(r, at);
-        sp.insert(catalogPlans)
-          .values(row)
-          .onConflictDoUpdate({ target: catalogPlans.id, set: row })
-          .run();
-      });
-    const planIds = plans.map((p) => p.id);
-    const serviceIds = services.map((s) => s.id);
-    tx.delete(catalogPlans).where(notInArray(catalogPlans.id, planIds)).run();
-    // Cascades to the plans of a removed service.
-    tx.delete(catalogServices).where(notInArray(catalogServices.id, serviceIds)).run();
-    return skipped;
-  });
+  let skipped = 0;
+  try {
+    db.transaction((tx) => {
+      // Each row in its own savepoint: a failed row rolls back alone, the rest of the refresh goes on.
+      const write = (insert: (sp: typeof tx) => void) => {
+        try {
+          tx.transaction(insert);
+        } catch {
+          skipped++;
+        }
+      };
+      services.forEach((r) =>
+        write((sp) => {
+          const row = toService(r, at);
+          sp.insert(catalogServices)
+            .values(row)
+            .onConflictDoUpdate({ target: catalogServices.id, set: row })
+            .run();
+        }),
+      );
+      if (skipped === services.length) tx.rollback();
+      plans.forEach((r) =>
+        write((sp) => {
+          const row = toPlan(r, at);
+          sp.insert(catalogPlans)
+            .values(row)
+            .onConflictDoUpdate({ target: catalogPlans.id, set: row })
+            .run();
+        }),
+      );
+      const planIds = plans.map((p) => p.id);
+      const serviceIds = services.map((s) => s.id);
+      tx.delete(catalogPlans).where(notInArray(catalogPlans.id, planIds)).run();
+      // Cascades to the plans of a removed service.
+      tx.delete(catalogServices).where(notInArray(catalogServices.id, serviceIds)).run();
+    });
+  } catch (e) {
+    if (e instanceof TransactionRollbackError) return { status: 'failed', skipped };
+    throw e;
+  }
+  return { status: 'refreshed', skipped };
 }
 
 /** One refresh attempt when the cache is stale. Keeps the old cache on any error, offline or not. */
@@ -134,17 +148,19 @@ export async function refreshCatalogIfStale(
       client.from('services_catalog').select(SERVICE_COLS, { count: 'exact' }),
       client.from('service_plans').select(PLAN_COLS, { count: 'exact' }),
     ]);
-    // An empty list (e.g. a read policy gone: RLS then returns no rows, not an error) or a list cut at the
-    // server's max_rows must not delete the cache. shortcut: no paging, add .range() pages past 1000 rows.
+    // An empty services or plans list (e.g. a read policy gone: RLS then returns no rows, not an error) or a list
+    // cut at the server's max_rows must not delete the cache. Until S2-4 seeds plans, this keeps the old cache.
+    // shortcut: no paging, add .range() pages past 1000 rows.
     if (
       s.error ||
       p.error ||
       !s.data?.length ||
+      !p.data?.length ||
       s.count !== s.data.length ||
       p.count !== p.data.length
     )
       return { status: 'failed', skipped: 0 };
-    return { status: 'refreshed', skipped: replaceCatalog(db, s.data, p.data, now) };
+    return replaceCatalog(db, s.data, p.data, now);
   } catch {
     return { status: 'failed', skipped: 0 };
   }

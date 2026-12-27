@@ -89,7 +89,7 @@ test('an empty cache is fetched with explicit columns and mapped column by colum
 
 test('a cache under 7 days old is not fetched; at 7 days it is', async () => {
   await seed();
-  const { client, from } = fake(ok([svc()]));
+  const { client, from } = fake(ok([svc()]), ok([plan()]));
   expect(await refreshCatalogIfStale(db, client, new Date('2026-12-07T23:59:59.999Z'))).toEqual({
     status: 'fresh',
     skipped: 0,
@@ -118,6 +118,7 @@ test.each<[string, Reply | Error, Reply?]>([
   ['offline (the request rejects)', new Error('Network request failed')],
   ['a server error', { data: null, error: { message: 'boom' }, count: null }],
   ['a plans error', ok([svc()]), { data: null, error: { message: 'boom' }, count: null }],
+  ['no plans (a read policy removed, or none seeded yet)', ok([svc()]), ok([])],
   ['no services (e.g. a read policy removed)', ok([])],
   ['a list cut at max_rows', { ...ok([svc()]), count: 1001 }],
 ])('%s keeps the old cache', async (_, services, plans = ok([])) => {
@@ -150,6 +151,16 @@ test('rows that fail the local checks are skipped and counted; a skipped row kee
     { id: 'good' },
     { id: 'netflix-basic', name: 'Basic', fetched_at: OLD.toISOString() },
   ]);
+});
+
+test('when every service row is skipped nothing is written and the refresh fails', async () => {
+  await seed();
+  const before = [rows('catalog_services'), rows('catalog_plans')];
+  const services = ok([svc({ regions: 'CA' }), svc({ id: 'b', category: null })]);
+  const plans = ok([plan({ name: 'Changed' }), plan({ id: 'new' })]);
+  const result = await refreshCatalogIfStale(db, fake(services, plans).client, NOW);
+  expect(result).toEqual({ status: 'failed', skipped: 2 });
+  expect([rows('catalog_services'), rows('catalog_plans')]).toEqual(before);
 });
 
 test('an error after some rows are written rolls the whole refresh back', async () => {
