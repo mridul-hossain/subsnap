@@ -18,8 +18,8 @@
 --    last_verified_at are filled from the provider's page; a row with only some of them fails the seed on purpose.
 --    id '<service>-<plan>-<region>-<cycle>' e.g. 'netflix-standard-ca-monthly'; currency CAD | USD (what the
 --    provider charges in that region); cycle monthly | yearly; tier_rank 1 = cheapest tier of the service;
---    amount_cents before tax as an integer (9.99 => 999); last_verified_at 'YYYY-MM-DD' (older than 90 days shows
---    "about"); features JSON, e.g. '{"seats": 2, "max_quality": "hd", "ads": false}'; bundle_includes service ids,
+--    amount_cents before tax in integer cents: 9.99 is 999 (a decimal or a negative stops the seed);
+--    last_verified_at 'YYYY-MM-DD', never in the future (older than 90 days shows "about"); features JSON, e.g. '{"seats": 2, "max_quality": "hd", "ads": false}'; bundle_includes service ids,
 --    e.g. '{disney-plus,hulu}'. Copy the template row for each plan.
 
 insert into public.services_catalog (id, name, category, regions) values
@@ -211,9 +211,18 @@ where s.id = d.id;
 -- Plans (owner): template for the top 40 services, one row per region they sell in. Untouched rows are skipped.
 insert into public.service_plans (id, service_id, region, currency, name, cycle, tier_rank, amount_cents,
   source_url, last_verified_at, features, bundle_includes, price_excludes_tax, active)
-select id, service_id, region, currency, name, cycle, tier_rank::int, amount_cents::int,
+select id, service_id, region, currency, name, cycle, tier_rank::int,
+  -- Casting the message to int/date stops the seed with it: Postgres would round 9.99 to 10, not refuse it.
+  case when amount_cents is null then null
+    when amount_cents::numeric >= 0 and amount_cents::numeric = trunc(amount_cents::numeric)
+    then amount_cents::numeric::int
+    else format('plan %s: amount_cents %s must be whole cents, 0 or more (9.99 is 999)', id, amount_cents)::int end,
   -- A missing source_url on a started row fails the table's https check instead of loading silently.
-  coalesce(source_url, 'missing'), last_verified_at::date, coalesce(features::jsonb, '{}'),
+  coalesce(source_url, 'missing'),
+  case when last_verified_at::date > current_date
+    then format('plan %s: last_verified_at %s is in the future', id, last_verified_at)::date
+    else last_verified_at::date end,
+  coalesce(features::jsonb, '{}'),
   coalesce(bundle_includes::text[], '{}'), coalesce(price_excludes_tax::boolean, true), coalesce(active::boolean, true)
 from (values
   -- (id, service_id, region, currency, name, cycle, tier_rank, amount_cents, source_url, last_verified_at,
