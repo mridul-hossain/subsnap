@@ -118,7 +118,7 @@ test.each<[string, Reply | Error, Reply?]>([
   ['offline (the request rejects)', new Error('Network request failed')],
   ['a server error', { data: null, error: { message: 'boom' }, count: null }],
   ['a plans error', ok([svc()]), { data: null, error: { message: 'boom' }, count: null }],
-  ['no plans (a read policy removed, or none seeded yet)', ok([svc()]), ok([])],
+  ['no plans while plans are cached (e.g. a read policy removed)', ok([svc()]), ok([])],
   ['no services (e.g. a read policy removed)', ok([])],
   ['a list cut at max_rows', { ...ok([svc()]), count: 1001 }],
 ])('%s keeps the old cache', async (_, services, plans = ok([])) => {
@@ -151,6 +151,18 @@ test('rows that fail the local checks are skipped and counted; a skipped row kee
     { id: 'good' },
     { id: 'netflix-basic', name: 'Basic', fetched_at: OLD.toISOString() },
   ]);
+});
+
+test('no plans is a refresh while no plan is cached (services seeded before plans)', async () => {
+  const first = await refreshCatalogIfStale(db, fake(ok([svc()]), ok([])).client, OLD);
+  expect(first).toEqual({ status: 'refreshed', skipped: 0 });
+  const again = fake(ok([svc({ name: 'Netflix CA' })]), ok([])).client;
+  expect(await refreshCatalogIfStale(db, again, NOW)).toEqual({ status: 'refreshed', skipped: 0 });
+  expect(rows('catalog_services')).toMatchObject([
+    { name: 'Netflix CA', fetched_at: NOW.toISOString() },
+  ]);
+  expect(rows('catalog_plans')).toEqual([]);
+  expect(catalogFetchedAt(db)).toBe(NOW.toISOString());
 });
 
 test('when every service row is skipped nothing is written and the refresh fails', async () => {

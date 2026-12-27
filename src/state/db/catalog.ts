@@ -24,7 +24,8 @@ export type CatalogRefresh = {
   /**
    * fresh: the cache is under 7 days old, nothing fetched. no-server: no Supabase project configured.
    * refreshed: the server catalog was written (some rows may be skipped). failed: the old cache is kept
-   * unchanged (offline, a server error, an empty or cut-off list, every service row skipped, a write error).
+   * unchanged (offline, a server error, a cut-off list, no services, no plans while plans are cached, every
+   * service row skipped, a write error).
    */
   status: 'fresh' | 'no-server' | 'failed' | 'refreshed';
   /** Server rows that failed the local checks and were not written. */
@@ -148,14 +149,15 @@ export async function refreshCatalogIfStale(
       client.from('services_catalog').select(SERVICE_COLS, { count: 'exact' }),
       client.from('service_plans').select(PLAN_COLS, { count: 'exact' }),
     ]);
-    // An empty services or plans list (e.g. a read policy gone: RLS then returns no rows, not an error) or a list
-    // cut at the server's max_rows must not delete the cache. Until S2-4 seeds plans, this keeps the old cache.
-    // shortcut: no paging, add .range() pages past 1000 rows.
+    // An empty list (e.g. a read policy gone: RLS then returns no rows, not an error) or a list cut at the
+    // server's max_rows must not delete the cache. Empty plans are fine while no plan is cached (S2-4 seeds
+    // services first, plans only once their prices are verified). shortcut: no paging, add .range() past 1000 rows.
     if (
       s.error ||
       p.error ||
       !s.data?.length ||
-      !p.data?.length ||
+      !p.data ||
+      (!p.data.length && db.select({ id: catalogPlans.id }).from(catalogPlans).limit(1).get()) ||
       s.count !== s.data.length ||
       p.count !== p.data.length
     )
