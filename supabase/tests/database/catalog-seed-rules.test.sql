@@ -6,7 +6,7 @@ create extension if not exists pgtap with schema extensions;
 -- Run as postgres: the hosted CLI login role cannot use the `extensions` schema, where pgTAP lives.
 set local role postgres;
 set local search_path = public, extensions;
-select plan(19);
+select plan(22);
 
 -- ---------- the seed fills only id, name, category, regions (never invent links, steps or prices) ----------
 select is_empty($$ select id from public.services_catalog where num_nonnulls(logo_url, cancel_url_en, cancel_url_fr,
@@ -80,6 +80,17 @@ select throws_ok($$ insert into public.service_plans (id, service_id, name, regi
   tier_rank, source_url, last_verified_at) values
   ('zz-missing', 'netflix', 'x', 'CA', 'CAD', 999, 'monthly', 1, 'missing', '2026-12-01') $$,
   '23514', null, 'the seed''s ''missing'' source_url placeholder fails the https check');
+-- The CHECK must allow exactly the 31 categories documented in seed.sql and catalog-seed.test.sql.
+select set_eq($$ select unnest(regexp_matches(pg_get_constraintdef(oid), '''([^'']+)''', 'g'))
+  from pg_constraint where conname = 'services_catalog_category_check' $$,
+  array['streaming-video', 'sports', 'live-tv', 'music', 'radio', 'audiobooks', 'books', 'news', 'cloud-storage',
+  'ai-assistant', 'productivity', 'design', 'finance', 'vpn', 'password-manager', 'antivirus', 'home-security',
+  'gaming', 'health-fitness', 'gym', 'wellness', 'food-delivery', 'groceries', 'meal-kits', 'shopping', 'education',
+  'telecom', 'utilities', 'dating', 'bundle', 'other'], 'the category CHECK allows exactly the documented 31 values');
+select throws_ok($$ update public.services_catalog set category = 'software' where id = 'chatgpt' $$,
+  '23514', null, 'a category retired by the split (software) is rejected');
+select throws_ok($$ update public.services_catalog set category = 'VPN' where id = 'nordvpn' $$,
+  '23514', null, 'categories are case-sensitive (VPN is rejected)');
 
 -- ---------- anon (the app before sign-in) cannot write the seeded catalog ----------
 set local role anon;
