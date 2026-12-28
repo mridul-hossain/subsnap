@@ -1,5 +1,5 @@
--- S2-4: the "rotate" suggestion compares services within one category, so the set is fixed here and only services
--- that substitute for each other share one. Changing the set needs a new migration (and the seed and its tests).
+-- S2-4: categories group services by kind; not every category holds substitutes, so the "rotate" suggestion uses
+-- an allow-list of categories (engine sprint). Changing the set needs a new migration (and the seed and its tests).
 alter table public.services_catalog add constraint services_catalog_category_check check (category in (
   'streaming-video', 'sports', 'live-tv', 'music', 'radio', 'audiobooks', 'books', 'news', 'cloud-storage',
   'ai-assistant', 'productivity', 'design', 'finance', 'vpn', 'password-manager', 'antivirus', 'home-security',
