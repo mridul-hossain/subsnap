@@ -11,8 +11,9 @@
 --    category one of: streaming-video, sports, live-tv, music, radio, audiobooks, books, news, cloud-storage,
 --             ai-assistant, productivity, design, finance, vpn, password-manager, antivirus, home-security,
 --             gaming, health-fitness, gym, wellness, food-delivery, groceries, meal-kits, shopping, education,
---             telecom, utilities, dating, bundle, other (a CHECK in the schema enforces it;
---             the "rotate" suggestion compares services in one category, so only substitutes share one)
+--             telecom, utilities, dating, bundle, other (a CHECK in the schema enforces it). Categories group
+--             services by kind; not every category holds substitutes, so the "rotate" suggestion uses an
+--             allow-list of categories (engine sprint)
 --    regions  '{CA,US}', '{CA}' or '{US}': where the provider sells it. "-- check:" = open question,
 --             "-- note:" = a fact (bundles, renames) for the owner and the engine.
 -- 2. Service details: add a row once you have checked the provider's own pages (never guess a link).
@@ -176,7 +177,7 @@ insert into public.services_catalog (id, name, category, regions) values
   ('factor', 'Factor', 'meal-kits', '{CA,US}'),
   -- shopping
   ('amazon-prime', 'Amazon Prime', 'shopping', '{CA,US}'), -- note: includes prime-video
-  ('walmart-plus', 'Walmart+', 'shopping', '{CA,US}'),
+  ('walmart-plus', 'Walmart+', 'shopping', '{CA,US}'), -- note: CA plan includes Crave Standard With Ads
   ('costco', 'Costco', 'shopping', '{CA,US}'),
   ('sams-club', 'Sam''s Club', 'shopping', '{US}'),
   ('target-circle-360', 'Target Circle 360', 'shopping', '{US}'),
