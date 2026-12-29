@@ -40,9 +40,27 @@ it('announces an error when it appears or changes, not on every keystroke or whe
 
 it('on Android the live region speaks the error, without a second announcement', async () => {
   Platform.OS = 'android';
-  await render(<TextField label="Price" value="" onChangeText={noop} error="Enter a price" />);
-  expect(screen.getByRole('alert').props.accessibilityLiveRegion).toBe('polite');
+  const field = { label: 'Price', value: '', onChangeText: noop };
+  const region = () => screen.root!.children.at(-1) as typeof screen.root;
+  await render(<TextField {...field} />);
+  const before = region();
+  expect(before).toBeEmptyElement();
+  expect(before!.props).toMatchObject({ accessibilityLiveRegion: 'polite', collapsable: false });
+  await screen.rerender(<TextField {...field} error="Enter a price" />);
+  expect(region()).toBe(before);
+  expect(region()).toContainElement(screen.getByRole('alert'));
+  expect(screen.getByRole('alert').props.accessibilityLiveRegion).toBeUndefined();
   expect(announce).not.toHaveBeenCalled();
+});
+
+it('TextField turns autofill and autocorrect off unless the caller asks for them', async () => {
+  const field = { label: 'Name', value: '', onChangeText: noop };
+  await render(<TextField {...field} />);
+  const off = { autoComplete: 'off', importantForAutofill: 'no', autoCorrect: false };
+  expect(screen.getByLabelText('Name').props).toMatchObject(off);
+  const on = { autoComplete: 'email', importantForAutofill: 'yes', autoCorrect: true } as const;
+  await screen.rerender(<TextField {...field} {...on} />);
+  expect(screen.getByLabelText('Name').props).toMatchObject(on);
 });
 
 it('TextField passes on its hint and disabled state, and hides the parts already in its name', async () => {
