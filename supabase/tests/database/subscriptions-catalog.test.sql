@@ -5,12 +5,12 @@ create extension if not exists pgtap with schema extensions;
 -- Run as postgres: the hosted CLI login role cannot use the `extensions` schema, where pgTAP lives.
 set local role postgres;
 set local search_path = public, extensions;
-select plan(58);
+select plan(60);
 
 insert into auth.users (id, email) values
   ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'a@example.test'),
   ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'b@example.test');
-insert into public.services_catalog (id, name, category) values ('zz-test-svc', 'Test service', 'streaming');
+insert into public.services_catalog (id, name, category) values ('zz-test-svc', 'Test service', 'streaming-video');
 insert into public.service_plans (id, service_id, name, region, currency, amount_cents, cycle, tier_rank, last_verified_at)
   values ('zz-test-plan', 'zz-test-svc', 'Basic', 'CA', 'CAD', 999, 'monthly', 1, '2026-12-01');
 insert into public.subscriptions (id, user_id, service_id, amount_cents, currency, cycle, next_renewal, billing_anchor, updated_at) values
@@ -111,11 +111,18 @@ select throws_ok($$ update public.subscriptions set billing_anchor = '2026-12-01
 select is_empty($$ select billing_anchor from public.subscriptions where id = '22222222-2222-2222-2222-222222222222' $$,
   'A cannot read B''s billing_anchor');
 
+-- ---------- catalog category set and case-insensitive unique names ----------
+set local role postgres;
+select throws_ok($$ insert into public.services_catalog (id, name, category) values ('zz-bad-cat', 'zz Bad', 'streaming') $$,
+  '23514', null, 'a category outside the set is rejected');
+select throws_ok($$ insert into public.services_catalog (id, name, category) values ('zz-case', 'TEST SERVICE', 'other') $$,
+  '23505', null, 'a name that differs only in case is rejected');
+
 -- ---------- catalog rows that subscriptions reference cannot be renamed or deleted (FK, no cascade) ----------
 set local role postgres;
 insert into public.services_catalog (id, name, category) values
-  ('zz-ref-svc', 'Referenced service', 'streaming'),
-  ('zz-plan-svc', 'Plan service', 'streaming');
+  ('zz-ref-svc', 'Referenced service', 'streaming-video'),
+  ('zz-plan-svc', 'Plan service', 'streaming-video');
 insert into public.service_plans (id, service_id, name, region, currency, amount_cents, cycle, tier_rank, last_verified_at)
   values ('zz-ref-plan', 'zz-plan-svc', 'Basic', 'CA', 'CAD', 499, 'monthly', 1, '2026-12-01');
 -- One row per FK so each assertion names the constraint that blocks it.
