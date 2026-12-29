@@ -5,6 +5,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { initLocalDb, type LocalDb } from '../client';
 import {
   createSubscription,
+  getSubscription,
   listSubscriptions,
   softDeleteSubscription,
   updateSubscription,
@@ -120,4 +121,39 @@ test('the list orders by next renewal, then by id', () => {
   // 20 random ids on one date: inserting them already in id order by chance is about 1 in 20!.
   const ids = Array.from({ length: 20 }, () => createSubscription(db, input, NOW).id);
   expect(listSubscriptions(db).map((s) => s.id)).toEqual([...ids.sort(), late.id]);
+});
+
+test('getSubscription returns the live row, or undefined when it is missing or deleted', () => {
+  const row = createSubscription(db, input, NOW);
+  createSubscription(db, input, NOW);
+  expect(getSubscription(db, row.id)).toEqual(row);
+  expect(getSubscription(db, 'missing')).toBeUndefined();
+  softDeleteSubscription(db, row.id, LATER);
+  expect(getSubscription(db, row.id)).toBeUndefined();
+});
+
+describe('billing_anchor when the cycle changes (stored: anchor 2026-01-31, renewal 2027-01-31)', () => {
+  const custom = { cycle: 'custom', cycleDays: 30 } as const;
+  const leftover = { cycleDays: 30 }; // on a monthly row
+  it.each<[string, Partial<SubscriptionInput>, Partial<SubscriptionInput>, string]>([
+    ['monthly to weekly', {}, { cycle: 'weekly', cycleDays: null }, '2027-01-31'],
+    ['custom 30 to 45 days', custom, { cycle: 'custom', cycleDays: 45 }, '2027-01-31'],
+    ['custom days alone', custom, { cycleDays: 45 }, '2027-01-31'],
+    ['custom to monthly', custom, { cycle: 'monthly', cycleDays: null }, '2027-01-31'],
+    ['the same cycle resent', {}, { cycle: 'monthly', cycleDays: null }, '2026-01-31'],
+    ['the same custom days resent', custom, { ...custom, amountCents: 1 }, '2026-01-31'],
+    ['custom resent without days', custom, { cycle: 'custom', amountCents: 1 }, '2026-01-31'],
+    ['leftover days, patch without days', leftover, { cycle: 'monthly' }, '2026-01-31'],
+    ['leftover days cleared', leftover, { cycle: 'monthly', cycleDays: null }, '2026-01-31'],
+    ['leftover days, now custom', leftover, { cycle: 'custom' }, '2027-01-31'],
+    ['cycle and renewal', {}, { cycle: 'weekly', nextRenewal: '2027-02-10' }, '2027-02-10'],
+    ['same renewal, new cycle', {}, { cycle: 'yearly', nextRenewal: '2027-01-31' }, '2027-01-31'],
+    ['explicit anchor', {}, { cycle: 'weekly', billingAnchor: '2026-06-30' }, '2026-06-30'],
+  ])('%s', (_name, stored, patch, anchor) => {
+    const row = createSubscription(db, { ...input, ...stored }, NOW);
+    expect(updateSubscription(db, row.id, patch, LATER)).toMatchObject({
+      ...patch,
+      billingAnchor: anchor,
+    });
+  });
 });

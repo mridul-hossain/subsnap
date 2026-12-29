@@ -2,7 +2,7 @@
 // out), stored in catalog_services / catalog_plans, refreshed at launch once it is 7 days old.
 // Never throws and never logs: a failure keeps the old cache and the app starts as usual.
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { max, notInArray, TransactionRollbackError } from 'drizzle-orm';
+import { and, asc, eq, max, notInArray, TransactionRollbackError } from 'drizzle-orm';
 
 import { isCatalogStale } from '@/domain/catalog';
 import type { Database } from '@/types/db';
@@ -79,6 +79,34 @@ export const catalogFetchedAt = (db: LocalDb): string | null =>
     .select({ at: max(catalogServices.fetchedAt) })
     .from(catalogServices)
     .get()?.at ?? null;
+
+/** The cached services with only what search needs, by name. */
+export const listCatalogServices = (db: LocalDb) =>
+  db
+    .select({
+      id: catalogServices.id,
+      name: catalogServices.name,
+      category: catalogServices.category,
+      regions: catalogServices.regions,
+    })
+    .from(catalogServices)
+    .orderBy(asc(catalogServices.name))
+    .all();
+
+/** Active plans of a service in a region, lowest tier first. Often empty: most services have no plans yet. */
+export const listServicePlans = (db: LocalDb, serviceId: string, region: 'CA' | 'US') =>
+  db
+    .select()
+    .from(catalogPlans)
+    .where(
+      and(
+        eq(catalogPlans.serviceId, serviceId),
+        eq(catalogPlans.region, region),
+        eq(catalogPlans.active, true),
+      ),
+    )
+    .orderBy(asc(catalogPlans.tierRank), asc(catalogPlans.cycle), asc(catalogPlans.id))
+    .all();
 
 /**
  * Writes a complete server catalog in one transaction: upserts every row, then removes the rows the server no

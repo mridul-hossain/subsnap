@@ -70,8 +70,10 @@ export function createSubscription(
 }
 
 /**
- * Returns undefined when the row is missing or soft-deleted. A changed next_renewal also sets billing_anchor to
- * the new date (owner rule); pass billingAnchor only to set the anchor on purpose (it then wins).
+ * Returns undefined when the row is missing or soft-deleted. A changed next_renewal or cycle also sets billing_anchor
+ * to the resulting next_renewal, so later renewals count from the date the user sees; resending the same values does
+ * not. A changed cycle_days counts only when the resulting cycle is 'custom' (other cycles ignore it). Pass
+ * billingAnchor only to set the anchor on purpose (it then wins).
  */
 export function updateSubscription(
   db: LocalDb,
@@ -80,11 +82,13 @@ export function updateSubscription(
   now = new Date(),
 ): Subscription | undefined {
   const at = now.toISOString();
+  // Column references are the stored values. IS compares null-safely.
+  const renewal = patch.nextRenewal ?? subscriptions.nextRenewal;
+  const cycle = patch.cycle ?? subscriptions.cycle;
+  const days = patch.cycleDays === undefined ? subscriptions.cycleDays : patch.cycleDays;
   const billingAnchor =
     patch.billingAnchor ??
-    (patch.nextRenewal
-      ? sql<string>`CASE WHEN ${subscriptions.nextRenewal} = ${patch.nextRenewal} THEN ${subscriptions.billingAnchor} ELSE ${patch.nextRenewal} END`
-      : undefined);
+    sql<string>`CASE WHEN ${subscriptions.nextRenewal} = ${renewal} AND ${subscriptions.cycle} = ${cycle} AND (${cycle} <> 'custom' OR ${subscriptions.cycleDays} IS ${days}) THEN ${subscriptions.billingAnchor} ELSE ${renewal} END`;
   return db.transaction((tx) => {
     const row = tx
       .update(subscriptions)
@@ -110,6 +114,10 @@ export function softDeleteSubscription(db: LocalDb, id: string, now = new Date()
     return changes > 0;
   });
 }
+
+/** The row, or undefined when it is missing or soft-deleted. */
+export const getSubscription = (db: LocalDb, id: string): Subscription | undefined =>
+  db.select().from(subscriptions).where(live(id)).get();
 
 /** Rows that are not soft-deleted (active, paused and cancelled), soonest renewal first, then by id. */
 export const listSubscriptions = (db: LocalDb): Subscription[] =>

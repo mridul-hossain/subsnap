@@ -1,4 +1,5 @@
 import {
+  localDate,
   monthlyEquivalent,
   nextRenewal,
   reminderDates,
@@ -25,6 +26,21 @@ const wallTime = (instant: Date, timeZone: string) =>
     minute: '2-digit',
     hourCycle: 'h23',
   }).format(instant);
+
+describe('localDate', () => {
+  const instant = new Date('2027-01-01T05:00:00Z');
+
+  it.each([
+    ['America/Vancouver', '2026-12-31'],
+    ['Pacific/Auckland', '2027-01-01'],
+  ])('is the calendar date in %s', (timeZone, expected) => {
+    expect(localDate(instant, timeZone)).toBe(expected);
+  });
+
+  it('rejects an unknown time zone', () => {
+    expect(() => localDate(instant, 'Mars/Base')).toThrow(RangeError);
+  });
+});
 
 describe('nextRenewal', () => {
   const next = (anchor: string, cycle: Cycle, today: string, cycleDays?: number | null) =>
