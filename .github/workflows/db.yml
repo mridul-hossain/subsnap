@@ -32,5 +32,8 @@ jobs:
         run: supabase start -x realtime,storage-api,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
       - name: Lint schema
         run: supabase db lint --schema public --fail-on error
+      # Staging price edits re-run seed.sql with psql, so prove a second run works.
+      - name: Apply the seed a second time
+        run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -q -v ON_ERROR_STOP=1 --single-transaction -f supabase/seed.sql
       - name: pgTAP (RLS on every table)
         run: supabase test db
