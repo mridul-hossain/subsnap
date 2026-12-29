@@ -13,6 +13,17 @@ describe('searchCatalog', () => {
     expect(names([svc('Netflix')], ' ne ')).toEqual(['Netflix']);
   });
 
+  it('counts the 2 letters before "+" reads as "plus"', () => {
+    const services = [svc('T+'), svc('T Plus'), svc('TV+')];
+    for (const q of ['t+', ' t + ', 't++']) expect(names(services, q)).toEqual([]);
+    expect(names(services, 'tv+')).toEqual(['TV+']);
+  });
+
+  it('searches only the first 200 characters of the query', () => {
+    expect(names([svc('Netflix')], `${'net'.padEnd(200)}zzz`)).toEqual(['Netflix']);
+    expect(names([svc('Netflix')], `${'net'.padEnd(199)}zzz`)).toEqual([]);
+  });
+
   it.each([
     ['hydro que', 'Hydro-Québec'],
     ['HYDRO-QUÉ', 'Hydro-Québec'],

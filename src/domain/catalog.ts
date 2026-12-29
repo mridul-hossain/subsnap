@@ -10,6 +10,7 @@ export function isCatalogStale(fetchedAt: string | null, now: Date): boolean {
 }
 
 const MAX_RESULTS = 8;
+const MAX_QUERY = 200;
 
 /** Lower-case words without accents or punctuation; a "+" that ends a word reads as "plus" ("Disney+"). */
 const toWords = (text: string): string[] =>
@@ -28,14 +29,16 @@ const matchLevel = (name: string[], query: string[]): number => {
   return name.join(' ').includes(query.join(' ')) ? 2 : -1;
 };
 
-/** Up to 8 services by match level, then sold in `region`, then name. Nothing below 2 letters or digits. */
+/** Up to 8 services by match level, then sold in `region`, then name. Nothing below 2 typed letters or digits. */
 export function searchCatalog<T extends { name: string; regions: readonly string[] }>(
   services: readonly T[],
   query: string,
   region: 'CA' | 'US',
 ): T[] {
-  const words = toWords(query);
-  if (words.join('').length < 2) return [];
+  const typed = query.slice(0, MAX_QUERY);
+  // Counted without "+", which toWords expands to "plus".
+  if (toWords(typed.replace(/\+/g, ' ')).join('').length < 2) return [];
+  const words = toWords(typed);
   return services
     .map((service) => {
       const name = toWords(service.name);
