@@ -13,8 +13,8 @@
   `test/s2-1-billing-properties-draft` and `tester/*` branches (incl. `tester/s2-3-*`, `tester/s2-5-a`, `tester/s2-5-b`),
   `feat/s1-7-signin-polish` (0b512b6), the four S2-5 PR branches, `fix/s2-5-empty-plans` (#68) and
   `tester/s2-5-fix`, `feat/s2-4-catalog-seed` (64d82dd, the reviewed S2-4 history), its three PR branches and
-  `tester/s2-4-seed`. Worktrees kept (clean): `s2-4-seed`, `s2-4-ship`, `tester-s2-4`, `review-s2-4`, `tester-s2-5`,
-  `review-s2-5` (both at 2fa1839), `agent-a98cb709274370f81` (`feat/s2-5-catalog-cache`, 4006769).
+  `tester/s2-4-seed`. Worktrees kept (clean): `s2-4-seed`, `s2-4-ship`, `tester-s2-4`, `review-s2-4`, `tester-s2-5` (ad48dfd),
+  `review-s2-5` (2fa1839), `agent-a98cb709274370f81` (`fix/s2-5-empty-plans`, 0e32be3).
   Main's history was rewritten once on 2026-12-22: never merge a branch based on the old history.
 - **Repo:** https://github.com/mridul-hossain/subsnap (public; `main` protected: PR + `Typecheck, lint, test` required, merge commits only, no force-push or deletion; ruleset "Release tags are permanent": `v*` tags can be created but never moved or deleted, no bypass) · CI: `CI` (every PR/main), `DB` (supabase/** only)
 - **Emulator safety:** on this emulator `adb shell input tap` bypasses TalkBack and presses controls directly: never tap
@@ -50,7 +50,8 @@
    services), #74 (seed-rule tests; 172 pgTAP), #75 (CI applies the seed twice). #72 updated `node-forge` to 1.6.0 because
    a new advisory failed CI's audit on every PR. Still open:
    - **Owner:** fill the prices and cancel links in `supabase/seed.sql`. How-to, open questions and bundles:
-     `docs/catalog-services.md`.
+     `docs/catalog-services.md`. The same PR must update the first three tests in `catalog-seed-rules.test.sql`,
+     which fail by design once real data exists.
    - **Staging has neither the migration nor the seed.** Route and the checks to run first: `docs/catalog-services.md`.
    - **Engine sprint (suggestion and research findings):** rotate uses an allow-list of substitute categories (never
      telecom, utilities, vpn, password-manager, antivirus, cloud-storage, shopping, productivity, finance,

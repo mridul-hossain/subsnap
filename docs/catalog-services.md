@@ -14,6 +14,8 @@ Prices and cancel links are empty on purpose. Take each one from the provider's 
 3. Write prices in cents, before tax: 9.99 is `999`. The seed stops on `9.99` and on a check date that is before 2020
    or in the future.
 4. Check it: `npx supabase db reset --local` (erases the local database), then `npm run db:test`.
+5. The first three tests in `supabase/tests/database/catalog-seed-rules.test.sql` fail by design once real data exists:
+   they check that the seed has no links, no usage settings and no plans. Update them in the same PR, or CI fails.
 
 A service's id never changes once the app has shipped, because subscriptions point at it. Deleting a row from the file
 doesn't delete it from a database.
