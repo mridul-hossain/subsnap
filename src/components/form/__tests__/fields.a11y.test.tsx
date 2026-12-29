@@ -53,6 +53,21 @@ it('on Android the live region speaks the error, without a second announcement',
   expect(announce).not.toHaveBeenCalled();
 });
 
+it('the Android live region stays mounted while the error changes, clears and comes back', async () => {
+  Platform.OS = 'android';
+  const field = { label: 'Cycle', options: cycles, value: null, onChange: noop };
+  await render(<ChoiceField {...field} error="Choose one" />);
+  const region = () => screen.root!.children.at(-1) as typeof screen.root;
+  const first = region();
+  for (const error of ['Not available', undefined, 'Choose one', '']) {
+    await screen.rerender(<ChoiceField {...field} error={error} />);
+    expect(region()).toBe(first);
+    if (error) expect(screen.getByRole('alert')).toHaveTextContent(error);
+    else expect(region()).toBeEmptyElement();
+    expect(screen.getByLabelText(error ? `Cycle, ${error}` : 'Cycle')).toBeTruthy();
+  }
+});
+
 it('TextField turns autofill and autocorrect off unless the caller asks for them', async () => {
   const field = { label: 'Name', value: '', onChangeText: noop };
   await render(<TextField {...field} />);
