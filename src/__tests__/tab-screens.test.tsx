@@ -1,9 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
-import HomeScreen from '@/app/index';
-import SavingsScreen from '@/app/savings';
-import SettingsScreen from '@/app/settings';
-import SubscriptionsScreen from '@/app/subscriptions';
+import HomeScreen from '@/app/(tabs)/index';
+import SavingsScreen from '@/app/(tabs)/savings';
+import SettingsScreen from '@/app/(tabs)/settings';
+import SubscriptionsScreen from '@/app/(tabs)/subscriptions';
 import i18n, { getLanguageChoice, initI18n, setLanguage } from '@/i18n';
 
 jest.mock('expo-constants', () => ({ expoConfig: { version: '1.2.3' } }));
