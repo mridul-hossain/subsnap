@@ -3,8 +3,8 @@
 > Read this first in every session. Update it before you stop (and whenever the usage guard fires).
 > Completed sprints: `docs/handoff/archive/sprint-NN.md` (frozen). Each sprint runs in a new conversation.
 
-- **Status:** ACTIVE (resumed after the 2026-12-27 usage pause; S2-4 fix round 3 with the developer; resume at "Next" 0)  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
-- **Updated:** 2026-12-27 (S2-1 done: PRs #48–#50; S2-2 done: #45; v0.1.0 released; backup off: #54; S2-3 done: #57–#61; S2-5 code: #63–#66, #68)
+- **Status:** ACTIVE (S2-4 code merged 2026-12-29; resume at "Next" 0)  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
+- **Updated:** 2026-12-29 (S2-4 code: #71, #73, #74, #75; S2-1 done: PRs #48–#50; S2-2 done: #45; v0.1.0 released; backup off: #54; S2-3 done: #57–#61; S2-5 code: #63–#66, #68)
 - **Sprint:** 2 — Core tracking and catalog (weeks 5–6). Goal: add, edit and list subscriptions offline. Exit: 10
   subscriptions added offline sync to a second device. Board: `docs/sprints/sprint-02.md` (S2-1 to S2-9).
 - **Branches in flight:** none. Keep, never merge: `feat/s2-3-local-db` (0346175)
@@ -12,8 +12,9 @@
   `test/s2-1-billing-properties` (superseded by `chore/s2-1-billing-properties`, PR #50), local
   `test/s2-1-billing-properties-draft` and `tester/*` branches (incl. `tester/s2-3-*`, `tester/s2-5-a`, `tester/s2-5-b`),
   `feat/s1-7-signin-polish` (0b512b6), the four S2-5 PR branches, `fix/s2-5-empty-plans` (#68) and
-  `tester/s2-5-fix`. In flight: `feat/s2-4-catalog-seed` (4f0a30b, worktree `s2-4-seed`), with the tester. Worktrees kept (clean): `tester-s2-5`,
-  `review-s2-5` (both at 2fa1839), `agent-a98cb709274370f81` (`feat/s2-5-catalog-cache`, 4006769).
+  `tester/s2-5-fix`, `feat/s2-4-catalog-seed` (64d82dd, the reviewed S2-4 history), its three PR branches and
+  `tester/s2-4-seed`. Worktrees kept (clean): `s2-4-seed`, `s2-4-ship`, `tester-s2-4`, `review-s2-4`, `tester-s2-5` (ad48dfd),
+  `review-s2-5` (2fa1839), `agent-a98cb709274370f81` (`fix/s2-5-empty-plans`, 0e32be3).
   Main's history was rewritten once on 2026-12-22: never merge a branch based on the old history.
 - **Repo:** https://github.com/mridul-hossain/subsnap (public; `main` protected: PR + `Typecheck, lint, test` required, merge commits only, no force-push or deletion; ruleset "Release tags are permanent": `v*` tags can be created but never moved or deleted, no bypass) · CI: `CI` (every PR/main), `DB` (supabase/** only)
 - **Emulator safety:** on this emulator `adb shell input tap` bypasses TalkBack and presses controls directly: never tap
@@ -43,68 +44,21 @@
   `subsnap-staging` (ref `dviabtnikdpdhddmmzeg`, Canada Central), EAS project and Android dev build.
 
 ## Next (in order)
-0. **S2-4 catalog seed (paused and resumed 2026-12-27).**
-   - **Branch:** `feat/s2-4-catalog-seed` at de50f52 (worktree `s2-4-seed`), 504 lines vs main, no PR yet.
-   - **Commits:** 4f0a30b seed; f9c4532 tester rules test; 6fc8f0e guards for decimal cents and future dates;
-     8dfcffa migration `20261227172258_catalog_category_check` (category CHECK and unique `lower(name)`; it
-     conflicts with main in `rls.test.sql` and `delete-account.test.sql`: keep main's line and use `'streaming-video'`);
-     de50f52 category split, guard dates 2020-01-01 to today, header "edit only here".
-   - **Reviews of 6fc8f0e:** tester x2, code review, security review and suggestion review all GO. The
-     category-split rounds (8dfcffa, de50f52) still need the tester and a recheck.
-   - **Next, send the developer fix round 3** (blocked by the guard). The owner said: "Check the list by yourself
-     searching and verifying deep online and I'm okay with the result whatever it will be". Four web researchers
-     checked it on 2026-12-27; nothing has shipped, so ids may change:
-     - **Rename (new id + name):** club-illico → illico-plus 'illico+'; kindle-unlimited → kindle-plus 'Kindle+';
-       nest-aware → google-home-premium 'Google Home Premium' {CA,US} (check: CA); fitbit-premium →
-       google-health-premium 'Google Health Premium'; roblox-premium → roblox-plus 'Roblox Plus'; pc-insiders →
-       pc-express-pass 'PC Express Pass' (category groceries, {CA}).
-     - **Name only:** coursera 'Coursera Plus'; skipthedishes 'Skip+'. Comments only: ring (plan is Ring Protect
-       again), blue-apron (no subscription since Aug 2025; Autoship and Blue Apron+), espn (ESPN Select and
-       ESPN Unlimited).
-     - **Regions:** walmart-plus {CA,US} (Canada launch June 2026, includes Crave); noom {US}.
-     - **Categories:**
-       - discord-nitro → other
-       - gym: goodlife-fitness, planet-fitness, anytime-fitness
-       - wellness: calm, headspace
-       - security → vpn (nordvpn, expressvpn, proton), password-manager (1password, lastpass, bitwarden) and
-         antivirus (norton, mcafee)
-       - software → ai-assistant (chatgpt, claude), productivity (microsoft-365, notion, grammarly, adobe-acrobat),
-         design (adobe-creative-cloud, canva) and finance (quickbooks, ynab)
-       - Final set of 31 (it must match the migration's CHECK): streaming-video, sports, live-tv, music, radio,
-         audiobooks, books, news, cloud-storage, ai-assistant, productivity, design, finance, vpn,
-         password-manager, antivirus, home-security, gaming, health-fitness, gym, wellness, food-delivery,
-         groceries, meal-kits, shopping, education, telecom, utilities, dating, bundle, other.
-     - **Add 13 (165 services in total):**
-       - live-tv {US}: hulu-live-tv 'Hulu + Live TV', fox-one 'Fox One', directv 'DIRECTV', philo 'Philo'
-       - telecom {US}: visible 'Visible', mint-mobile 'Mint Mobile', google-fi 'Google Fi Wireless'
-       - fizz 'Fizz' telecom {CA}
-       - libro-fm 'Libro.fm' audiobooks {CA,US}
-       - telus-smarthome-security 'TELUS SmartHome Security' home-security {CA}
-       - arlo-secure 'Arlo Secure' home-security {CA,US}
-       - factor 'Factor' meal-kits {CA,US}
-       - weightwatchers 'WeightWatchers' health-fitness {CA,US}
-     - **Comments to keep:** prime-video's standalone CA price, and bloomberg's and washington-post's direct CA
-       subscription, are unconfirmed. HBO Max and Paramount+ plan to merge in early 2027. Keep the bundle notes
-       (Prime ⊃ Prime Video; YouTube Premium ⊃ YouTube Music; NYT All Access ⊃ The Athletic; Game Pass Ultimate and
-       PC Game Pass ⊃ EA Play; Apple One: TV, Music, Arcade and iCloud+, Premier adds Fitness+ and News+).
-       Update the plan template's ids and regions.
-     - **Unchecked by the researchers:** about 40 well-known services were not re-checked one by one; no rename
-       or shutdown news was found for them.
-   - **Then:** tester, code and security recheck, suggestion recheck, observer.
-   - **Ship as PRs under 400 lines:** (a) the migration and its fixture tests; (b) the seed and
-     `catalog-seed.test.sql`; (c) the tester's `catalog-seed-rules.test.sql` (`chore/`). Merge each after CI.
-   - **Main session after the merges:**
-     - write `docs/catalog-services.md`;
-     - fix the S2-4 board row and line 104 below (they say `supabase/seed/` and `plans.csv`; the real file is
-       `supabase/seed.sql`);
-     - CI `db.yml`: run seed.sql a second time with psql before `supabase test db`.
-   - **Staging route (tested locally 2026-12-27):** `db push --include-seed` only records the seed's hash; when the
-     file changes it updates the hash and does NOT re-apply the rows. So later price edits must reach staging by
-     running `seed.sql` with psql against staging (idempotent upserts), with the owner's OK and the owner entering
-     the DB password. First diff staging's catalog against the seed, because the seed overwrites direct edits.
-   - **Engine sprint (suggestion and research findings):** limit rotate to substitute categories (not telecom,
-     utilities, vpn, password-manager, antivirus, cloud-storage, shopping, other); extend the essential guard to
-     rotate and waste; model bundles per plan tier; map 'dating' to 'other' in analytics (Law 25).
+0. **Next ticket: S2-6 add and edit form** (frontend), together with the S2-5 launch call (item 1). The form notes are in
+   items 1, 2 and 4.
+   **S2-4 code merged 2026-12-29:** #71 (category CHECK, unique `lower(name)`), #73 (`supabase/seed.sql`, 165
+   services), #74 (seed-rule tests; 172 pgTAP), #75 (CI applies the seed twice). #72 updated `node-forge` to 1.6.0 because
+   a new advisory failed CI's audit on every PR. Still open:
+   - **Owner:** fill the prices and cancel links in `supabase/seed.sql`. How-to, open questions and bundles:
+     `docs/catalog-services.md`. The same PR must update the first three tests in `catalog-seed-rules.test.sql`,
+     which fail by design once real data exists.
+   - **Staging has neither the migration nor the seed.** Route and the checks to run first: `docs/catalog-services.md`.
+   - **Engine sprint (suggestion and research findings):** rotate uses an allow-list of substitute categories (never
+     telecom, utilities, vpn, password-manager, antivirus, cloud-storage, shopping, productivity, finance,
+     health-fitness, home-security, gym, other); extend the essential guard to rotate and waste; model bundles per
+     plan tier; map 'dating' to 'other' in analytics (Law 25).
+   - A GitHub re-run tests the PR against the `main` it first saw. To test against a newer `main`, close and reopen
+     the PR.
 1. S2-5 code merged 2026-12-27: PRs #63–#66, back to back, CI green on each (code review GO on all four, security
    GO after a fix round, observer GO; main's `src` equals the tested 2fa1839). `refreshCatalogAtLaunch()`
    (`src/state/db/catalog.ts`) refreshes when the cache is 7+ days old, keeps the old cache offline, on any error,
@@ -163,8 +117,7 @@
    IANA-zone support on the first device build that uses billing.
    Latent test trap: Pacific/Kiritimati skipped 1994-12-31, so the reminder properties can fail if their seed or
    generators change (start reminder years at 1997 or drop that zone then).
-5. S2-4: seed `docs/catalog-services.md` and `supabase/seed/plans.csv` with EMPTY prices and cancel links (never guess
-   them; the owner fills them from the providers' pages).
+5. S2-4 prices and cancel links: the owner fills them in `supabase/seed.sql` (see `docs/catalog-services.md`).
 
 ## Open before release (carried over from Sprint 1 reviews)
 - Google button: system font, not Google Sans (Roboto on Android). Recheck the logo in a preview build (the dev build
@@ -217,7 +170,7 @@
   The emulator's dev build predates PR #54, so it still has backup on until a dev-client rebuild.
 - Windows test notes: Git Bash's `TZ=` doesn't reach Node, so use PowerShell `$env:TZ`. A pre-commit hook blocks
   `git commit --no-verify`.
-- Staging DB does not have the `billing_anchor` migration yet (PR #45 only merged it to main); push it with the
+- Staging DB does not have the `billing_anchor` (PR #45) or catalog category (PR #71) migrations yet; push them with the
   migration step when staging is next updated. Never run the pgTAP suite against production.
 - Jest from Git Bash with a lower-case `/d/...` path misreports the coverage threshold; run from `D:/...` (CI on
   Linux is unaffected).
