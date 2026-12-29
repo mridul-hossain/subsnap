@@ -5,6 +5,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { initLocalDb, type LocalDb } from '../client';
 import {
   createSubscription,
+  getSubscription,
   listSubscriptions,
   softDeleteSubscription,
   updateSubscription,
@@ -120,4 +121,13 @@ test('the list orders by next renewal, then by id', () => {
   // 20 random ids on one date: inserting them already in id order by chance is about 1 in 20!.
   const ids = Array.from({ length: 20 }, () => createSubscription(db, input, NOW).id);
   expect(listSubscriptions(db).map((s) => s.id)).toEqual([...ids.sort(), late.id]);
+});
+
+test('getSubscription returns the live row, or undefined when it is missing or deleted', () => {
+  const row = createSubscription(db, input, NOW);
+  createSubscription(db, input, NOW);
+  expect(getSubscription(db, row.id)).toEqual(row);
+  expect(getSubscription(db, 'missing')).toBeUndefined();
+  softDeleteSubscription(db, row.id, LATER);
+  expect(getSubscription(db, row.id)).toBeUndefined();
 });

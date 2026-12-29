@@ -111,6 +111,10 @@ export function softDeleteSubscription(db: LocalDb, id: string, now = new Date()
   });
 }
 
+/** The row, or undefined when it is missing or soft-deleted. */
+export const getSubscription = (db: LocalDb, id: string): Subscription | undefined =>
+  db.select().from(subscriptions).where(live(id)).get();
+
 /** Rows that are not soft-deleted (active, paused and cancelled), soonest renewal first, then by id. */
 export const listSubscriptions = (db: LocalDb): Subscription[] =>
   db
