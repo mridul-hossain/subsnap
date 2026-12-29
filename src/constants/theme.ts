@@ -83,6 +83,9 @@ export const Radius = {
 /** Minimum touch target: Apple HIG 44 pt, Material 48 dp. */
 export const MinTouchTarget = Platform.select({ android: 48, default: 44 });
 
+/** Edge of a form control. Pair with `textSecondary`: at least 3:1 on every surface and backdrop stop. */
+export const FieldBorderWidth = 1;
+
 export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
 
 export const Fonts = Platform.select({

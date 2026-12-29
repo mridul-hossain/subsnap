@@ -38,9 +38,18 @@ export function TextField({ label, error, prefix, suffix, ref, ...input }: Props
     ) : null;
   return (
     <Field label={label} error={error}>
-      <View style={[formStyles.box, formStyles.row, { backgroundColor: theme.backgroundElement }]}>
+      <View
+        style={[
+          formStyles.box,
+          formStyles.row,
+          styles.box,
+          { backgroundColor: theme.backgroundElement, borderColor: theme.textSecondary },
+        ]}>
         {affix(prefix)}
         <TextInput
+          autoComplete="off"
+          importantForAutofill="no"
+          autoCorrect={false}
           {...input}
           ref={ref}
           accessibilityLabel={spokenName(label, prefix, suffix, error)}
@@ -54,5 +63,7 @@ export function TextField({ label, error, prefix, suffix, ref, ...input }: Props
 }
 
 const styles = StyleSheet.create({
+  // The input is a full touch target itself, so the row adds no height.
+  box: { paddingVertical: 0 },
   input: { flex: 1, minHeight: MinTouchTarget, fontSize: 17 },
 });

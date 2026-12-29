@@ -55,7 +55,11 @@ export function ChoiceField<T extends string>({
   const theme = useTheme();
   return (
     <Field group label={rows.label} error={error}>
-      <View style={[formStyles.box, { backgroundColor: theme.backgroundElement }]}>
+      <View
+        style={[
+          formStyles.box,
+          { backgroundColor: theme.backgroundElement, borderColor: theme.textSecondary },
+        ]}>
         <ChoiceRows {...rows} label={spokenName(rows.label, error)} />
       </View>
     </Field>

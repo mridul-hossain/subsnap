@@ -1,7 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { AccessibilityInfo, Platform, StyleSheet, Text, View } from 'react-native';
 
-import { MinTouchTarget, Radius, Spacing } from '@/constants/theme';
+import { FieldBorderWidth, MinTouchTarget, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 type Props = {
@@ -24,7 +24,7 @@ export function Field({ label, error, group = false, children }: Props) {
       AccessibilityInfo.announceForAccessibilityWithOptions(error, { queue: true });
   }, [error]);
   return (
-    <View style={styles.field}>
+    <View>
       <Text
         accessibilityElementsHidden={!group}
         importantForAccessibility={group ? 'auto' : 'no'}
@@ -32,28 +32,38 @@ export function Field({ label, error, group = false, children }: Props) {
         {label}
       </Text>
       {children}
-      {error ? (
-        <Text
-          accessibilityRole="alert"
-          accessibilityLiveRegion="polite"
-          style={[formStyles.text, { color: theme.danger }]}>
-          {error}
-        </Text>
-      ) : null}
+      {/* Always mounted: Android stays silent when a live region appears together with its text. */}
+      <View collapsable={false} accessibilityLiveRegion="polite">
+        {error ? (
+          <Text
+            accessibilityRole="alert"
+            style={[formStyles.text, styles.error, { color: theme.danger }]}>
+            {error}
+          </Text>
+        ) : null}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  field: { gap: Spacing.two },
-  label: { fontSize: 17, fontWeight: '600' },
+  label: { fontSize: 17, fontWeight: '600', marginBottom: Spacing.two },
+  error: { marginTop: Spacing.two },
 });
 
-/** Shared by the form controls. Pair `box` with the opaque `backgroundElement` fill (ADR-014: denser for data entry). */
+/**
+ * Shared by the form controls. Pair `box` with the opaque `backgroundElement` fill (ADR-014: denser for data entry)
+ * and a `textSecondary` border.
+ */
 export const formStyles = StyleSheet.create({
-  box: { borderRadius: Radius.medium, paddingHorizontal: Spacing.three },
+  box: {
+    borderRadius: Radius.medium,
+    borderWidth: FieldBorderWidth,
+    paddingHorizontal: Spacing.three,
+  },
   row: {
     minHeight: MinTouchTarget,
+    paddingVertical: Spacing.two,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',

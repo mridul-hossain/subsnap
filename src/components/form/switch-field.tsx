@@ -14,7 +14,11 @@ export function SwitchField({ label, value, onChange }: Props) {
       accessibilityLabel={label}
       accessibilityState={{ checked: value }}
       onPress={() => onChange(!value)}
-      style={[formStyles.box, formStyles.row, { backgroundColor: theme.backgroundElement }]}>
+      style={[
+        formStyles.box,
+        formStyles.row,
+        { backgroundColor: theme.backgroundElement, borderColor: theme.textSecondary },
+      ]}>
       <Text style={[formStyles.text, { color: theme.text }]}>{label}</Text>
       <View
         pointerEvents="none"
