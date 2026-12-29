@@ -114,6 +114,26 @@ describe('month-end anchors after an edit', () => {
   });
 });
 
+it('partial patches re-anchor on each real cycle change, and never for unused cycle days', () => {
+  const { id } = create({ cycle: 'custom', cycleDays: 30 });
+  const patch = (p: Partial<SubscriptionInput>) => {
+    const row = updateSubscription(db, id, p, LATER)!;
+    return [row.cycle, row.cycleDays, row.billingAnchor];
+  };
+  const old = { billingAnchor: '2026-01-31' };
+  expect(patch({ cycle: 'monthly' })).toEqual(['monthly', 30, '2027-02-28']);
+  patch(old);
+  expect(patch({ cycleDays: 45 })).toEqual(['monthly', 45, '2026-01-31']);
+  expect(patch({ cycleDays: null })).toEqual(['monthly', null, '2026-01-31']);
+  expect(() => patch({ cycle: 'custom' })).toThrow(/CHECK constraint failed/); // no days to use
+  expect(getSubscription(db, id)).toMatchObject({ cycle: 'monthly', ...old });
+  expect(patch({ cycle: 'custom', cycleDays: 30 })).toEqual(['custom', 30, '2027-02-28']);
+  patch(old);
+  expect(patch({ cycleDays: 30 })).toEqual(['custom', 30, '2026-01-31']);
+  expect(() => patch({ cycleDays: null })).toThrow(/CHECK constraint failed/);
+  expect(patch({ cycleDays: 31 })).toEqual(['custom', 31, '2027-02-28']);
+});
+
 it('a new subscription from the form is anchored on its renewal and survives an edit', () => {
   const values = { ...toFormValues(create()), nextRenewal: '2028-02-29', cycle: 'yearly' as const };
   const row = createSubscription(db, toCreateInput(values), NOW);
