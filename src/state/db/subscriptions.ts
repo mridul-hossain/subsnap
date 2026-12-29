@@ -70,9 +70,9 @@ export function createSubscription(
 }
 
 /**
- * Returns undefined when the row is missing or soft-deleted. A changed next_renewal, cycle or cycle_days also sets
- * billing_anchor to the resulting next_renewal, so later renewals count from the date the user sees; resending the
- * same values does not. Pass billingAnchor only to set the anchor on purpose (it then wins).
+ * Returns undefined when the row is missing or soft-deleted. A changed next_renewal or cycle also sets billing_anchor
+ * to the resulting next_renewal, so later renewals count from the date the user sees; resending the same values does
+ * not. A changed cycle_days counts only when the resulting cycle is 'custom' (other cycles ignore it). Pass billingAnchor only to set the anchor on purpose (it then wins).
  */
 export function updateSubscription(
   db: LocalDb,
@@ -87,7 +87,7 @@ export function updateSubscription(
   const days = patch.cycleDays === undefined ? subscriptions.cycleDays : patch.cycleDays;
   const billingAnchor =
     patch.billingAnchor ??
-    sql<string>`CASE WHEN ${subscriptions.nextRenewal} = ${renewal} AND ${subscriptions.cycle} = ${cycle} AND ${subscriptions.cycleDays} IS ${days} THEN ${subscriptions.billingAnchor} ELSE ${renewal} END`;
+    sql<string>`CASE WHEN ${subscriptions.nextRenewal} = ${renewal} AND ${subscriptions.cycle} = ${cycle} AND (${cycle} <> 'custom' OR ${subscriptions.cycleDays} IS ${days}) THEN ${subscriptions.billingAnchor} ELSE ${renewal} END`;
   return db.transaction((tx) => {
     const row = tx
       .update(subscriptions)

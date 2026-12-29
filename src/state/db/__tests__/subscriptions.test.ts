@@ -134,6 +134,7 @@ test('getSubscription returns the live row, or undefined when it is missing or d
 
 describe('billing_anchor when the cycle changes (stored: anchor 2026-01-31, renewal 2027-01-31)', () => {
   const custom = { cycle: 'custom', cycleDays: 30 } as const;
+  const leftover = { cycleDays: 30 }; // on a monthly row
   it.each<[string, Partial<SubscriptionInput>, Partial<SubscriptionInput>, string]>([
     ['monthly to weekly', {}, { cycle: 'weekly', cycleDays: null }, '2027-01-31'],
     ['custom 30 to 45 days', custom, { cycle: 'custom', cycleDays: 45 }, '2027-01-31'],
@@ -141,6 +142,10 @@ describe('billing_anchor when the cycle changes (stored: anchor 2026-01-31, rene
     ['custom to monthly', custom, { cycle: 'monthly', cycleDays: null }, '2027-01-31'],
     ['the same cycle resent', {}, { cycle: 'monthly', cycleDays: null }, '2026-01-31'],
     ['the same custom days resent', custom, { ...custom, amountCents: 1 }, '2026-01-31'],
+    ['custom resent without days', custom, { cycle: 'custom', amountCents: 1 }, '2026-01-31'],
+    ['leftover days, patch without days', leftover, { cycle: 'monthly' }, '2026-01-31'],
+    ['leftover days cleared', leftover, { cycle: 'monthly', cycleDays: null }, '2026-01-31'],
+    ['leftover days, now custom', leftover, { cycle: 'custom' }, '2027-01-31'],
     ['cycle and renewal', {}, { cycle: 'weekly', nextRenewal: '2027-02-10' }, '2027-02-10'],
     ['same renewal, new cycle', {}, { cycle: 'yearly', nextRenewal: '2027-01-31' }, '2027-01-31'],
     ['explicit anchor', {}, { cycle: 'weekly', billingAnchor: '2026-06-30' }, '2026-06-30'],

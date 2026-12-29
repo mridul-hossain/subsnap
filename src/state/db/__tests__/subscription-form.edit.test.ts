@@ -78,9 +78,8 @@ describe('saving without a change', () => {
     }
   });
 
-  // BUG (reported): cycle_days means nothing outside a custom cycle, but the table allows it and updateSubscription
-  // compares it, so the form's null counts as a cycle change. Turn into a plain `it` with the fix.
-  it.failing('keeps the anchor of a monthly row that still has cycle_days', () => {
+  // cycle_days means nothing outside a custom cycle, but the table allows it; the form sends null.
+  it('keeps the anchor of a monthly row that still has cycle_days', () => {
     const row = create({ cycleDays: 30 });
     expect(edit(row.id).billingAnchor).toBe('2026-01-31');
   });
