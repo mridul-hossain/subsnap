@@ -3,7 +3,7 @@
 > Read this first in every session. Update it before you stop (and whenever the usage guard fires).
 > Completed sprints: `docs/handoff/archive/sprint-NN.md` (frozen). Each sprint runs in a new conversation.
 
-- **Status:** PAUSED (usage limit, 2026-12-29; S2-6 in progress; resume at "Next" 0)  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
+- **Status:** ACTIVE (resumed 2026-12-29; S2-6 in progress, see "Next" 0)  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
 - **Updated:** 2026-12-29 (S2-4 code: #71, #73, #74, #75; S2-1 done: PRs #48–#50; S2-2 done: #45; v0.1.0 released; backup off: #54; S2-3 done: #57–#61; S2-5 code: #63–#66, #68)
 - **Sprint:** 2 — Core tracking and catalog (weeks 5–6). Goal: add, edit and list subscriptions offline. Exit: 10
   subscriptions added offline sync to a second device. Board: `docs/sprints/sprint-02.md` (S2-1 to S2-9).
@@ -45,14 +45,14 @@
   `subsnap-staging` (ref `dviabtnikdpdhddmmzeg`, Canada Central), EAS project and Android dev build.
 
 ## Next (in order)
-0. **S2-6 add and edit form, in progress (paused 2026-12-29).** Nothing merged yet. Six PRs, each under 400 lines:
+0. **S2-6 add and edit form, in progress (resumed 2026-12-29).** Nothing merged yet. Six PRs, each under 400 lines:
    - **a1** `f5b5b4f` form domain (350 lines, 1026 Jest pass alone), then **a2** `64c5468` + `747abbf` catalog search,
      plan reads, `getSubscription`, re-anchor when the cycle changes (217 lines, 1051 pass). Both on
      `feat/s2-6a-form-logic`. **Next: tester**, code review, security review, observer.
    - **b1** `e82f6b1` + `37932a7` tabs in a `(tabs)` group under a root Stack, catalog refresh at launch (closes S2-5's
      wiring), text/choice/switch fields (361 lines), then **b2** `c70cb13` date field (172 lines). Both on
-     `feat/s2-6b-form-foundation`. **Next: tester** (stopped by the pause: check the worktree for its unfinished
-     tests), then code, security and a11y/i18n reviews, observer.
+     `feat/s2-6b-form-foundation`. **Next: tester** (restarted: the pause left no unfinished tests in the
+     worktree), then code, security and a11y/i18n reviews, observer.
    - **c** add screen, after a and b: `src/app/add.tsx`, declared as `<Stack.Screen name="add" options={{ presentation:
      'modal', title }} />`; iOS needs a Close button. Create with `toCreateInput`; clear the typed search text when a
      service is picked, or it is saved as `customName`. Hide the plan picker while a service has no plans. Component
