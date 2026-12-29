@@ -44,7 +44,7 @@ type Ymd = { y: number; m: number; d: number }; // m is 1-12
 const DAY_MS = 86_400_000;
 const MONTHS: Partial<Record<Cycle, number>> = { monthly: 1, quarterly: 3, yearly: 12 };
 const CYCLES: readonly string[] = ['weekly', 'monthly', 'quarterly', 'yearly', 'custom'];
-const MAX_CYCLE_DAYS = 3660; // about 10 years
+export const MAX_CYCLE_DAYS = 3660; // about 10 years
 
 const daysInMonth = (y: number, m: number) => new Date(Date.UTC(y, m, 0)).getUTCDate();
 
@@ -57,6 +57,16 @@ const parseDate = (date: PlainDate): Ymd => {
   }
   if (d < 1 || d > daysInMonth(y, m)) throw new RangeError(`Invalid date: ${date}`);
   return { y, m, d };
+};
+
+/** True for a real calendar date 'YYYY-MM-DD' from 1900 on. */
+export const isPlainDate = (date: string): boolean => {
+  try {
+    parseDate(date);
+    return true;
+  } catch {
+    return false;
+  }
 };
 
 /** Days since 1970-01-01 (UTC calendar, so no DST). */
