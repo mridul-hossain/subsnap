@@ -21,6 +21,9 @@ doesn't delete it from a database.
 ## Putting it on staging
 `npx supabase db push --include-seed` records that the file changed but does **not** apply the changes (tested
 2026-12-27). Apply `seed.sql` with psql instead, with the owner's OK and the owner typing the database password.
+Use the same flags as CI, so an error changes nothing: `psql -v ON_ERROR_STOP=1 --single-transaction -f supabase/seed.sql`
+plus staging's connection details.
+
 Look for these on staging first (read-only):
 
 - categories outside the 31, or names that differ only in upper and lower case: the category migration refuses to run;
