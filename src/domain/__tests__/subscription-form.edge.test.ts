@@ -63,6 +63,7 @@ describe('parsePrice', () => {
   it.each([
     ...['9.990', '9,999', '0.001', '9..99', '9.,99', '9. 99', '9 .99', '+9.99', '9.99-', '(9.99)'],
     ...['1  299', '1 29', '12 34,56', '1299 000', '1 299 99', '0x10', 'NaN', 'Infinity', '\u0669'],
+    ...['1,299,', '1.299.', '0,299.', '. 99', '9 .', '..9', '.9.', '9.,', ' . ', '1 299 .'],
     ...['1\u2019299.99', '10,000', '100.000', '1,299 000.00'],
   ])('rejects %j', (text) => {
     expect(parsePrice(text)).toBeNull();
@@ -75,6 +76,9 @@ describe('parsePrice', () => {
     ['99999,99', MAX_PRICE_CENTS],
     ['99\u202f999,99', MAX_PRICE_CENTS],
     ['007', 700],
+    ['1,299.', 129900],
+    ['1.299,', 129900],
+    ['\u00a0.5 ', 50],
   ])('reads %j exactly', (text, expected) => {
     expect(parsePrice(text)).toBe(expected);
   });
@@ -88,6 +92,11 @@ it.each([
   ['- 5', 'priceNegative'],
   ['\u22121\u202f299,99', 'priceNegative'],
   ['--5', 'priceInvalid'],
+  ['-9.', 'priceNegative'],
+  ['\u2212 ,5', 'priceNegative'],
+  ['-.', 'priceInvalid'],
+  ['-1,299', 'priceInvalid'],
+  ['100,000.', 'priceTooHigh'],
 ])('price %j gives %s', (price, code) => {
   expect(codes({ price })).toEqual([`price:${code}`]);
 });
