@@ -99,6 +99,10 @@ const partsIn = (instant: Date, timeZone: string) => {
   };
 };
 
+/** The calendar date of `now` in `timeZone`; throws RangeError for an unknown zone. */
+export const localDate = (now: Date, timeZone: string): PlainDate =>
+  fromEpochDay(toEpochDay(partsIn(now, timeZone)));
+
 const addMonths = (a: Ymd, months: number): Ymd => {
   const index = a.y * 12 + (a.m - 1) + months;
   const y = Math.floor(index / 12);
