@@ -34,6 +34,6 @@ jobs:
         run: supabase db lint --schema public --fail-on error
       # Staging price edits re-run seed.sql with psql, so prove a second run works.
       - name: Apply the seed a second time
-        run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -q -v ON_ERROR_STOP=1 -f supabase/seed.sql
+        run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -q -v ON_ERROR_STOP=1 --single-transaction -f supabase/seed.sql
       - name: pgTAP (RLS on every table)
         run: supabase test db
