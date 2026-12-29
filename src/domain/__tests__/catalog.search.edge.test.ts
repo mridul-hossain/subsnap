@@ -41,6 +41,14 @@ it.each([
   expect(names([name, 'Spotify'], query)).toEqual([name]);
 });
 
+it('finds nothing for "+" alone, and survives a cut through an accent or an emoji', () => {
+  for (const q of ['++', '+ +', '+'.repeat(300), 'e\u0301+'])
+    expect(names(['T+', 'E+'], q)).toEqual([]);
+  // The 200th character is the last one kept: the "e" stays, its accent or half the emoji goes.
+  expect(names(['Vidéotron'], `${' '.repeat(196)}vide\u0301`)).toEqual(['Vidéotron']);
+  expect(names(['Vidéotron'], `${' '.repeat(195)}vide\u{1F3AC}`)).toEqual(['Vidéotron']);
+});
+
 it('keeps services sold only in the other region, last within a level', () => {
   const list = [svc('Hulu', ['US']), svc('Hulu Clone', ['CA']), svc('Hulu None', [])];
   const found = searchCatalog(list, 'hulu', 'CA').map((s) => s.name);
