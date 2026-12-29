@@ -8,6 +8,7 @@ import {
   parsePrice,
   toCreateInput,
   toFormValues,
+  toPriceText,
   toSubscriptionInput,
   type FormValues,
 } from '../subscription-form';
@@ -53,12 +54,32 @@ describe('parsePrice', () => {
     ['1\u00a0299,99', 129999],
     ['1\u202f299', 129900],
     ['1,234,567', 123456700],
+    ['.99', 99],
+    [',99', 99],
+    ['.5', 50],
+    ['9.', 900],
+    ['9,', 900],
+    ['1 299,', 129900],
   ])('reads %j as %i cents', (text, cents) => {
     expect(parsePrice(text)).toBe(cents);
   });
 
   it.each([
-    ...['', ' ', '-1', '9.999', 'abc', '9.99$', '1e3', '9.', '.99', '9 99', '1,29,999.00'],
+    ...[
+      '',
+      ' ',
+      '-1',
+      '9.999',
+      'abc',
+      '9.99$',
+      '1e3',
+      '.',
+      ',',
+      '.,',
+      '.999',
+      '9 99',
+      '1,29,999.00',
+    ],
     ...['1,299', '1.299', '1,299,99', '1.299.99', '1,234.567,89', '0,299.99', '9'.repeat(20)],
   ])('rejects %j', (text) => {
     expect(parsePrice(text)).toBeNull();
@@ -79,6 +100,10 @@ describe('makeSubscriptionSchema', () => {
     [{ customName: 'x'.repeat(201) }, { customName: 'nameTooLong' }],
     [{ price: '' }, { price: 'priceInvalid' }],
     [{ price: '1,299' }, { price: 'priceInvalid' }],
+    [{ price: '-.99' }, { price: 'priceNegative' }],
+    [{ price: '5'.padStart(32, '0') }, {}],
+    [{ price: '5'.padStart(33, '0') }, { price: 'priceInvalid' }],
+    [{ price: `-${'5'.padStart(32, '0')}` }, { price: 'priceInvalid' }],
     [{ price: '-x' }, { price: 'priceInvalid' }],
     [{ price: ' -5' }, { price: 'priceNegative' }],
     [{ price: '\u22125,00' }, { price: 'priceNegative' }],
@@ -111,12 +136,27 @@ describe('makeSubscriptionSchema', () => {
     ).toEqual({ nextRenewal: 'renewalPast', trialEnds: 'trialEndPast' });
   });
 
+  it('accepts service and plan ids of up to 200 characters', () => {
+    const ids = (length: number) => ({ serviceId: 's'.repeat(length), planId: 'p'.repeat(length) });
+    expect(errors(ids(200))).toEqual({});
+    expect(Object.keys(errors(ids(201))).sort()).toEqual(['planId', 'serviceId']);
+  });
+
   it('gives react-hook-form the code as the message', async () => {
     const resolver: Resolver<FormValues> = zodResolver(makeSubscriptionSchema({ today: TODAY }));
     const options = { fields: {}, shouldUseNativeValidation: false };
     const result = await resolver({ ...valid, price: '-1' }, undefined, options);
     expect(result.errors).toMatchObject({ price: { message: 'priceNegative' } });
   });
+});
+
+it.each([
+  [0, '.', '0.00'],
+  [5, ',', '0,05'],
+  [129999, '.', '1299.99'],
+  [MAX_PRICE_CENTS, ',', '99999,99'],
+] as const)('toPriceText writes %i cents with %j as %s', (cents, mark, text) => {
+  expect(toPriceText(cents, mark)).toBe(text);
 });
 
 describe('mapping', () => {

@@ -8,10 +8,12 @@ import type { Currency } from './money';
 /** 99,999.99: a sane form maximum, far below what the database accepts. */
 export const MAX_PRICE_CENTS = 9_999_999;
 const MAX_NAME = 200;
+const MAX_ID = 200;
+const MAX_PRICE_TEXT = 32;
 
 const formShape = z.object({
-  serviceId: z.string().nullable(),
-  planId: z.string().nullable(),
+  serviceId: z.string().max(MAX_ID).nullable(),
+  planId: z.string().max(MAX_ID).nullable(),
   customName: z.string(),
   price: z.string(),
   currency: z.enum(['CAD', 'USD']),
@@ -54,8 +56,11 @@ export type SubscriptionFields = {
 /** Typed price to integer cents; null when it is not a price or is ambiguous ("1,299"). */
 export const parsePrice = (text: string): number | null => {
   const clean = text.trim().replace(/\s/g, ' '); // \s and trim include non-breaking spaces
-  // Whole part (plain, or groups of 3 with one separator), then an optional decimal mark and 1-2 digits.
-  const match = /^(\d+|[1-9]\d{0,2}([ .,])\d{3}(?:\2\d{3})*)(?:([.,])(\d{1,2}))?$/.exec(clean);
+  // Whole part (plain, or groups of 3 with one separator), then an optional decimal mark and 0-2 digits.
+  // The whole part may be missing when a digit follows the mark (".99").
+  const match = /^(\d+|[1-9]\d{0,2}([ .,])\d{3}(?:\2\d{3})*|(?=[.,]\d))(?:([.,])(\d{0,2}))?$/.exec(
+    clean,
+  );
   if (!match) return null;
   const [, whole = '', separator, decimalMark, decimals = ''] = match;
   if (separator && separator === decimalMark) return null;
@@ -65,6 +70,7 @@ export const parsePrice = (text: string): number | null => {
 };
 
 const priceError = (text: string): FormErrorCode | null => {
+  if (text.length > MAX_PRICE_TEXT) return 'priceInvalid';
   const cents = parsePrice(text);
   if (cents !== null) return cents > MAX_PRICE_CENTS ? 'priceTooHigh' : null;
   const negative = /^\s*[-\u2212](.*)$/.exec(text);
@@ -109,7 +115,10 @@ export const makeSubscriptionSchema = ({
     else if (hasRenewal && v.trialEnds > v.nextRenewal) fail('trialEnds', 'trialEndAfterRenewal');
   });
 
-/** For an edit: no billingAnchor, so updateSubscription re-anchors only when the renewal date changes. */
+/**
+ * For an edit: no billingAnchor, so updateSubscription re-anchors when the renewal, the cycle or a custom day count
+ * changes.
+ */
 export const toSubscriptionInput = (values: FormValues): SubscriptionFields => {
   const amountCents = parsePrice(values.price);
   if (amountCents === null) throw new RangeError('Validate the form values first');
@@ -136,22 +145,24 @@ export const toCreateInput = (
   billingAnchor: values.nextRenewal,
 });
 
-/** `decimalMark` is the user's locale separator; parsePrice reads both. */
-export const toFormValues = (s: SubscriptionFields, decimalMark: '.' | ',' = '.'): FormValues => {
-  const digits = String(s.amountCents).padStart(3, '0');
-  return {
-    serviceId: s.serviceId,
-    planId: s.planId,
-    customName: s.customName ?? '',
-    price: `${digits.slice(0, -2)}${decimalMark}${digits.slice(-2)}`,
-    currency: s.currency,
-    cycle: s.cycle,
-    cycleDays: s.cycleDays === null ? '' : String(s.cycleDays),
-    nextRenewal: s.nextRenewal,
-    isTrial: s.isTrial,
-    trialEnds: s.trialEnds ?? '',
-  };
+/** Integer cents as price field text, without float math. `decimalMark` is the user's; parsePrice reads both. */
+export const toPriceText = (cents: number, decimalMark: '.' | ','): string => {
+  const digits = String(cents).padStart(3, '0');
+  return `${digits.slice(0, -2)}${decimalMark}${digits.slice(-2)}`;
 };
+
+export const toFormValues = (s: SubscriptionFields, decimalMark: '.' | ',' = '.'): FormValues => ({
+  serviceId: s.serviceId,
+  planId: s.planId,
+  customName: s.customName ?? '',
+  price: toPriceText(s.amountCents, decimalMark),
+  currency: s.currency,
+  cycle: s.cycle,
+  cycleDays: s.cycleDays === null ? '' : String(s.cycleDays),
+  nextRenewal: s.nextRenewal,
+  isTrial: s.isTrial,
+  trialEnds: s.trialEnds ?? '',
+});
 
 export const emptyFormValues = (currency: Currency): FormValues => ({
   serviceId: null,
