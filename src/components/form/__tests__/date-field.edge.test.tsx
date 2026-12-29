@@ -79,10 +79,13 @@ describe.each(['America/Vancouver', 'America/St_Johns', 'Pacific/Auckland', 'UTC
     expect(screen.getByRole('button', { name: `Renews, ${spoken}` })).toBeTruthy();
   });
 
-  it.each([0, 23])('an empty field starts from the local day at %i h', async (hour) => {
+  it.each([
+    [0, null],
+    [23, ''],
+  ])('an empty field starts from the local day at %i h (value %j)', async (hour, value) => {
     realEnv.TZ = tz;
     jest.useFakeTimers({ now: new Date(2027, 5, 30, hour, 30), doNotFake: ['nextTick'] });
-    await render(<DateField {...field} value={null} />);
+    await render(<DateField {...field} value={value} />);
     await open();
     expect(dialog().initialDate).toBe('2027-06-30T00:00:00.000Z');
   });
@@ -112,11 +115,13 @@ it('Android: OK closes the dialog, also when the day is unchanged', async () => 
   expect(mockDialog).not.toHaveBeenCalled();
 });
 
-it('minimumDate limits the dialog and moves an earlier start up to it, without changing the value', async () => {
-  await render(<DateField {...field} value="2026-12-01" minimumDate="2027-01-10" />);
+it('minimumDate limits the dialog, and an older value lowers it to itself', async () => {
+  await render(<DateField {...field} value="2027-02-01" minimumDate="2027-01-10" />);
   await open();
-  expect(dialog().initialDate).toBe('2027-01-10T00:00:00.000Z');
   expect(dialog().selectableDates?.start?.toDateString()).toBe('Sun Jan 10 2027');
+  await screen.rerender(<DateField {...field} value="2026-12-01" minimumDate="2027-01-10" />);
+  expect(dialog().initialDate).toBe('2026-12-01T00:00:00.000Z');
+  expect(dialog().selectableDates?.start?.toDateString()).toBe('Tue Dec 01 2026');
   await act(() => dialog().onDismissRequest());
   expect(onChange).not.toHaveBeenCalled();
 });
@@ -137,9 +142,12 @@ it.each([
   expect(announce).toHaveBeenCalledWith('Invalid', { queue: true });
 });
 
-it('iOS: a set date unfolds and folds the calendar without changing it', async () => {
+it.each([
+  ['a set date', undefined],
+  ['a date before the minimum', '2027-02-01'],
+])('iOS: %s unfolds and folds the calendar without changing it', async (_, minimumDate) => {
   Platform.OS = 'ios';
-  await render(<DateField {...field} value="2027-01-15" />);
+  await render(<DateField {...field} value="2027-01-15" minimumDate={minimumDate} />);
   await open();
   expect(screen.getByRole('button', { expanded: true })).toBeTruthy();
   await open();

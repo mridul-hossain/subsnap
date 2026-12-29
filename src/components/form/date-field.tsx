@@ -29,7 +29,7 @@ type Props = {
   confirmLabel: string;
   cancelLabel: string;
   error?: string;
-  /** Earliest date that can be picked. */
+  /** Earliest date that can be picked; an older `value` lowers it to itself. */
   minimumDate?: PlainDate;
 };
 
@@ -42,8 +42,11 @@ export function DateField(props: Props) {
   const [open, setOpen] = useState(false);
   const android = Platform.OS === 'android';
 
-  const wanted = value ?? toPlainDate(new Date());
-  const initial = minimumDate && minimumDate > wanted ? minimumDate : wanted;
+  // `||`: forms keep "no date" as ''.
+  const wanted = value || toPlainDate(new Date());
+  // A saved date before the minimum stays selectable, or iOS would change it on opening.
+  const minimum = value && minimumDate && value < minimumDate ? value : minimumDate;
+  const initial = minimum && minimum > wanted ? minimum : wanted;
   const shown = value
     ? new Intl.DateTimeFormat(i18n.language, { dateStyle: 'long' }).format(toDate(value))
     : placeholder;
@@ -56,7 +59,11 @@ export function DateField(props: Props) {
 
   return (
     <Field label={label} error={error}>
-      <View style={[formStyles.box, { backgroundColor: theme.backgroundElement }]}>
+      <View
+        style={[
+          formStyles.box,
+          { backgroundColor: theme.backgroundElement, borderColor: theme.textSecondary },
+        ]}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={spokenName(label, shown, error)}
@@ -73,7 +80,8 @@ export function DateField(props: Props) {
             display={android ? 'default' : 'inline'}
             presentation="dialog"
             value={toDate(initial)}
-            minimumDate={minimumDate ? toDate(minimumDate) : undefined}
+            minimumDate={minimum ? toDate(minimum) : undefined}
+            // iOS only: the Android dialog follows the device's language.
             locale={i18n.language}
             accentColor={theme.tint}
             positiveButton={{ label: confirmLabel }}
