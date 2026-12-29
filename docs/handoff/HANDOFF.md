@@ -3,11 +3,12 @@
 > Read this first in every session. Update it before you stop (and whenever the usage guard fires).
 > Completed sprints: `docs/handoff/archive/sprint-NN.md` (frozen). Each sprint runs in a new conversation.
 
-- **Status:** ACTIVE (S2-4 code merged 2026-12-29; resume at "Next" 0)  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
+- **Status:** PAUSED (usage limit, 2026-12-29; S2-6 in progress; resume at "Next" 0)  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
 - **Updated:** 2026-12-29 (S2-4 code: #71, #73, #74, #75; S2-1 done: PRs #48–#50; S2-2 done: #45; v0.1.0 released; backup off: #54; S2-3 done: #57–#61; S2-5 code: #63–#66, #68)
 - **Sprint:** 2 — Core tracking and catalog (weeks 5–6). Goal: add, edit and list subscriptions offline. Exit: 10
   subscriptions added offline sync to a second device. Board: `docs/sprints/sprint-02.md` (S2-1 to S2-9).
-- **Branches in flight:** none. Keep, never merge: `feat/s2-3-local-db` (0346175)
+- **Branches in flight:** `feat/s2-6a-form-logic` (747abbf, worktree `s2-6a`) and `feat/s2-6b-form-foundation`
+  (c70cb13 or later, worktree `s2-6b`), see "Next" 0. Keep, never merge: `feat/s2-3-local-db` (0346175)
   and `feat/s2-3-local-db-access` (f864db3), the S2-3 history the PRs copy their files from, plus `feat/s2-1-billing` (tests-only round the owner approved),
   `test/s2-1-billing-properties` (superseded by `chore/s2-1-billing-properties`, PR #50), local
   `test/s2-1-billing-properties-draft` and `tester/*` branches (incl. `tester/s2-3-*`, `tester/s2-5-a`, `tester/s2-5-b`),
@@ -44,8 +45,25 @@
   `subsnap-staging` (ref `dviabtnikdpdhddmmzeg`, Canada Central), EAS project and Android dev build.
 
 ## Next (in order)
-0. **Next ticket: S2-6 add and edit form** (frontend), together with the S2-5 launch call (item 1). The form notes are in
-   items 1, 2 and 4.
+0. **S2-6 add and edit form, in progress (paused 2026-12-29).** Nothing merged yet. Six PRs, each under 400 lines:
+   - **a1** `f5b5b4f` form domain (350 lines, 1026 Jest pass alone), then **a2** `64c5468` + `747abbf` catalog search,
+     plan reads, `getSubscription`, re-anchor when the cycle changes (217 lines, 1051 pass). Both on
+     `feat/s2-6a-form-logic`. **Next: tester**, code review, security review, observer.
+   - **b1** `e82f6b1` + `37932a7` tabs in a `(tabs)` group under a root Stack, catalog refresh at launch (closes S2-5's
+     wiring), text/choice/switch fields (361 lines), then **b2** `c70cb13` date field (172 lines). Both on
+     `feat/s2-6b-form-foundation`. **Next: tester** (stopped by the pause: check the worktree for its unfinished
+     tests), then code, security and a11y/i18n reviews, observer.
+   - **c** add screen, after a and b: `src/app/add.tsx`, declared as `<Stack.Screen name="add" options={{ presentation:
+     'modal', title }} />`; iOS needs a Close button. Create with `toCreateInput`; clear the typed search text when a
+     service is picked, or it is saved as `customName`. Hide the plan picker while a service has no plans. Component
+     under 200 lines (prompt P3). **d** edit screen: `toSubscriptionInput`, stored row passed as `original`.
+   - **Then:** emulator check of the tabs and both screens (date dialog OK/Cancel/back, TalkBack errors, French, 200%
+     text, light/dark). The dev client probably needs no rebuild for the date picker.
+   - Choices told to the owner: renewal today or later (an unchanged old date may stay on edit), trial ends on or
+     before the renewal, price up to 99,999.99, "1,299" rejected as ambiguous, no new dependency (`@expo/ui` picker).
+     Cancel links and logos (US-01) wait for catalog data and the US-04 guide.
+   - Known limits: Android's date dialog shows month names in the system language; on iOS, opening an empty date field
+     picks today at once (the tester was asked to judge it).
    **S2-4 code merged 2026-12-29:** #71 (category CHECK, unique `lower(name)`), #73 (`supabase/seed.sql`, 165
    services), #74 (seed-rule tests; 172 pgTAP), #75 (CI applies the seed twice). #72 updated `node-forge` to 1.6.0 because
    a new advisory failed CI's audit on every PR. Still open:
