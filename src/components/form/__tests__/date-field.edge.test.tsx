@@ -154,3 +154,31 @@ it.each([
   expect(screen.getByRole('button', { expanded: false })).toBeTruthy();
   expect(onChange).not.toHaveBeenCalled();
 });
+
+it.each(['America/Vancouver', 'Pacific/Auckland'])(
+  'Android in %s: OK without a change gives an old date back as it was',
+  async (tz) => {
+    realEnv.TZ = tz;
+    await render(<DateField {...field} value="2026-12-31" minimumDate="2027-01-10" />);
+    await open();
+    await act(() => dialog().onDateSelected(new Date(dialog().initialDate)));
+    expect(onChange.mock.calls).toEqual([['2026-12-31']]);
+  },
+);
+
+it.each([
+  [undefined, '2027-06-30'],
+  ['2027-07-15', '2027-07-15'],
+])('an empty string with minimum %s starts from %s on both platforms', async (minimum, start) => {
+  jest.useFakeTimers({ now: new Date(2027, 5, 30, 23), doNotFake: ['nextTick'] });
+  await render(<DateField {...field} value="" minimumDate={minimum} />);
+  expect(screen.getByRole('button', { name: 'Renews, Choose a date' })).toBeTruthy();
+  await open();
+  expect(dialog().initialDate).toBe(`${start}T00:00:00.000Z`);
+  await act(() => dialog().onDismissRequest());
+  expect(onChange).not.toHaveBeenCalled();
+  Platform.OS = 'ios';
+  await screen.rerender(<DateField {...field} value="" minimumDate={minimum} />);
+  await open();
+  expect(onChange.mock.calls).toEqual([[start]]); // known iOS limit: opening picks the start date
+});
