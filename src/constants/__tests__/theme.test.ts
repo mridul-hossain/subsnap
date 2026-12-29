@@ -41,6 +41,13 @@ describe.each(['light', 'dark'] as const)('%s theme', (scheme) => {
     expect(contrastRatio(c.onTint, c.danger)).toBeGreaterThanOrEqual(4.5);
   });
 
+  it.each([...SURFACES.map((bg) => c[bg]), ...Backdrop[scheme].stops])(
+    'the field border (textSecondary) on %s meets 3:1',
+    (bg) => {
+      expect(contrastRatio(c.textSecondary, bg)).toBeGreaterThanOrEqual(3);
+    },
+  );
+
   it('the danger icon on its soft badge meets 3:1 (non-text contrast)', () => {
     expect(contrastRatio(c.danger, c.dangerSoft)).toBeGreaterThanOrEqual(3);
   });
