@@ -3,12 +3,12 @@
 > Read this first in every session. Update it before you stop (and whenever the usage guard fires).
 > Completed sprints: `docs/handoff/archive/sprint-NN.md` (frozen). Each sprint runs in a new conversation.
 
-- **Status:** ACTIVE (resumed 2026-12-29; S2-6 in progress, see "Next" 0)  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
+- **Status:** PAUSED (usage limit, 2026-12-29; S2-6 parts a and b reviewed, ready to split into PRs; resume at "Next" 0)  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
 - **Updated:** 2026-12-29 (S2-4 code: #71, #73, #74, #75; S2-1 done: PRs #48–#50; S2-2 done: #45; v0.1.0 released; backup off: #54; S2-3 done: #57–#61; S2-5 code: #63–#66, #68)
 - **Sprint:** 2 — Core tracking and catalog (weeks 5–6). Goal: add, edit and list subscriptions offline. Exit: 10
   subscriptions added offline sync to a second device. Board: `docs/sprints/sprint-02.md` (S2-1 to S2-9).
-- **Branches in flight:** `feat/s2-6a-form-logic` (747abbf, worktree `s2-6a`) and `feat/s2-6b-form-foundation`
-  (c70cb13 or later, worktree `s2-6b`), see "Next" 0. Keep, never merge: `feat/s2-3-local-db` (0346175)
+- **Branches in flight:** `feat/s2-6a-form-logic` (735c870, worktree `s2-6a`) and `feat/s2-6b-form-foundation`
+  (b2f058c, worktree `s2-6b`), see "Next" 0. Keep, never merge: `feat/s2-3-local-db` (0346175)
   and `feat/s2-3-local-db-access` (f864db3), the S2-3 history the PRs copy their files from, plus `feat/s2-1-billing` (tests-only round the owner approved),
   `test/s2-1-billing-properties` (superseded by `chore/s2-1-billing-properties`, PR #50), local
   `test/s2-1-billing-properties-draft` and `tester/*` branches (incl. `tester/s2-3-*`, `tester/s2-5-a`, `tester/s2-5-b`),
@@ -34,7 +34,8 @@
 - **Agents until 2027-01-03:** work is split per CLAUDE.md "Development group" (`.claude/agents/`).
 - **Only the owner as author** (2026-12-23): CI step "Commit authors (owner only)" (PR #33). Remaining Dependabot
   traces and the owner's steps: `docs/engineering/dependabot-contributor-cleanup.md`.
-- Usage guard limit is 95% (owner, `.claude/settings.local.json`).
+- Usage guard limit is 95% (owner, `.claude/settings.local.json`). On 2026-12-29 it stopped a desktop-app session at
+  80% instead (cause not checked); the owner sent `usage override`.
 - **Releases** (2026-12-25, owner asked for industry practice): every sprint close is a SemVer minor release:
   `chore/release-vX.Y.Z` PR, annotated tag, GitHub Release (pre-release until 1.0.0 = first public store release).
   See CONTRIBUTING.md step 7. v0.1.0 = Sprint 1 close (5408bc8, Sprints 0+1); Sprint 2 closes as v0.2.0.
@@ -45,14 +46,31 @@
   `subsnap-staging` (ref `dviabtnikdpdhddmmzeg`, Canada Central), EAS project and Android dev build.
 
 ## Next (in order)
-0. **S2-6 add and edit form, in progress (resumed 2026-12-29).** Nothing merged yet. Six PRs, each under 400 lines:
-   - **a1** `f5b5b4f` form domain (350 lines, 1026 Jest pass alone), then **a2** `64c5468` + `747abbf` catalog search,
-     plan reads, `getSubscription`, re-anchor when the cycle changes (217 lines, 1051 pass). Both on
-     `feat/s2-6a-form-logic`. **Next: tester**, code review, security review, observer.
-   - **b1** `e82f6b1` + `37932a7` tabs in a `(tabs)` group under a root Stack, catalog refresh at launch (closes S2-5's
-     wiring), text/choice/switch fields (361 lines), then **b2** `c70cb13` date field (172 lines). Both on
-     `feat/s2-6b-form-foundation`. **Next: tester** (restarted: the pause left no unfinished tests in the
-     worktree), then code, security and a11y/i18n reviews, observer.
+0. **S2-6 add and edit form, in progress (paused 2026-12-29).** Nothing merged; the latest commits are local only.
+   - **a, form logic** (`feat/s2-6a-form-logic`, 735c870): tester PASS (1224 Jest), code and security reviews GO at
+     cf26e1c; the two commits after it only add tests. **Next: ship as three PRs**, in order, by copying files from
+     735c870 onto branches off `main` (sizes from `git diff --numstat`; check typecheck and Jest on each split):
+     1. 355 lines: `billing.ts`, `catalog.ts`, `state/db/catalog.ts`, `state/db/subscriptions.ts` and the tests
+        `billing`, `catalog.search`, `catalog.search.edge`, `catalog.read`, `subscriptions`.
+     2. 389 lines: `subscription-form.ts` and `subscription-form.test.ts`.
+     3. 393 lines: `subscription-form.edge.test.ts` and `state/db/__tests__/subscription-form.edit.test.ts`.
+   - **b, form foundation** (`feat/s2-6b-form-foundation`, b2f058c): code review found no blockers at fa001a3 and its
+     findings were fixed; security and a11y/i18n GO at c03254c. The tester then committed 4a94ee5 and b2f058c (tests
+     only) and found that b1 alone passes typecheck and its Jest files, but was cut off. **Next: run typecheck, lint,
+     format:check and Jest on b2f058c** (last full pass: 1036 tests at c03254c), then ship three PRs in order:
+     b1 (393: everything but the files below), b1 tests (240: `launch-refresh`, `language-picker`, `fields.a11y`,
+     `theme` tests), b2 (365: `date-field.tsx` and its two tests). b1 has no room for further fixes.
+     The tester may have left a scratch export with a `node_modules` junction: `rmdir` the junction first.
+   - **Observer** check on the PR branches before merging; none has run for S2-6 yet.
+   - **Screens must:** put forms on `GlassCard` (error text is under 4.5:1 on the bare backdrop); clear `planId` when
+     the service changes; handle a retired plan, or a service gone from the catalog, on edit; pass
+     `today = localDate(now, timeZone)`; use `toPriceText` to pre-fill a plan price; pick a region when the device is
+     in neither CA nor US; set `maxLength` on search and price, `decimal-pad` on price; block a double save; show a
+     translated fallback for an unknown error message; keep names and amounts out of error text.
+   - **Follow-ups:** `sitemap: false` for expo-router plus a translated `+not-found` before any store build;
+     `parseDate` errors contain the raw date (fix before Sentry); a stored price over 99,999.99 blocks every edit
+     (S2-8); disabled state and hints on choice, switch and date fields; a title for the `(tabs)` group; French "1er".
+     Before iOS ships: an empty date field takes today on opening (add a Done button).
    - **c** add screen, after a and b: `src/app/add.tsx`, declared as `<Stack.Screen name="add" options={{ presentation:
      'modal', title }} />`; iOS needs a Close button. Create with `toCreateInput`; clear the typed search text when a
      service is picked, or it is saved as `customName`. Hide the plan picker while a service has no plans. Component
@@ -62,8 +80,7 @@
    - Choices told to the owner: renewal today or later (an unchanged old date may stay on edit), trial ends on or
      before the renewal, price up to 99,999.99, "1,299" rejected as ambiguous, no new dependency (`@expo/ui` picker).
      Cancel links and logos (US-01) wait for catalog data and the US-04 guide.
-   - Known limits: Android's date dialog shows month names in the system language; on iOS, opening an empty date field
-     picks today at once (the tester was asked to judge it).
+   - Known limit: Android's date dialog follows the device's language, not the one chosen in the app.
    **S2-4 code merged 2026-12-29:** #71 (category CHECK, unique `lower(name)`), #73 (`supabase/seed.sql`, 165
    services), #74 (seed-rule tests; 172 pgTAP), #75 (CI applies the seed twice). #72 updated `node-forge` to 1.6.0 because
    a new advisory failed CI's audit on every PR. Still open:
