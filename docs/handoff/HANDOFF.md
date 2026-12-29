@@ -3,11 +3,12 @@
 > Read this first in every session. Update it before you stop (and whenever the usage guard fires).
 > Completed sprints: `docs/handoff/archive/sprint-NN.md` (frozen). Each sprint runs in a new conversation.
 
-- **Status:** ACTIVE (resumed 2026-12-29 evening; S2-6 parts a and b reviewed, being split into PRs, see "Next" 0)  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
+- **Status:** ACTIVE (resumed 2026-12-29 evening; S2-6 parts a and b merging, add screen next, see "Next" 0)  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
 - **Updated:** 2026-12-29 (S2-4 code: #71, #73, #74, #75; S2-1 done: PRs #48–#50; S2-2 done: #45; v0.1.0 released; backup off: #54; S2-3 done: #57–#61; S2-5 code: #63–#66, #68)
 - **Sprint:** 2 — Core tracking and catalog (weeks 5–6). Goal: add, edit and list subscriptions offline. Exit: 10
   subscriptions added offline sync to a second device. Board: `docs/sprints/sprint-02.md` (S2-1 to S2-9).
-- **Branches in flight:** `feat/s2-6a-form-logic` (735c870, worktree `s2-6a`) and `feat/s2-6b-form-foundation`
+- **Branches in flight:** the six S2-6 PR branches (worktrees `s2-6a-ship`, `s2-6b-ship`), copied from
+  `feat/s2-6a-form-logic` (735c870, worktree `s2-6a`) and `feat/s2-6b-form-foundation`
   (b2f058c, worktree `s2-6b`), see "Next" 0. Keep, never merge: `feat/s2-3-local-db` (0346175)
   and `feat/s2-3-local-db-access` (f864db3), the S2-3 history the PRs copy their files from, plus `feat/s2-1-billing` (tests-only round the owner approved),
   `test/s2-1-billing-properties` (superseded by `chore/s2-1-billing-properties`, PR #50), local
@@ -46,22 +47,11 @@
   `subsnap-staging` (ref `dviabtnikdpdhddmmzeg`, Canada Central), EAS project and Android dev build.
 
 ## Next (in order)
-0. **S2-6 add and edit form, in progress.** Nothing merged yet.
-   - **a, form logic** (`feat/s2-6a-form-logic`, 735c870): tester PASS (1224 Jest), code and security reviews GO at
-     cf26e1c; the two commits after it only add tests. **Next: ship as three PRs**, in order, by copying files from
-     735c870 onto branches off `main` (sizes from `git diff --numstat`; check typecheck and Jest on each split):
-     1. 355 lines: `billing.ts`, `catalog.ts`, `state/db/catalog.ts`, `state/db/subscriptions.ts` and the tests
-        `billing`, `catalog.search`, `catalog.search.edge`, `catalog.read`, `subscriptions`.
-     2. 389 lines: `subscription-form.ts` and `subscription-form.test.ts`.
-     3. 393 lines: `subscription-form.edge.test.ts` and `state/db/__tests__/subscription-form.edit.test.ts`.
-   - **b, form foundation** (`feat/s2-6b-form-foundation`, b2f058c): code review found no blockers at fa001a3 and its
-     findings were fixed; security and a11y/i18n GO at c03254c. The tester then committed 4a94ee5 and b2f058c (tests
-     only) and found that b1 alone passes typecheck and its Jest files, but was cut off. **Next: run typecheck, lint,
-     format:check and Jest on b2f058c** (last full pass: 1036 tests at c03254c), then ship three PRs in order:
-     b1 (393: everything but the files below), b1 tests (240: `launch-refresh`, `language-picker`, `fields.a11y`,
-     `theme` tests), b2 (365: `date-field.tsx` and its two tests). b1 has no room for further fixes.
-     The tester may have left a scratch export with a `node_modules` junction: `rmdir` the junction first.
-   - **Observer** check on the PR branches before merging; none has run for S2-6 yet.
+0. **S2-6 add and edit form, in progress.** Parts a and b ship first, then the screens (c, d).
+   - **a, form logic, and b, form foundation:** tested and reviewed (code, security, a11y/i18n: no blockers; observer
+     GO after the tester's full pass, 1041 tests at b2f058c). Shipped as six PRs: #79 (search, anchor fix, `localDate`),
+     #81 (validation), #82 (its tests), #80 (tabs, launch refresh, fields), #83 (its tests), #84 (date field).
+     Check `gh pr list` for what is still open.
    - **Screens must:** put forms on `GlassCard` (error text is under 4.5:1 on the bare backdrop); clear `planId` when
      the service changes; handle a retired plan, or a service gone from the catalog, on edit; pass
      `today = localDate(now, timeZone)`; use `toPriceText` to pre-fill a plan price; pick a region when the device is
@@ -102,8 +92,7 @@
    (`GLOB`, case-sensitive) links, server enums, JSON shapes and length caps (local only: the server has no caps,
    so an over-long server value is skipped on the phone).
    Still open, in order:
-   - **Wiring (closes S2-5):** nothing calls `refreshCatalogAtLaunch()`. Frontend: call it once from the root
-     layout after the first render (`void refreshCatalogAtLaunch()`), with S2-6.
+   - **Wiring: done** (#80): the root layout calls `refreshCatalogAtLaunch()` once after the first render.
    - **#68 (2026-12-27, owner: "fail only if plans would vanish"):** an empty plans list is accepted while no plan
      is cached, so S2-4's service names cache before any price exists. Known limits: if the server removes every
      plan on purpose, the phone keeps its plans and retries each launch; a shorter server reply still deletes the
