@@ -2,7 +2,7 @@
 // cycle days, trials and names.
 import * as fc from 'fast-check';
 
-import { nextRenewal } from '../billing';
+import { localDate } from '../billing';
 import {
   emptyFormValues,
   makeSubscriptionSchema,
@@ -115,10 +115,6 @@ describe('dates', () => {
     );
   });
 
-  // A daily cycle gives the local date of an instant.
-  const localDate = (now: string, zone: string) =>
-    nextRenewal({ anchor: '2026-01-01', cycle: 'custom', cycleDays: 1 }, new Date(now), zone);
-
   it.each([
     ['2026-12-30T04:30:00Z', 'America/Toronto', '2026-12-29'],
     ['2026-12-30T04:30:00Z', 'America/St_Johns', '2026-12-30'],
@@ -128,8 +124,11 @@ describe('dates', () => {
     ['2026-12-31T10:00:00Z', 'Pacific/Kiritimati', '2027-01-01'],
     ['2027-03-14T05:00:00Z', 'America/Toronto', '2027-03-14'], // DST starts later that day
     ['2027-03-15T03:59:59Z', 'America/Toronto', '2027-03-14'],
+    ['2027-11-08T04:59:59Z', 'America/Toronto', '2027-11-07'], // the 25-hour day
+    ['2027-11-08T05:00:00Z', 'America/Toronto', '2027-11-08'],
+    ['2028-03-01T04:59:59Z', 'America/Toronto', '2028-02-29'],
   ])('at %s in %s the first allowed renewal is %s', (now, zone, today) => {
-    expect(localDate(now, zone)).toBe(today);
+    expect(localDate(new Date(now), zone)).toBe(today);
     const yesterday = new Date(Date.parse(today) - 86_400_000).toISOString().slice(0, 10);
     expect(codes({ nextRenewal: today }, today)).toEqual([]);
     expect(codes({ nextRenewal: yesterday }, today)).toEqual(['nextRenewal:renewalPast']);
