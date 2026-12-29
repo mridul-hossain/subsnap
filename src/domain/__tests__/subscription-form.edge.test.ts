@@ -129,7 +129,7 @@ describe('dates', () => {
     ['2026-12-30T04:30:00Z', 'America/St_Johns', '2026-12-30'],
     ['2026-12-30T04:59:59Z', 'America/Toronto', '2026-12-29'],
     ['2026-12-30T05:00:00Z', 'America/Toronto', '2026-12-30'],
-    ['2027-01-01T07:59:59Z', 'America/Vancouver', '2026-12-31'],
+    ['2027-01-01T07:59:59Z', 'America/Los_Angeles', '2026-12-31'],
     ['2026-12-31T10:00:00Z', 'Pacific/Kiritimati', '2027-01-01'],
     ['2027-03-14T05:00:00Z', 'America/Toronto', '2027-03-14'], // DST starts later that day
     ['2027-03-15T03:59:59Z', 'America/Toronto', '2027-03-14'],
