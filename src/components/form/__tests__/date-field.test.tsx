@@ -37,16 +37,17 @@ const dateField = {
 };
 
 describe.each([
-  ['America/Vancouver', 480],
-  ['Pacific/Auckland', -780],
-])('DateField in %s', (zone, offset) => {
+  ['America/Vancouver', 1],
+  ['Pacific/Auckland', -1],
+])('DateField in %s', (zone, side) => {
   beforeEach(() => {
     onChange.mockClear();
     realEnv.TZ = zone;
   });
 
   it('keeps the calendar day in and out', async () => {
-    expect(new Date(2027, 0, 1).getTimezoneOffset()).toBe(offset); // the zone really changed
+    // The zone really changed. Only the side of UTC: BC's winter offset depends on the tz data (2026b: no more DST).
+    expect(Math.sign(new Date(2027, 0, 1).getTimezoneOffset())).toBe(side);
     Platform.OS = 'android';
     await render(<DateField {...dateField} value="2027-01-01" minimumDate="2026-12-31" />);
     await fireEvent.press(screen.getByRole('button', { name: 'Renews, January 1, 2027' }));
@@ -59,7 +60,7 @@ describe.each([
   });
 
   it('starts from the local day, not the UTC day', async () => {
-    jest.useFakeTimers({ now: new Date(2027, 0, 1, offset > 0 ? 23 : 1), doNotFake: ['nextTick'] });
+    jest.useFakeTimers({ now: new Date(2027, 0, 1, side > 0 ? 23 : 1), doNotFake: ['nextTick'] });
     Platform.OS = 'ios';
     await render(<DateField {...dateField} value={null} />);
     await fireEvent.press(screen.getByRole('button', { name: 'Renews, Choose a date' }));
