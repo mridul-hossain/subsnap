@@ -1,7 +1,7 @@
 import { DateTimePicker } from '@expo/ui/community/datetime-picker';
-import { useState } from 'react';
+import { useState, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, Pressable, Text, View } from 'react-native';
+import { Platform, Pressable, Text, View, type HostInstance } from 'react-native';
 
 import { Field, formStyles, spokenName } from '@/components/form/field';
 import { useTheme } from '@/hooks/use-theme';
@@ -31,12 +31,23 @@ type Props = {
   error?: string;
   /** Earliest date that can be picked; an older `value` lowers it to itself. */
   minimumDate?: PlainDate;
+  /** For moving to the first invalid field. */
+  ref?: Ref<HostInstance>;
 };
 
 /** Date button: opens the Material dialog on Android, unfolds the calendar below itself on iOS. */
 export function DateField(props: Props) {
-  const { label, placeholder, value, onChange, confirmLabel, cancelLabel, error, minimumDate } =
-    props;
+  const {
+    label,
+    placeholder,
+    value,
+    onChange,
+    confirmLabel,
+    cancelLabel,
+    error,
+    minimumDate,
+    ref,
+  } = props;
   const theme = useTheme();
   const { i18n } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -65,6 +76,7 @@ export function DateField(props: Props) {
           { backgroundColor: theme.backgroundElement, borderColor: theme.textSecondary },
         ]}>
         <Pressable
+          ref={ref}
           accessibilityRole="button"
           accessibilityLabel={spokenName(label, shown, error)}
           accessibilityState={android ? undefined : { expanded: open }}

@@ -73,6 +73,20 @@
     "serviceSelected": "Service sélectionné.",
     "matches_one": "{{count}} résultat",
     "matches_other": "{{count}} résultats",
-    "keepTyped": "Garder le nom entré"
+    "keepTyped": "Garder le nom entré",
+    "errors": {
+      "nameRequired": "Choisissez un service ou entrez un nom.",
+      "nameTooLong": "Entrez un nom plus court.",
+      "priceInvalid": "Entrez un prix comme 9,99 ou 1299,00.",
+      "priceNegative": "Le prix ne peut pas être négatif.",
+      "priceTooHigh": "Entrez un prix inférieur à 100 000.",
+      "renewalRequired": "Choisissez la date du prochain renouvellement.",
+      "renewalPast": "Le prochain renouvellement doit être aujourd’hui ou plus tard.",
+      "cycleDaysInvalid": "Entrez un nombre de jours de 1 à {{maxDays}}.",
+      "trialEndRequired": "Choisissez la date de fin de l’essai.",
+      "trialEndPast": "L’essai doit se terminer aujourd’hui ou plus tard.",
+      "trialEndAfterRenewal": "L’essai ne peut pas se terminer après le prochain renouvellement.",
+      "unknown": "Vérifiez ce champ et réessayez."
+    }
   }
 }
