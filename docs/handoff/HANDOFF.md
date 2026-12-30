@@ -3,7 +3,7 @@
 > Read this first in every session. Update it before you stop (and whenever the usage guard fires).
 > Completed sprints: `docs/handoff/archive/sprint-NN.md` (frozen). Each sprint runs in a new conversation.
 
-- **Status:** ACTIVE (resumed 2026-12-29 evening; S2-6 parts a and b merging, add screen next, see "Next" 0)  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
+- **Status:** ACTIVE (resumed 2026-12-29 evening; S2-6 parts a and b merged, add screen built and in review, see "Next" 0)  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
 - **Updated:** 2026-12-29 (S2-4 code: #71, #73, #74, #75; S2-1 done: PRs #48–#50; S2-2 done: #45; v0.1.0 released; backup off: #54; S2-3 done: #57–#61; S2-5 code: #63–#66, #68)
 - **Sprint:** 2 — Core tracking and catalog (weeks 5–6). Goal: add, edit and list subscriptions offline. Exit: 10
   subscriptions added offline sync to a second device. Board: `docs/sprints/sprint-02.md` (S2-1 to S2-9).
@@ -61,12 +61,25 @@
      `parseDate` errors contain the raw date (fix before Sentry); a stored price over 99,999.99 blocks every edit
      (S2-8); disabled state and hints on choice, switch and date fields; a title for the `(tabs)` group; French "1er".
      Before iOS ships: an empty date field takes today on opening (add a Done button).
-   - **c** add screen, after a and b: `src/app/add.tsx`, declared as `<Stack.Screen name="add" options={{ presentation:
-     'modal', title }} />`; iOS needs a Close button. Create with `toCreateInput`; clear the typed search text when a
-     service is picked, or it is saved as `customName`. Hide the plan picker while a service has no plans. Component
-     under 200 lines (prompt P3). **d** edit screen: `toSubscriptionInput`, stored row passed as `original`.
-   - **Then:** emulator check of the tabs and both screens (date dialog OK/Cancel/back, TalkBack errors, French, 200%
-     text, light/dark). The dev client probably needs no rebuild for the date picker.
+   - **c, add screen: built, not merged** (`feat/s2-6c-add-screen`, 835492e, worktree `s2-6c`; 1226 Jest pass). Ship as
+     six PRs in order, each under 400 lines: `59c8b5f` switch thumb; `cce4b21` + `835492e` service picker; `0c87c7f`
+     form screen and helpers; `63e2c31` plan picker and controls; `8a59e60` form (354); `ed4a616` route and button.
+     **Next:** tester, code, security and a11y/i18n reviews, TalkBack on the emulator, observer.
+     - Seen on the emulator (main session, 2026-12-29, at ed4a616): all tabs, language picker, offline cold start and
+       save, date dialog OK/Cancel, trial dates, "9,99", failed submit, suggestions, plan prefill, French + dark + 200%.
+     - Not seen yet: TalkBack (first error, match count, "Service selected", saved message, focus after the date
+       dialog), double taps, a deep link to `/add`, custom day count, the new switch thumb (light and dark) and the
+       shorter placeholder at 200%.
+     - After a save the Subscriptions tab still says "No subscriptions yet": release c together with S2-7.
+     - CHANGELOG line for the last PR: "Add a subscription, free trial or bill by hand, even offline: pick a service or
+       type any name, then set the price, billing cycle and renewal date (English and French)."
+   - **d, edit screen,** after c: reuse `SubscriptionForm`; `toFormValues`, `toSubscriptionInput`, stored row passed as
+     `original`. Same emulator check before merging.
+   - **Rule (owner asked on 2026-12-29):** every UI change is seen on the emulator before it merges.
+   - **Emulator how-to:** start Metro with `CI=1 npx expo start --dev-client` from the main checkout on a detached
+     feature commit (the file watcher times out with this many worktrees). Turn off the keyboard's stylus sheet with
+     `adb shell settings put secure stylus_handwriting_enabled 0` (delete the setting afterwards). The app on it is
+     still set to French.
    - Choices told to the owner: renewal today or later (an unchanged old date may stay on edit), trial ends on or
      before the renewal, price up to 99,999.99, "1,299" rejected as ambiguous, no new dependency (`@expo/ui` picker).
      Cancel links and logos (US-01) wait for catalog data and the US-04 guide.
