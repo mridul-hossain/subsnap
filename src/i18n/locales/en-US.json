@@ -7,7 +7,8 @@
     "continue": "Continue",
     "notNow": "Not now",
     "cancel": "Cancel",
-    "save": "Save"
+    "save": "Save",
+    "ok": "OK"
   },
   "tabs": {
     "home": "Home",
@@ -74,6 +75,28 @@
     "matches_one": "{{count}} match",
     "matches_other": "{{count}} matches",
     "keepTyped": "Keep the name I typed",
+    "plan": "Plan",
+    "otherPlan": "Not sure or another plan",
+    "price": "Price",
+    "currency": "Currency",
+    "currencies": {
+      "CAD": "Canadian dollar (CAD)",
+      "USD": "US dollar (USD)"
+    },
+    "cycle": "Billing cycle",
+    "cycles": {
+      "weekly": "Every week",
+      "monthly": "Every month",
+      "quarterly": "Every 3 months",
+      "yearly": "Every year",
+      "custom": "Custom"
+    },
+    "cycleDays": "Days between payments",
+    "nextRenewal": "Next renewal",
+    "chooseDate": "Choose a date",
+    "isTrial": "Free trial",
+    "trialEnds": "Trial ends",
+    "saveFailed": "Your subscription wasn’t saved. Try again.",
     "errors": {
       "nameRequired": "Pick a service or type a name.",
       "nameTooLong": "Use a shorter name.",
