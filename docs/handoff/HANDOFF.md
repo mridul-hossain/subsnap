@@ -64,7 +64,12 @@
    - **c, add screen: built, not merged** (`feat/s2-6c-add-screen`, 835492e, worktree `s2-6c`; 1226 Jest pass). Ship as
      six PRs in order, each under 400 lines: `59c8b5f` switch thumb; `cce4b21` + `835492e` service picker; `0c87c7f`
      form screen and helpers; `63e2c31` plan picker and controls; `8a59e60` form (354); `ed4a616` route and button.
-     **Next:** tester, code, security and a11y/i18n reviews, TalkBack on the emulator, observer.
+     **Next:** the fixes below, then tester, security and a11y/i18n reviews, TalkBack on the emulator, observer.
+     - Code review at 835492e: no blockers. **Fix before merging:** (1) changing the cycle or currency by hand keeps
+       `planId`, so a yearly plan's 99.50 can be saved as monthly: call `choosePlan()` first when the new value differs
+       from the plan's (`subscription-form.tsx:145,155`; in `8a59e60`'s PR). (2) `add.tsx:25` reads the services once
+       at mount: await `refreshCatalogAtLaunch()`, then re-read them (in `ed4a616`'s PR). Small: memoize `plansFor`;
+       type `onSave` as `void | Promise<void>` and await it.
      - Seen on the emulator (main session, 2026-12-29, at ed4a616): all tabs, language picker, offline cold start and
        save, date dialog OK/Cancel, trial dates, "9,99", failed submit, suggestions, plan prefill, French + dark + 200%.
      - Not seen yet: TalkBack (first error, match count, "Service selected", saved message, focus after the date
@@ -74,7 +79,8 @@
      - CHANGELOG line for the last PR: "Add a subscription, free trial or bill by hand, even offline: pick a service or
        type any name, then set the price, billing cycle and renewal date (English and French)."
    - **d, edit screen,** after c: reuse `SubscriptionForm`; `toFormValues`, `toSubscriptionInput`, stored row passed as
-     `original`. Same emulator check before merging.
+     `original` (the form needs an `original` prop for `makeSubscriptionSchema`, or an unchanged past date fails). Show a
+     fallback name when the saved service is missing from the catalog. Same emulator check before merging.
    - **Rule (owner asked on 2026-12-29):** every UI change is seen on the emulator before it merges.
    - **Emulator how-to:** start Metro with `CI=1 npx expo start --dev-client` from the main checkout on a detached
      feature commit (the file watcher times out with this many worktrees). Turn off the keyboard's stylus sheet with
