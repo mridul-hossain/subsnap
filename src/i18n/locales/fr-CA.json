@@ -8,7 +8,8 @@
     "notNow": "Pas maintenant",
     "cancel": "Annuler",
     "save": "Enregistrer",
-    "ok": "OK"
+    "ok": "OK",
+    "close": "Fermer"
   },
   "tabs": {
     "home": "Accueil",
@@ -21,7 +22,9 @@
       "empty": "Ajoutez votre premier abonnement pour voir ce que vous dépensez chaque mois."
     },
     "subscriptions": {
-      "empty": "Aucun abonnement pour l’instant."
+      "empty": "Aucun abonnement pour l’instant.",
+      "add": "Ajouter un abonnement",
+      "added": "Abonnement ajouté."
     },
     "savings": {
       "empty": "Les suggestions s’afficheront ici dès que vous suivrez quelques abonnements."
