@@ -7,7 +7,8 @@
     "continue": "Continuer",
     "notNow": "Pas maintenant",
     "cancel": "Annuler",
-    "save": "Enregistrer"
+    "save": "Enregistrer",
+    "ok": "OK"
   },
   "tabs": {
     "home": "Accueil",
@@ -74,6 +75,28 @@
     "matches_one": "{{count}} résultat",
     "matches_other": "{{count}} résultats",
     "keepTyped": "Garder le nom entré",
+    "plan": "Forfait",
+    "otherPlan": "Je ne sais pas ou autre forfait",
+    "price": "Prix",
+    "currency": "Devise",
+    "currencies": {
+      "CAD": "Dollar canadien (CAD)",
+      "USD": "Dollar américain (USD)"
+    },
+    "cycle": "Fréquence de facturation",
+    "cycles": {
+      "weekly": "Chaque semaine",
+      "monthly": "Chaque mois",
+      "quarterly": "Tous les 3 mois",
+      "yearly": "Chaque année",
+      "custom": "Personnalisée"
+    },
+    "cycleDays": "Jours entre les paiements",
+    "nextRenewal": "Prochain renouvellement",
+    "chooseDate": "Choisir une date",
+    "isTrial": "Essai gratuit",
+    "trialEnds": "Fin de l’essai",
+    "saveFailed": "Votre abonnement n’a pas été enregistré. Réessayez.",
     "errors": {
       "nameRequired": "Choisissez un service ou entrez un nom.",
       "nameTooLong": "Entrez un nom plus court.",
