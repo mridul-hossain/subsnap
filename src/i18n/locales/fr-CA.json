@@ -66,5 +66,13 @@
         }
       }
     }
+  },
+  "subscriptionForm": {
+    "service": "Service",
+    "servicePlaceholder": "Chercher ou entrer un nom",
+    "serviceSelected": "Service sélectionné.",
+    "matches_one": "{{count}} résultat",
+    "matches_other": "{{count}} résultats",
+    "keepTyped": "Garder le nom entré"
   }
 }
