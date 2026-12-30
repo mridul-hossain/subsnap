@@ -1,0 +1,176 @@
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useRef, useState } from 'react';
+import { Controller, useForm, useFormState, useWatch, type FieldErrors } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
+import { StyleSheet, View, type ScrollViewInstance } from 'react-native';
+
+import { ChoiceField } from '@/components/form/choice-field';
+import { StatusText } from '@/components/form/field';
+import { SwitchField } from '@/components/form/switch-field';
+import { PillButton } from '@/components/pill-button';
+import { deviceDecimalMark, deviceToday } from '@/components/subscription-form/device';
+import { errorText } from '@/components/subscription-form/error-text';
+import {
+  DateControl,
+  focusable,
+  NumberControl,
+} from '@/components/subscription-form/form-controls';
+import { FormScreen } from '@/components/subscription-form/form-screen';
+import { PlanPicker, type FormPlan } from '@/components/subscription-form/plan-picker';
+import { ServicePicker, type CatalogService } from '@/components/subscription-form/service-picker';
+import { GlassCard } from '@/components/tab-screen';
+import { Spacing } from '@/constants/theme';
+import { makeSubscriptionSchema, toPriceText, type FormValues } from '@/domain/subscription-form';
+
+type Props = {
+  initialValues: FormValues;
+  services: readonly CatalogService[];
+  plansFor: (serviceId: string) => readonly FormPlan[];
+  region: 'CA' | 'US';
+  /** Stores the valid values and leaves the screen. If it throws, the form shows an error and stays as typed. */
+  onSave: (values: FormValues) => void;
+};
+
+const CURRENCIES = ['CAD', 'USD'] as const;
+const CYCLES = ['weekly', 'monthly', 'quarterly', 'yearly', 'custom'] as const;
+// Top to bottom on screen. The form library's own order is mount order, which puts fields shown later last.
+const FOCUS_ORDER = ['customName', 'price', 'cycleDays', 'nextRenewal', 'trialEnds'] as const;
+
+/** The add (and later edit) subscription form. */
+export function SubscriptionForm(props: Props) {
+  const { initialValues, services, plansFor, region, onSave } = props;
+  const { t } = useTranslation();
+  const scroll = useRef<ScrollViewInstance>(null);
+  const { control, handleSubmit, setValue, getValues, setFocus } = useForm<FormValues>({
+    defaultValues: initialValues,
+    shouldFocusError: false,
+    resolver: (...args) => zodResolver(makeSubscriptionSchema({ today: deviceToday() }))(...args),
+  });
+  const { errors, isSubmitted } = useFormState({ control });
+  const values = useWatch({ control }) as FormValues; // complete: every field has a default
+  const plans = values.serviceId === null ? [] : plansFor(values.serviceId);
+  const [saveFailed, setSaveFailed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const locked = useRef(false); // `busy` disables the button one render too late for a double tap
+  const filledPrice = useRef<string | null>(null); // the price a plan filled in
+
+  const error = (name: keyof FormValues) => errorText(t, errors[name]?.message);
+  const bind = <K extends keyof FormValues>(name: K) => ({
+    control,
+    name,
+    scroll,
+    error: error(name),
+  });
+  const set = <K extends keyof FormValues>(name: K, value: FormValues[K]) =>
+    setValue(name, value as never, { shouldDirty: true, shouldValidate: isSubmitted });
+
+  const choosePlan = (plan?: FormPlan) => {
+    set('planId', plan?.id ?? null);
+    if (plan) {
+      set('currency', plan.currency);
+      set('cycle', plan.cycle);
+    }
+    const price =
+      plan && plan.amountCents !== null ? toPriceText(plan.amountCents, deviceDecimalMark()) : '';
+    // Without a new price, a typed one stays but the previous plan's goes.
+    if (price || getValues('price') === filledPrice.current) set('price', price);
+    filledPrice.current = price || null;
+  };
+  const chooseService = (serviceId: string | null, customName: string) => {
+    if (serviceId !== getValues('serviceId')) {
+      set('serviceId', serviceId);
+      choosePlan();
+    }
+    set('customName', customName);
+  };
+
+  const focusFirstError = (found: FieldErrors<FormValues>) => {
+    const first = FOCUS_ORDER.find((name) => found[name]);
+    if (first) setFocus(first);
+  };
+  const submit = async () => {
+    if (locked.current) return;
+    locked.current = true;
+    setBusy(true);
+    setSaveFailed(false);
+    let saved = false;
+    try {
+      await handleSubmit((valid) => {
+        onSave(valid);
+        saved = true;
+      }, focusFirstError)();
+    } catch {
+      // Not logged: the error could hold what the user typed.
+      setSaveFailed(true);
+    }
+    if (saved) return; // stays locked while the screen closes
+    locked.current = false;
+    setBusy(false);
+  };
+
+  return (
+    <FormScreen ref={scroll}>
+      <GlassCard>
+        <View style={styles.fields}>
+          <Controller
+            control={control}
+            name="customName"
+            render={({ field }) => (
+              <ServicePicker
+                ref={(input) => field.ref(focusable(input, scroll, true))}
+                services={services}
+                region={region}
+                serviceId={values.serviceId}
+                customName={field.value}
+                onPick={(id) => chooseService(id, '')}
+                onType={(name) => chooseService(null, name)}
+                error={error('customName') ?? error('serviceId')}
+              />
+            )}
+          />
+          <PlanPicker
+            plans={plans}
+            planId={values.planId}
+            onChange={choosePlan}
+            error={error('planId')}
+          />
+          <NumberControl {...bind('price')} suffix={values.currency} />
+          <ChoiceField
+            label={t('subscriptionForm.currency')}
+            options={CURRENCIES.map((value) => ({
+              value,
+              label: t(`subscriptionForm.currencies.${value}`),
+            }))}
+            value={values.currency}
+            onChange={(value) => set('currency', value)}
+            error={error('currency')}
+          />
+          <ChoiceField
+            label={t('subscriptionForm.cycle')}
+            options={CYCLES.map((value) => ({
+              value,
+              label: t(`subscriptionForm.cycles.${value}`),
+            }))}
+            value={values.cycle}
+            onChange={(value) => set('cycle', value)}
+            error={error('cycle')}
+          />
+          {values.cycle === 'custom' && <NumberControl {...bind('cycleDays')} />}
+          <DateControl {...bind('nextRenewal')} />
+          <SwitchField
+            label={t('subscriptionForm.isTrial')}
+            value={values.isTrial}
+            onChange={(value) => set('isTrial', value)}
+          />
+          {values.isTrial && <DateControl {...bind('trialEnds')} />}
+          <View>
+            <PillButton filled label={t('common.save')} busy={busy} onPress={submit} />
+            <StatusText error text={saveFailed ? t('subscriptionForm.saveFailed') : undefined} />
+          </View>
+        </View>
+      </GlassCard>
+    </FormScreen>
+  );
+}
+
+const styles = StyleSheet.create({ fields: { gap: Spacing.three } });
