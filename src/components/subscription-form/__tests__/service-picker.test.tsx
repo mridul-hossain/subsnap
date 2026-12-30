@@ -77,7 +77,7 @@ it('takes any name with an empty catalog, and does not open for a name already t
 it('speaks French', async () => {
   await i18n.changeLanguage('fr-CA');
   await render(<Harness />);
-  expect(screen.getByPlaceholderText('Chercher ou entrer un nom')).toBeTruthy();
+  expect(screen.getByPlaceholderText('Entrez un nom')).toBeTruthy();
   await type('testf');
   expect(screen.getByText('1 résultat')).toBeTruthy();
   expect(screen.getByRole('radio', { name: 'Garder le nom entré' })).toBeTruthy();
