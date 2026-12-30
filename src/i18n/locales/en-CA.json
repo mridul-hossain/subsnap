@@ -73,6 +73,20 @@
     "serviceSelected": "Service selected.",
     "matches_one": "{{count}} match",
     "matches_other": "{{count}} matches",
-    "keepTyped": "Keep the name I typed"
+    "keepTyped": "Keep the name I typed",
+    "errors": {
+      "nameRequired": "Pick a service or type a name.",
+      "nameTooLong": "Use a shorter name.",
+      "priceInvalid": "Enter a price like 9.99 or 1299.00.",
+      "priceNegative": "The price can’t be negative.",
+      "priceTooHigh": "Enter a price under 100,000.",
+      "renewalRequired": "Choose the next renewal date.",
+      "renewalPast": "The next renewal must be today or later.",
+      "cycleDaysInvalid": "Enter a number of days from 1 to {{maxDays}}.",
+      "trialEndRequired": "Choose the date the trial ends.",
+      "trialEndPast": "The trial must end today or later.",
+      "trialEndAfterRenewal": "The trial can’t end after the next renewal.",
+      "unknown": "Check this field and try again."
+    }
   }
 }
