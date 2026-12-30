@@ -3,7 +3,7 @@
 > Read this first in every session. Update it before you stop (and whenever the usage guard fires).
 > Completed sprints: `docs/handoff/archive/sprint-NN.md` (frozen). Each sprint runs in a new conversation.
 
-- **Status:** ACTIVE (resumed 2026-12-29 evening; S2-6 parts a and b merged, add screen built and in review, see "Next" 0)  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
+- **Status:** PAUSED (owner stopped work, 2026-12-29 evening; S2-6 parts a and b merged, add screen fixes half done; resume at "Next" 0, part c)  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
 - **Updated:** 2026-12-29 (S2-4 code: #71, #73, #74, #75; S2-1 done: PRs #48–#50; S2-2 done: #45; v0.1.0 released; backup off: #54; S2-3 done: #57–#61; S2-5 code: #63–#66, #68)
 - **Sprint:** 2 — Core tracking and catalog (weeks 5–6). Goal: add, edit and list subscriptions offline. Exit: 10
   subscriptions added offline sync to a second device. Board: `docs/sprints/sprint-02.md` (S2-1 to S2-9).
@@ -65,6 +65,8 @@
      six PRs in order, each under 400 lines: `59c8b5f` switch thumb; `cce4b21` + `835492e` service picker; `0c87c7f`
      form screen and helpers; `63e2c31` plan picker and controls; `8a59e60` form (354); `ed4a616` route and button.
      **Next:** the fixes below, then tester, security and a11y/i18n reviews, TalkBack on the emulator, observer.
+     - **Stopped mid-fix:** the worktree `s2-6c` has uncommitted, untested changes to `subscription-form.tsx` and its
+       test (only local). Read `git diff` there first, then finish or redo the fixes below. 835492e is on GitHub.
      - Code review at 835492e: no blockers. **Fix before merging:** (1) changing the cycle or currency by hand keeps
        `planId`, so a yearly plan's 99.50 can be saved as monthly: call `choosePlan()` first when the new value differs
        from the plan's (`subscription-form.tsx:145,155`; in `8a59e60`'s PR). (2) `add.tsx:25` reads the services once
