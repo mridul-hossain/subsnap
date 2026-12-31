@@ -1,13 +1,29 @@
-import { Pressable, Switch, Text, View } from 'react-native';
+import { Platform, Pressable, Switch, Text, View } from 'react-native';
 
 import { formStyles } from '@/components/form/field';
+import type { ThemeColor } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 type Props = { label: string; value: boolean; onChange: (value: boolean) => void };
 
+/**
+ * Theme tokens for the native switch. Android's thumb is taller than its track, so it must stand out from the field
+ * as well: a strong thumb on a pale track. The iOS thumb lies inside the track, which carries the state colour (HIG).
+ */
+export const switchColors = (
+  os: typeof Platform.OS,
+  on: boolean,
+): { thumb: ThemeColor; track: ThemeColor } => {
+  const state = on ? 'tint' : 'textSecondary';
+  return os === 'android'
+    ? { thumb: state, track: 'separator' }
+    : { thumb: 'surface', track: state };
+};
+
 /** On/off row. The whole row is the touch target and one screen-reader stop; the native switch only shows state. */
 export function SwitchField({ label, value, onChange }: Props) {
   const theme = useTheme();
+  const { thumb, track } = switchColors(Platform.OS, value);
   return (
     <Pressable
       accessibilityRole="switch"
@@ -26,9 +42,9 @@ export function SwitchField({ label, value, onChange }: Props) {
         importantForAccessibility="no-hide-descendants">
         <Switch
           value={value}
-          thumbColor={theme.surface}
-          trackColor={{ true: theme.tint, false: theme.textSecondary }}
-          ios_backgroundColor={theme.textSecondary}
+          thumbColor={theme[thumb]}
+          trackColor={{ true: theme[track], false: theme[track] }}
+          ios_backgroundColor={theme[track]}
         />
       </View>
     </Pressable>
