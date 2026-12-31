@@ -1,5 +1,5 @@
 import { getLocales } from 'expo-localization';
-import { render, screen } from '@testing-library/react-native';
+import { render, screen, waitFor } from '@testing-library/react-native';
 import { AccessibilityInfo, Platform, Text } from 'react-native';
 
 import {
@@ -81,21 +81,27 @@ describe('goToField', () => {
   const scroll = { getInnerViewRef: () => ({}), scrollTo: jest.fn() };
   beforeEach(() => jest.clearAllMocks());
 
-  it('focuses a text input and scrolls its label into view', () => {
+  it.each([
+    [false, true],
+    [true, false],
+  ])('focuses a text input and scrolls to it (Reduce Motion %s)', async (reduce, animated) => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(reduce);
     goToField(scroll as never, field as never, true);
     expect(field.focus).toHaveBeenCalled();
-    expect(scroll.scrollTo).toHaveBeenCalledWith({ y: 236 });
+    await waitFor(() => expect(scroll.scrollTo).toHaveBeenCalledWith({ y: 236, animated }));
   });
 
   it.each([
     ['android', 'viewHoverEnter'],
     ['ios', 'focus'],
-  ] as const)('moves screen-reader focus to a button on %s', (platform, event) => {
+  ] as const)('moves screen-reader focus to a button on %s', async (platform, event) => {
     Platform.OS = platform;
     const send = jest.spyOn(AccessibilityInfo, 'sendAccessibilityEvent').mockReturnValue();
     goToField(scroll as never, field as never, false);
-    expect(send).toHaveBeenCalledWith(field, event);
+    // Scrolled into view first, without animation; the focus follows on the next frame.
+    expect(scroll.scrollTo).toHaveBeenCalledWith({ y: 236, animated: false });
+    expect(send).not.toHaveBeenCalled();
+    await waitFor(() => expect(send).toHaveBeenCalledWith(field, event));
     expect(field.focus).not.toHaveBeenCalled();
-    expect(scroll.scrollTo).toHaveBeenCalledWith({ y: 236 });
   });
 });
