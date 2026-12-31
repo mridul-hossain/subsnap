@@ -3,13 +3,13 @@
 > Read this first in every session. Update it before you stop (and whenever the usage guard fires).
 > Completed sprints: `docs/handoff/archive/sprint-NN.md` (frozen). Each sprint runs in a new conversation.
 
-- **Status:** ACTIVE (resumed 2026-12-30 evening; S2-6 parts a and b merged, add screen fixes being finished, see "Next" 0, part c)  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
+- **Status:** ACTIVE (resumed 2026-12-30 evening; S2-6 parts a, b and c (add screen) merged; edit screen in progress, see "Next" 0, part d)  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
 - **Updated:** 2026-12-31 (S2-4 code: #71, #73, #74, #75; S2-1 done: PRs #48–#50; S2-2 done: #45; v0.1.0 released; backup off: #54; S2-3 done: #57–#61; S2-5 code: #63–#66, #68)
 - **Sprint:** 2 — Core tracking and catalog (weeks 5–6). Goal: add, edit and list subscriptions offline. Exit: 10
   subscriptions added offline sync to a second device. Board: `docs/sprints/sprint-02.md` (S2-1 to S2-9).
-- **Branches in flight:** the six S2-6 PR branches (worktrees `s2-6a-ship`, `s2-6b-ship`), copied from
-  `feat/s2-6a-form-logic` (735c870, worktree `s2-6a`) and `feat/s2-6b-form-foundation`
-  (b2f058c, worktree `s2-6b`), see "Next" 0. Keep, never merge: `feat/s2-3-local-db` (0346175)
+- **Branches in flight:** `feat/s2-6d-edit-screen` (worktree `s2-6d`). Merged and kept: the six S2-6 a/b PR branches
+  and the ten `*/s2-6c-*` ones, with their sources `feat/s2-6a-form-logic`, `feat/s2-6b-form-foundation` and
+  `feat/s2-6c-add-screen`. Keep, never merge: `feat/s2-3-local-db` (0346175)
   and `feat/s2-3-local-db-access` (f864db3), the S2-3 history the PRs copy their files from, plus `feat/s2-1-billing` (tests-only round the owner approved),
   `test/s2-1-billing-properties` (superseded by `chore/s2-1-billing-properties`, PR #50), local
   `test/s2-1-billing-properties-draft` and `tester/*` branches (incl. `tester/s2-3-*`, `tester/s2-5-a`, `tester/s2-5-b`),
@@ -61,17 +61,8 @@
      `parseDate` errors contain the raw date (fix before Sentry); a stored price over 99,999.99 blocks every edit
      (S2-8); disabled state and hints on choice, switch and date fields; a title for the `(tabs)` group; French "1er".
      Before iOS ships: an empty date field takes today on opening (add a Done button).
-   - **c, add screen: finished and reviewed, not merged, PR branches only on this laptop.** Reviewed branch
-     `feat/s2-6c-add-screen` (tip `80a86ac`, pushed). Worktree `s2-6c-ship` holds ten stacked PR branches, each under 400
-     lines, same app code: `fix/s2-6c-switch-thumb`, `feat/s2-6c-service-picker`, `feat/s2-6c-form-screen`,
-     `feat/s2-6c-form-controls`, `feat/s2-6c-form`, `feat/s2-6c-add-route`, `test/s2-6c-add-screen`,
-     `fix/s2-6c-catalog-and-focus`, `fix/s2-6c-spoken-texts`, `fix/s2-6c-last-fixes` (has the CHANGELOG line).
-     - **Next:** push them and open the PRs in that order, each after the one before it is merged and its own CI is
-       green. On 2026-12-31 the push was denied at the permission prompt: ask the owner before trying again.
-     - At 80a86ac: 1279 Jest tests, typecheck, lint, format pass; code, security, a11y/i18n: no blockers. Process check
-       (observer) started, result not in yet.
-     - Emulator pass done: TalkBack in English and French, dark mode, 200% text, double tap on Save, custom cycle,
-       date dialog, missing date scrolled out of view. Test rows and settings were cleaned up.
+   - **c, add screen: merged 2026-12-31** as #87 to #96, each on green CI, after an emulator pass with TalkBack in
+     English and French, dark mode and 200% text. Observer GO. 1279 Jest tests.
      - Follow-ups: when the text under Price is off screen (200% text), TalkBack does not speak it, likely also when a
        currency or cycle change clears the plan (fix idea: `announceForAccessibility` instead of the live region on
        Android). Texts for plans without a price have two small gaps, but such plans can't occur today. Refresh and
@@ -82,6 +73,8 @@
      fallback name when the saved service is missing from the catalog. Same emulator check before merging.
      The form's layout effect drops ids that are not in the catalog: on a stored row that would blank the name and lose
      `planId` just by opening it, so only drop ids that were in the catalog earlier in the session.
+     Observer: the tester starts part d with the last two fix rounds of c (`027ae32`, `80a86ac`), whose tests the
+     developer wrote.
    - **Rule (owner asked on 2026-12-29):** every UI change is seen on the emulator before it merges.
    - **Emulator how-to:** start Metro with `CI=1 npx expo start --dev-client` from the main checkout on a detached
      feature commit (the file watcher times out with this many worktrees). Turn off the keyboard's stylus sheet with
