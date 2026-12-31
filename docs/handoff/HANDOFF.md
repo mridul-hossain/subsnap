@@ -4,7 +4,7 @@
 > Completed sprints: `docs/handoff/archive/sprint-NN.md` (frozen). Each sprint runs in a new conversation.
 
 - **Status:** ACTIVE (resumed 2026-12-30 evening; S2-6 parts a and b merged, add screen fixes being finished, see "Next" 0, part c)  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
-- **Updated:** 2026-12-29 (S2-4 code: #71, #73, #74, #75; S2-1 done: PRs #48–#50; S2-2 done: #45; v0.1.0 released; backup off: #54; S2-3 done: #57–#61; S2-5 code: #63–#66, #68)
+- **Updated:** 2026-12-31 (S2-4 code: #71, #73, #74, #75; S2-1 done: PRs #48–#50; S2-2 done: #45; v0.1.0 released; backup off: #54; S2-3 done: #57–#61; S2-5 code: #63–#66, #68)
 - **Sprint:** 2 — Core tracking and catalog (weeks 5–6). Goal: add, edit and list subscriptions offline. Exit: 10
   subscriptions added offline sync to a second device. Board: `docs/sprints/sprint-02.md` (S2-1 to S2-9).
 - **Branches in flight:** the six S2-6 PR branches (worktrees `s2-6a-ship`, `s2-6b-ship`), copied from
@@ -65,11 +65,13 @@
      400 lines: `59c8b5f` switch thumb; `cce4b21` + `835492e` service picker; `0c87c7f` form screen and helpers;
      `63e2c31` plan picker and controls; `8a59e60` + `c4f1776` form (380); `ed4a616` + `af86740` route and button;
      `fb02298` tester's tests (397); then the fix commits after it.
-     - Reviews at af86740: tester PASS (1252 Jest), code no blockers, security GO, a11y/i18n no blockers.
-     - **Running (2026-12-30, late evening):** a developer fixes the findings in new commits after `fb02298`: a refresh
-       that removes the picked service or plan; TalkBack focus after the date dialog; spoken and visible text when a
-       plan fills or clears the price; "Subscription added." on the tab; suggestion rows as buttons; French fixes.
-     - **Next:** tester and reviewers recheck the fix commits, last emulator pass, observer, then the PRs.
+     - Fix commits, each its own follow-up PR: `a9b0009` (service or plan removed by a refresh, text under Price),
+       `c0db583` (focus after the date dialog, keyboard, scroll), `8f7698d` (spoken texts, "Subscription added." on the
+       tab, French), `68338ee` (tests). Rechecked at 8f7698d: security GO, code and a11y/i18n no blockers; tester PASS
+       at 68338ee (1269 Jest).
+     - **Running (2026-12-31):** one last small commit: drop the plan when a refresh changes its currency or cycle; a
+       failure after the insert must not look like a failed save (duplicate risk); text for plans without a price.
+     - **Next:** short recheck of that commit, last emulator pass, observer, then the PRs.
      - TalkBack checked on the emulator at fb02298: tabs, suggestions, errors on Price and the date, and the match count
        are fine. Also seen: plan cleared when the currency changes, day limit, double tap on Add, `/add` link ignores
        parameters.
@@ -81,6 +83,8 @@
    - **d, edit screen,** after c: reuse `SubscriptionForm`; `toFormValues`, `toSubscriptionInput`, stored row passed as
      `original` (the form needs an `original` prop for `makeSubscriptionSchema`, or an unchanged past date fails). Show a
      fallback name when the saved service is missing from the catalog. Same emulator check before merging.
+     The form's layout effect drops ids that are not in the catalog: on a stored row that would blank the name and lose
+     `planId` just by opening it, so only drop ids that were in the catalog earlier in the session.
    - **Rule (owner asked on 2026-12-29):** every UI change is seen on the emulator before it merges.
    - **Emulator how-to:** start Metro with `CI=1 npx expo start --dev-client` from the main checkout on a detached
      feature commit (the file watcher times out with this many worktrees). Turn off the keyboard's stylus sheet with
