@@ -15,14 +15,35 @@ type Props = {
 /** A control's spoken name: its label, any extras (currency, value) and the error, which ties the error to it. */
 export const spokenName = (...parts: (string | undefined)[]) => parts.filter(Boolean).join(', ');
 
+/** Text that appears after an action, spoken by screen readers when it changes. */
+export function StatusText({ text, error = false }: { text?: string; error?: boolean }) {
+  const theme = useTheme();
+  // The live region is Android-only; VoiceOver needs an explicit announcement.
+  useEffect(() => {
+    if (text && Platform.OS === 'ios')
+      AccessibilityInfo.announceForAccessibilityWithOptions(text, { queue: true });
+  }, [text]);
+  return (
+    // Always mounted: Android stays silent when a live region appears together with its text.
+    <View collapsable={false} accessibilityLiveRegion="polite">
+      {text ? (
+        <Text
+          accessibilityRole={error ? 'alert' : undefined}
+          style={[
+            formStyles.text,
+            styles.status,
+            { color: error ? theme.danger : theme.textSecondary },
+          ]}>
+          {text}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
 /** Visible label above a form control, and its error below. */
 export function Field({ label, error, group = false, children }: Props) {
   const theme = useTheme();
-  // The error's live region is Android-only; VoiceOver needs an explicit announcement.
-  useEffect(() => {
-    if (error && Platform.OS === 'ios')
-      AccessibilityInfo.announceForAccessibilityWithOptions(error, { queue: true });
-  }, [error]);
   return (
     <View>
       <Text
@@ -32,23 +53,14 @@ export function Field({ label, error, group = false, children }: Props) {
         {label}
       </Text>
       {children}
-      {/* Always mounted: Android stays silent when a live region appears together with its text. */}
-      <View collapsable={false} accessibilityLiveRegion="polite">
-        {error ? (
-          <Text
-            accessibilityRole="alert"
-            style={[formStyles.text, styles.error, { color: theme.danger }]}>
-            {error}
-          </Text>
-        ) : null}
-      </View>
+      <StatusText error text={error} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   label: { fontSize: 17, fontWeight: '600', marginBottom: Spacing.two },
-  error: { marginTop: Spacing.two },
+  status: { marginTop: Spacing.two },
 });
 
 /**
