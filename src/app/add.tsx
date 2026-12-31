@@ -6,6 +6,7 @@ import { AccessibilityInfo, Platform } from 'react-native';
 import { deviceRegion } from '@/components/subscription-form/device';
 import { SubscriptionForm } from '@/components/subscription-form/subscription-form';
 import { emptyFormValues, toCreateInput, type FormValues } from '@/domain/subscription-form';
+import { useSubscriptionAdded } from '@/hooks/use-subscription-added';
 import { listCatalogServices, listServicePlans, refreshCatalogAtLaunch } from '@/state/db/catalog';
 import { getLocalDb, type LocalDb } from '@/state/db/client';
 import { createSubscription } from '@/state/db/subscriptions';
@@ -42,6 +43,7 @@ export default function AddScreen() {
 
   const save = (values: FormValues) => {
     createSubscription(getLocalDb(), toCreateInput(values));
+    useSubscriptionAdded.setState(true);
     AccessibilityInfo.announceForAccessibility(t('screens.subscriptions.added'));
     router.dismissTo('/subscriptions');
   };

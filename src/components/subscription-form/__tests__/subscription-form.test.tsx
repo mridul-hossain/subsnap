@@ -43,6 +43,7 @@ const open = () =>
 const type = (label: RegExp, text: string) =>
   fireEvent.changeText(screen.getByLabelText(label), text);
 const choose = (name: string) => fireEvent.press(screen.getByRole('radio', { name }));
+const suggest = (name: string) => fireEvent.press(screen.getByRole('button', { name }));
 const pickDate = async (name: RegExp, day: number) => {
   await fireEvent.press(screen.getByRole('button', { name }));
   const { onValueChange } = jest.mocked(DateTimePicker).mock.lastCall![0];
@@ -70,13 +71,14 @@ afterEach(async () => {
 it('saves a custom name, once for a double tap', async () => {
   await open();
   await fill();
-  // Both taps land before the button re-renders as disabled.
   const { onClick } = screen.getByRole('button', { name: 'Save' }).props;
   await act(() => {
     onClick({});
     onClick({});
   });
   await waitFor(() => expect(onSave).toHaveBeenCalled());
+  // A quick save never shows as busy or disabled, yet another tap does nothing.
+  expect(screen.getByRole('button', { name: 'Save', busy: false, disabled: false })).toBeTruthy();
   await save();
   expect(onSave).toHaveBeenCalledTimes(1);
   expect(onSave).toHaveBeenCalledWith({
@@ -90,7 +92,7 @@ it('saves a custom name, once for a double tap', async () => {
 it('a picked service replaces the typed text; its plan fills price, currency and cycle', async () => {
   await open();
   await type(/^Service/, 'testf');
-  await choose('Testflix');
+  await suggest('Testflix');
   await choose('Silver, Every year');
   expect(price()).toBe('99,50');
   await pickDate(/^Next renewal/, 10);
@@ -109,7 +111,7 @@ it('a picked service replaces the typed text; its plan fills price, currency and
 it('changing the service clears the plan and its price; a typed price stays', async () => {
   await open();
   await type(/^Service/, 'testf');
-  await choose('Testflix');
+  await suggest('Testflix');
   await choose('Silver, Every year');
   await choose('Bare, Every year');
   expect(price()).toBe('');
@@ -118,7 +120,7 @@ it('changing the service clears the plan and its price; a typed price stays', as
   expect(price()).toBe('');
   expect(screen.queryByText('Plan')).toBeNull();
   await type(/^Price/, '12');
-  await choose('Test Gym');
+  await suggest('Test Gym');
   expect(price()).toBe('12');
   await pickDate(/^Next renewal/, 10);
   await save();
@@ -129,7 +131,7 @@ it('changing the service clears the plan and its price; a typed price stays', as
 it.each(['Every month', 'Canadian dollar (CAD)'])('%s drops a plan it does not fit', async (to) => {
   await open();
   await type(/^Service/, 'testf');
-  await choose('Testflix');
+  await suggest('Testflix');
   await choose('Silver, Every year');
   await choose('Every year'); // the plan's own cycle keeps it
   expect(price()).toBe('99,50');
@@ -150,7 +152,7 @@ it('says what a plan filled in, and what a change cleared', async () => {
   await choose('Every week'); // nothing to clear yet
   expect(screen.queryByText(/cleared/)).toBeNull();
   await type(/^Service/, 'testf');
-  await choose('Testflix');
+  await suggest('Testflix');
   await choose('Silver, Every year');
   const region = screen.getByText(filled).parent!;
   expect(region.props.accessibilityLiveRegion).toBe('polite');
