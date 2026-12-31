@@ -1,5 +1,6 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
-import { useState } from 'react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { createRef, useState, type Ref } from 'react';
+import { AccessibilityInfo, Platform, type TextInputInstance } from 'react-native';
 
 import { ServicePicker } from '@/components/subscription-form/service-picker';
 import i18n, { initI18n } from '@/i18n';
@@ -12,10 +13,19 @@ const onPick = jest.fn();
 const onType = jest.fn();
 
 /** Keeps the values the way the form does. */
-function Harness({ catalog = services, name = '' }) {
+function Harness({
+  catalog = services,
+  name = '',
+  inputRef,
+}: {
+  catalog?: typeof services;
+  name?: string;
+  inputRef?: Ref<TextInputInstance>;
+}) {
   const [value, setValue] = useState({ serviceId: null as string | null, customName: name });
   return (
     <ServicePicker
+      ref={inputRef}
       services={catalog}
       region="CA"
       {...value}
@@ -33,7 +43,12 @@ function Harness({ catalog = services, name = '' }) {
 
 beforeAll(() => initI18n('en-CA'));
 beforeEach(() => jest.clearAllMocks());
-afterEach(() => i18n.changeLanguage('en-CA'));
+const os = Platform.OS;
+afterEach(async () => {
+  Platform.OS = os;
+  jest.restoreAllMocks();
+  await i18n.changeLanguage('en-CA');
+});
 
 const type = (text: string) => fireEvent.changeText(screen.getByLabelText('Service'), text);
 
@@ -93,6 +108,47 @@ it('says when nothing matches, from 2 letters', async () => {
   }
   await type('');
   expect(screen.queryByText(none)).toBeNull();
+});
+
+describe('screen-reader focus after the list closes', () => {
+  const longEnough = () => act(() => new Promise((done) => setTimeout(done, 300)));
+  const spyOnFocus = () =>
+    jest.spyOn(AccessibilityInfo, 'sendAccessibilityEvent').mockReturnValue();
+  const choose = (name: string) => fireEvent.press(screen.getByRole('button', { name }));
+  beforeEach(() => {
+    Platform.OS = 'android';
+  });
+
+  it.each(['Testflix', 'Keep the name I typed'])('%s: back to the input, once', async (name) => {
+    const send = spyOnFocus();
+    const ref = createRef<TextInputInstance>();
+    await render(<Harness inputRef={ref} />);
+    const focus = jest.spyOn(ref.current!, 'focus');
+    await type('test');
+    await longEnough();
+    expect(send).not.toHaveBeenCalled(); // typing alone
+    await choose(name);
+    expect(screen.queryByRole('button')).toBeNull();
+    // Only the count: printing the input on every try is slow.
+    await waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+    const [target, event] = send.mock.lastCall!;
+    expect(target === ref.current && target !== null).toBe(true); // the forwarded ref is the input
+    expect(event).toBe('viewHoverEnter');
+    expect(focus).not.toHaveBeenCalled(); // no keyboard
+    await longEnough();
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['unmounting', 'typing again'])('%s before the delay ends sends none', async (how) => {
+    const send = spyOnFocus();
+    await render(<Harness />);
+    await type('test');
+    await choose('Testflix');
+    if (how === 'unmounting') await screen.unmount();
+    else await type('testf');
+    await longEnough();
+    expect(send).not.toHaveBeenCalled();
+  });
 });
 
 it('speaks French', async () => {
