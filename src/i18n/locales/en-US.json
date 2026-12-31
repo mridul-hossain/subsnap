@@ -8,7 +8,8 @@
     "notNow": "Not now",
     "cancel": "Cancel",
     "save": "Save",
-    "ok": "OK"
+    "ok": "OK",
+    "close": "Close"
   },
   "tabs": {
     "home": "Home",
@@ -21,7 +22,9 @@
       "empty": "Add your first subscription to see what you spend each month."
     },
     "subscriptions": {
-      "empty": "No subscriptions yet."
+      "empty": "No subscriptions yet.",
+      "add": "Add subscription",
+      "added": "Subscription added."
     },
     "savings": {
       "empty": "Suggestions appear here once you track a few subscriptions."

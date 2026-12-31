@@ -3,6 +3,7 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useColorScheme } from 'react-native';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
@@ -19,6 +20,7 @@ export const unstable_settings = { anchor: '(tabs)' };
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
+  const { t } = useTranslation();
   useEffect(startAuthSync, []);
   // Opens and migrates the local database, then refreshes a stale catalog. Never rejects, runs once per launch.
   useEffect(() => void refreshCatalogAtLaunch(), []);
@@ -29,6 +31,10 @@ export default function RootLayout() {
         <AnimatedSplashOverlay />
         <Stack>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen
+            name="add"
+            options={{ presentation: 'modal', title: t('screens.subscriptions.add') }}
+          />
         </Stack>
       </ThemeProvider>
     </QueryClientProvider>
