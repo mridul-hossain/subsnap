@@ -1,12 +1,12 @@
 import { router, Stack } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, Platform } from 'react-native';
 
 import { deviceRegion } from '@/components/subscription-form/device';
 import { SubscriptionForm } from '@/components/subscription-form/subscription-form';
 import { emptyFormValues, toCreateInput, type FormValues } from '@/domain/subscription-form';
-import { listCatalogServices, listServicePlans } from '@/state/db/catalog';
+import { listCatalogServices, listServicePlans, refreshCatalogAtLaunch } from '@/state/db/catalog';
 import { getLocalDb, type LocalDb } from '@/state/db/client';
 import { createSubscription } from '@/state/db/subscriptions';
 
@@ -19,10 +19,26 @@ const readCatalog = <T,>(read: (db: LocalDb) => T[]): T[] => {
   }
 };
 
+/** Services and their plans, read together: a new object makes the form read the plans again too. */
+const loadCatalog = (region: 'CA' | 'US') => ({
+  services: readCatalog(listCatalogServices),
+  plansFor: (serviceId: string) => readCatalog((db) => listServicePlans(db, serviceId, region)),
+});
+
 export default function AddScreen() {
   const { t } = useTranslation();
   const [region] = useState(deviceRegion);
-  const [services] = useState(() => readCatalog(listCatalogServices));
+  const [catalog, setCatalog] = useState(() => loadCatalog(region));
+  // The launch refresh may still be running, e.g. on the first start. Shared, and it never rejects.
+  useEffect(() => {
+    let mounted = true;
+    void refreshCatalogAtLaunch().then(() => {
+      if (mounted) setCatalog(loadCatalog(region));
+    });
+    return () => {
+      mounted = false;
+    };
+  }, [region]);
 
   const save = (values: FormValues) => {
     createSubscription(getLocalDb(), toCreateInput(values));
@@ -44,8 +60,8 @@ export default function AddScreen() {
       )}
       <SubscriptionForm
         initialValues={emptyFormValues(region === 'US' ? 'USD' : 'CAD')}
-        services={services}
-        plansFor={(id) => readCatalog((db) => listServicePlans(db, id, region))}
+        services={catalog.services}
+        plansFor={catalog.plansFor}
         region={region}
         onSave={save}
       />

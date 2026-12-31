@@ -5,6 +5,7 @@ import { renderRouter, screen } from 'expo-router/testing-library';
 import { Platform } from 'react-native';
 
 import i18n from '@/i18n';
+import { refreshCatalogAtLaunch, type CatalogRefresh } from '@/state/db/catalog';
 import { getLocalDb, initLocalDb, type LocalDb } from '@/state/db/client';
 import { catalogServices } from '@/state/db/schema';
 import { listSubscriptions } from '@/state/db/subscriptions';
@@ -19,12 +20,17 @@ jest.mock('@/state/db/client', () => ({
   ...jest.requireActual('@/state/db/client'),
   getLocalDb: jest.fn(),
 }));
+jest.mock('@/state/db/catalog', () => ({
+  ...jest.requireActual('@/state/db/catalog'),
+  refreshCatalogAtLaunch: jest.fn(),
+}));
 
 const os = Platform.OS;
 let db: LocalDb;
 beforeEach(() => {
   Platform.OS = 'android';
   db = initLocalDb(openTestDb());
+  jest.mocked(refreshCatalogAtLaunch).mockResolvedValue({ status: 'failed', skipped: 0 });
   jest
     .mocked(getLocalDb)
     .mockReset()
@@ -110,6 +116,19 @@ it('opened by a link with no catalog, saves a custom name and goes to Subscripti
   await waitFor(() => expect(screen).toHavePathname('/subscriptions'));
   expect(router.canDismiss()).toBe(false);
   expect(listSubscriptions(db)).toMatchObject([{ customName: 'My gym', serviceId: null }]);
+});
+
+it('suggests services once the first catalog refresh ends, keeping the typed text', async () => {
+  let finish!: (result: CatalogRefresh) => void;
+  jest.mocked(refreshCatalogAtLaunch).mockReturnValue(new Promise((done) => (finish = done)));
+  await renderRouter('src/app', { initialUrl: '/add' });
+  await fireEvent.changeText(screen.getByLabelText('Service'), 'test');
+  expect(screen.queryByRole('radio', { name: 'Testflix' })).toBeNull();
+  addService();
+  await act(async () => finish({ status: 'refreshed', skipped: 0 }));
+  expect(screen.getByLabelText('Service')).toHaveProp('value', 'test');
+  await press('radio', 'Testflix');
+  expect(screen.getByLabelText('Service')).toHaveProp('value', 'Testflix');
 });
 
 it('has a French title, and a Close button on iOS', async () => {
