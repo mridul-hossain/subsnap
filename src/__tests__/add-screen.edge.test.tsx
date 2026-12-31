@@ -84,9 +84,10 @@ const refreshed = () => act(async () => finishRefresh({ status: 'refreshed', ski
 const type = (label: RegExp, text: string) =>
   fireEvent.changeText(screen.getByLabelText(label), text);
 const choose = (name: string) => fireEvent.press(screen.getByRole('radio', { name }));
+const suggest = (name: string) => fireEvent.press(screen.getByRole('button', { name }));
 const pickService = async () => {
   await type(/^Service/, 'test');
-  await choose('Testflix');
+  await suggest('Testflix');
 };
 const pickDate = async (name: RegExp, day: number) => {
   await fireEvent.press(screen.getByRole('button', { name }));
@@ -236,7 +237,7 @@ it('editing a picked name saves a custom name without the service or its plan', 
 it('"Keep the name I typed" saves the trimmed name; a double tap on Save writes one row', async () => {
   await open();
   await type(/^Service/, ' Test ');
-  await choose('Keep the name I typed');
+  await suggest('Keep the name I typed');
   await type(/^Price/, '5');
   await pickDate(/^Next renewal/, 10);
   const { onClick } = screen.getByRole('button', { name: 'Save' }).props;
@@ -249,6 +250,7 @@ it('"Keep the name I typed" saves the trimmed name; a double tap on Save writes 
 
 it('in French: saves a comma price, a custom cycle and a trial, and announces it', async () => {
   const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+  announce.mockClear();
   await open();
   await act(() => i18n.changeLanguage('fr-CA'));
   await type(/^Service/, 'Café');
@@ -263,7 +265,7 @@ it('in French: saves a comma price, a custom cycle and a trial, and announces it
     ...{ nextRenewal: '2099-06-10', billingAnchor: '2099-06-10' },
     ...{ isTrial: true, trialEnds: '2099-06-10', source: 'manual', ownerId: null },
   });
-  expect(announce).toHaveBeenCalledWith('Abonnement ajouté.');
+  expect(announce.mock.calls).toEqual([['Abonnement ajouté.']]);
 });
 
 it('does not save the day count or trial end of choices that were undone', async () => {
