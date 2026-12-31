@@ -143,6 +143,35 @@ it.each(['Every month', 'Canadian dollar (CAD)'])('%s drops a plan it does not f
   expect(screen.getByRole('radio', { name: to, checked: true })).toBeTruthy();
 });
 
+it('says what a plan filled in, and what a change cleared', async () => {
+  const filled = 'Price set to US$99.50, every year.';
+  const cleared = 'Plan and price cleared. Enter the new price.';
+  await open();
+  await choose('Every week'); // nothing to clear yet
+  expect(screen.queryByText(/cleared/)).toBeNull();
+  await type(/^Service/, 'testf');
+  await choose('Testflix');
+  await choose('Silver, Every year');
+  const region = screen.getByText(filled).parent!;
+  expect(region.props.accessibilityLiveRegion).toBe('polite');
+  await choose('Every month');
+  expect(screen.queryByText(filled)).toBeNull();
+  expect(screen.getByText(cleared).parent).toBe(region); // stays mounted, or Android would not speak it
+  await choose('Every week'); // nothing more to clear: the text still holds
+  expect(screen.getByText(cleared)).toBeTruthy();
+  await type(/^Price/, '1');
+  expect(region).toBeEmptyElement();
+
+  await choose('Bare, Every year');
+  expect(screen.getByText('Currency set to US dollar (USD), every year.')).toBeTruthy();
+  await type(/^Price/, '12');
+  await choose('Canadian dollar (CAD)'); // the typed price stays
+  expect(screen.getByText('Plan cleared.')).toBeTruthy();
+  await choose('Silver, Every year');
+  await act(() => i18n.changeLanguage('fr-CA'));
+  expect(screen.getByText('Prix fixé à 99,50 $ US, chaque année.')).toBeTruthy();
+});
+
 it('shows every error and goes to the first invalid field, in screen order', async () => {
   await open();
   await choose('Custom');

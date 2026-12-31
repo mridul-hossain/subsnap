@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Controller, useForm, useFormState, useWatch, type FieldErrors } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View, type ScrollViewInstance } from 'react-native';
@@ -20,6 +20,7 @@ import { PlanPicker, type FormPlan } from '@/components/subscription-form/plan-p
 import { ServicePicker, type CatalogService } from '@/components/subscription-form/service-picker';
 import { GlassCard } from '@/components/tab-screen';
 import { Spacing } from '@/constants/theme';
+import { formatMoney } from '@/domain/money';
 import { makeSubscriptionSchema, toPriceText, type FormValues } from '@/domain/subscription-form';
 
 type Props = {
@@ -39,7 +40,7 @@ const FOCUS_ORDER = ['customName', 'price', 'cycleDays', 'nextRenewal', 'trialEn
 /** The add (and later edit) subscription form. */
 export function SubscriptionForm(props: Props) {
   const { initialValues, services, plansFor, region, onSave } = props;
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const scroll = useRef<ScrollViewInstance>(null);
   const { control, handleSubmit, setValue, getValues, setFocus } = useForm<FormValues>({
     defaultValues: initialValues,
@@ -58,6 +59,23 @@ export function SubscriptionForm(props: Props) {
   const [busy, setBusy] = useState(false);
   const locked = useRef(false); // `busy` disables the button one render too late for a double tap
   const filledPrice = useRef<string | null>(null); // the price a plan filled in
+  // What the last plan choice did to the fields below it: the plan that filled them, or what was cleared.
+  const [planNote, setPlanNote] = useState<FormPlan | 'planCleared' | 'priceCleared' | null>(null);
+
+  // A catalog refresh can remove the picked service or plan. The name and price stay as if typed, the ids go.
+  const picked = services.find((s) => s.id === serviceId);
+  const pickedName = useRef('');
+  useLayoutEffect(() => {
+    if (picked) pickedName.current = picked.name;
+    const planId = getValues('planId');
+    if (serviceId !== null && !picked) {
+      setValue('customName', pickedName.current, { shouldDirty: true });
+      setValue('serviceId', null, { shouldDirty: true });
+      setValue('planId', null, { shouldDirty: true });
+    } else if (planId !== null && !plans.some((p) => p.id === planId)) {
+      setValue('planId', null, { shouldDirty: true });
+    }
+  }, [picked, serviceId, plans, getValues, setValue]);
 
   const error = (name: keyof FormValues) => errorText(t, errors[name]?.message);
   const bind = <K extends keyof FormValues>(name: K) => ({
@@ -70,6 +88,8 @@ export function SubscriptionForm(props: Props) {
     setValue(name, value as never, { shouldDirty: true, shouldValidate: isSubmitted });
 
   const choosePlan = (plan?: FormPlan) => {
+    const hadPlan = getValues('planId') !== null;
+    const hadItsPrice = getValues('price') === filledPrice.current;
     set('planId', plan?.id ?? null);
     if (plan) {
       set('currency', plan.currency);
@@ -78,13 +98,19 @@ export function SubscriptionForm(props: Props) {
     const price =
       plan && plan.amountCents !== null ? toPriceText(plan.amountCents, deviceDecimalMark()) : '';
     // Without a new price, a typed one stays but the previous plan's goes.
-    if (price || getValues('price') === filledPrice.current) set('price', price);
+    if (price || hadItsPrice) set('price', price);
     filledPrice.current = price || null;
+    if (plan) setPlanNote(plan);
+    else if (hadItsPrice) setPlanNote('priceCleared');
+    else if (hadPlan) setPlanNote('planCleared');
+    // Nothing cleared now: an earlier "cleared" is still true, "set to" may not be.
+    else setPlanNote((note) => (typeof note === 'string' ? note : null));
   };
-  // A plan has one currency and cycle: with another one it is no longer that plan, and its price is wrong.
+  // A plan has one currency and cycle: with another one it is no longer that plan, and its price is wrong. The price
+  // is also wrong when a refresh already removed the plan.
   const change = (name: 'currency' | 'cycle', value: FormValues['currency' | 'cycle']) => {
-    const plan = plans.find((p) => p.id === values.planId);
-    if (plan && plan[name] !== value) choosePlan();
+    if (values[name] === value) return;
+    choosePlan();
     set(name, value);
   };
   const chooseService = (serviceId: string | null, customName: string) => {
@@ -93,6 +119,19 @@ export function SubscriptionForm(props: Props) {
       choosePlan();
     }
     set('customName', customName);
+  };
+
+  const planNoteText = () => {
+    if (planNote === null) return undefined;
+    if (typeof planNote === 'string') return t(`subscriptionForm.${planNote}`);
+    const { amountCents, currency, cycle } = planNote;
+    return amountCents === null
+      ? t(`subscriptionForm.planFilledNoPrice.${cycle}`, {
+          currency: t(`subscriptionForm.currencies.${currency}`),
+        })
+      : t(`subscriptionForm.planFilled.${cycle}`, {
+          price: formatMoney({ cents: amountCents, currency }, i18n.language),
+        });
   };
 
   const focusFirstError = (found: FieldErrors<FormValues>) => {
@@ -145,7 +184,14 @@ export function SubscriptionForm(props: Props) {
             onChange={choosePlan}
             error={error('planId')}
           />
-          <NumberControl {...bind('price')} suffix={values.currency} />
+          <View>
+            <NumberControl
+              {...bind('price')}
+              suffix={values.currency}
+              onType={() => setPlanNote(null)}
+            />
+            <StatusText text={planNoteText()} />
+          </View>
           <ChoiceField
             label={t('subscriptionForm.currency')}
             options={CURRENCIES.map((value) => ({
