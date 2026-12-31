@@ -66,7 +66,7 @@ export function SubscriptionForm(props: Props) {
   const [planNote, setPlanNote] = useState<FormPlan | 'planCleared' | 'priceCleared' | null>(null);
 
   // A catalog refresh can remove the picked service or plan, or give the plan another currency or cycle. What the
-  // form shows stays as if typed, the ids go. So does the plan note: it says what the fields still show.
+  // form shows stays as if typed, the ids go. The plan note stays too: it says what the fields still show.
   const picked = services.find((s) => s.id === serviceId);
   const pickedName = useRef('');
   useLayoutEffect(() => {
