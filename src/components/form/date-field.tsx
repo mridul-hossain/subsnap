@@ -1,9 +1,13 @@
 import { DateTimePicker } from '@expo/ui/community/datetime-picker';
-import { useState, type Ref } from 'react';
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, Pressable, Text, View, type HostInstance } from 'react-native';
+import { Keyboard, Platform, Pressable, Text, View, type HostInstance } from 'react-native';
 
 import { Field, formStyles, spokenName } from '@/components/form/field';
+import {
+  moveScreenReaderFocus,
+  REFOCUS_AFTER_CLOSE_MS,
+} from '@/components/form/screen-reader-focus';
 import { useTheme } from '@/hooks/use-theme';
 import type { PlainDate } from '@/domain/billing';
 
@@ -53,6 +57,24 @@ export function DateField(props: Props) {
   const [open, setOpen] = useState(false);
   const android = Platform.OS === 'android';
 
+  // After the Android dialog TalkBack would land on the screen's first control. Back to the button, which by then
+  // speaks the new date.
+  const button = useRef<HostInstance>(null);
+  useImperativeHandle(ref, () => button.current as HostInstance);
+  const refocus = useRef(false);
+  useEffect(() => {
+    if (open || !refocus.current) return;
+    refocus.current = false;
+    const timer = setTimeout(() => {
+      if (button.current) moveScreenReaderFocus(button.current);
+    }, REFOCUS_AFTER_CLOSE_MS);
+    return () => clearTimeout(timer);
+  }, [open]);
+  const closeDialog = () => {
+    refocus.current = android;
+    setOpen(false);
+  };
+
   // `||`: forms keep "no date" as ''.
   const wanted = value || toPlainDate(new Date());
   // A saved date before the minimum stays selectable, or iOS would change it on opening.
@@ -63,6 +85,8 @@ export function DateField(props: Props) {
     : placeholder;
 
   const press = () => {
+    // Also blurs: a text field that keeps focus brings the keyboard back when the dialog closes.
+    Keyboard.dismiss();
     setOpen(!open);
     // The iOS calendar marks this day as picked and stays silent when it is tapped, so take it on opening.
     if (!android && !open && initial !== value) onChange(initial);
@@ -76,7 +100,7 @@ export function DateField(props: Props) {
           { backgroundColor: theme.backgroundElement, borderColor: theme.textSecondary },
         ]}>
         <Pressable
-          ref={ref}
+          ref={button}
           accessibilityRole="button"
           accessibilityLabel={spokenName(label, shown, error)}
           accessibilityState={android ? undefined : { expanded: open }}
@@ -99,10 +123,10 @@ export function DateField(props: Props) {
             positiveButton={{ label: confirmLabel }}
             negativeButton={{ label: cancelLabel }}
             onValueChange={(_, date) => {
-              if (android) setOpen(false);
+              if (android) closeDialog();
               onChange(toPlainDate(date));
             }}
-            onDismiss={() => setOpen(false)}
+            onDismiss={closeDialog}
           />
         )}
       </View>

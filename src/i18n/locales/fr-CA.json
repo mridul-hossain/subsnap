@@ -81,6 +81,16 @@
     "plan": "Forfait",
     "otherPlan": "Je ne sais pas ou autre forfait",
     "price": "Prix",
+    "planFilled": {
+      "monthly": "Prix fixé à {{price}}, chaque mois.",
+      "yearly": "Prix fixé à {{price}}, chaque année."
+    },
+    "planFilledNoPrice": {
+      "monthly": "Devise : {{currency}}, chaque mois.",
+      "yearly": "Devise : {{currency}}, chaque année."
+    },
+    "planCleared": "Forfait effacé.",
+    "priceCleared": "Forfait et prix effacés. Entrez le nouveau prix.",
     "currency": "Devise",
     "currencies": {
       "CAD": "Dollar canadien (CAD)",

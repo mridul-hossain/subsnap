@@ -28,7 +28,8 @@ export function NumberControl({
   scroll,
   error,
   suffix,
-}: Props<'price' | 'cycleDays'> & { suffix?: string }) {
+  onType,
+}: Props<'price' | 'cycleDays'> & { suffix?: string; onType?: () => void }) {
   const { t } = useTranslation();
   const price = name === 'price';
   return (
@@ -40,7 +41,10 @@ export function NumberControl({
           ref={(input) => field.ref(focusable(input, scroll, true))}
           label={t(`subscriptionForm.${name}`)}
           value={field.value}
-          onChangeText={field.onChange}
+          onChangeText={(text) => {
+            onType?.();
+            field.onChange(text);
+          }}
           keyboardType={price ? 'decimal-pad' : 'number-pad'}
           maxLength={price ? 32 : 4}
           suffix={suffix}

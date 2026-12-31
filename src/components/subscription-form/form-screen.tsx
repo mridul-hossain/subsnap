@@ -11,6 +11,7 @@ import {
   type ScrollViewInstance,
 } from 'react-native';
 
+import { moveScreenReaderFocus } from '@/components/form/screen-reader-focus';
 import { Backdrop, MaxContentWidth, Spacing } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
@@ -54,19 +55,26 @@ export function goToField(
   field: HostInstance,
   isInput: boolean,
 ) {
-  if (isInput) field.focus();
-  else {
-    Keyboard.dismiss();
-    // TalkBack ignores 'focus'; a hover enter moves its focus like touch.
-    AccessibilityInfo.sendAccessibilityEvent(
-      field,
-      Platform.OS === 'android' ? 'viewHoverEnter' : 'focus',
+  const scrollToField = (animated: boolean) => {
+    const content = scroll?.getInnerViewRef();
+    // Stops above the control, so its label shows too.
+    if (content)
+      field.measureLayout(content, (_x, y) =>
+        scroll?.scrollTo({ y: Math.max(y - Spacing.six, 0), animated }),
+      );
+  };
+  if (isInput) {
+    field.focus();
+    AccessibilityInfo.isReduceMotionEnabled().then(
+      (reduceMotion) => scrollToField(!reduceMotion),
+      () => scrollToField(false),
     );
+  } else {
+    Keyboard.dismiss();
+    // On screen first, at once: TalkBack may ignore a control that is still scrolled out of view.
+    scrollToField(false);
+    requestAnimationFrame(() => moveScreenReaderFocus(field));
   }
-  const content = scroll?.getInnerViewRef();
-  // Stops above the control, so its label shows too.
-  if (content)
-    field.measureLayout(content, (_x, y) => scroll?.scrollTo({ y: Math.max(y - Spacing.six, 0) }));
 }
 
 const styles = StyleSheet.create({

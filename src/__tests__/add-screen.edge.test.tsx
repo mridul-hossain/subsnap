@@ -1,6 +1,7 @@
 // What the add screen writes to the local database, and what a late catalog refresh does to an open form.
 import { DateTimePicker } from '@expo/ui/community/datetime-picker';
 import { act, fireEvent, waitFor } from '@testing-library/react-native';
+import { eq } from 'drizzle-orm';
 import { getLocales } from 'expo-localization';
 import { router } from 'expo-router';
 import { renderRouter, screen } from 'expo-router/testing-library';
@@ -131,6 +132,62 @@ it('a late refresh keeps the chosen plan and everything typed', async () => {
   await refreshed();
   expect(screen.getByRole('radio', { name: 'Plus, Every month' })).toBeTruthy();
   expect(await saveRow()).toMatchObject({ planId: 'basic', amountCents: 1050 });
+});
+
+const saveAfterDate = async () => {
+  await pickDate(/^Next renewal/, 10);
+  return saveRow();
+};
+
+it('a late refresh that removes the picked service keeps its name as a custom name', async () => {
+  addPlan('basic', 'Basic', 1205);
+  await open();
+  await pickService();
+  await choose('Basic, Every month');
+  db.delete(catalogPlans).run();
+  db.delete(catalogServices).where(eq(catalogServices.id, 'flix')).run();
+  await refreshed();
+  expect(screen.getByLabelText('Service')).toHaveProp('value', 'Testflix');
+  expect(screen.queryByText('Plan')).toBeNull();
+  expect(await saveAfterDate()).toMatchObject({
+    ...{ serviceId: null, planId: null, customName: 'Testflix', amountCents: 1205 },
+  });
+});
+
+it('a late refresh that removes the picked plan keeps its price until the cycle changes', async () => {
+  addPlan('basic', 'Basic', 1205);
+  addPlan('plus', 'Plus', 2000, { tierRank: 2 });
+  await open();
+  await pickService();
+  await choose('Basic, Every month');
+  db.delete(catalogPlans).where(eq(catalogPlans.id, 'basic')).run();
+  await refreshed();
+  expect(screen.getByRole('radio', { name: /^Not sure/, checked: true })).toBeTruthy();
+  expect(price()).toBe('12,05');
+  await choose('Every year');
+  expect(price()).toBe('');
+  expect(screen.getByText('Plan and price cleared. Enter the new price.')).toBeTruthy();
+  await type(/^Price/, '99');
+  expect(await saveAfterDate()).toMatchObject({
+    ...{ serviceId: 'flix', planId: null, amountCents: 9900, cycle: 'yearly' },
+  });
+});
+
+it('a typed price outlives a removed plan and a new cycle', async () => {
+  addPlan('basic', 'Basic', 1205);
+  await open();
+  await pickService();
+  await choose('Basic, Every month');
+  await type(/^Price/, '10');
+  db.delete(catalogPlans).run();
+  await refreshed();
+  await choose('Every year');
+  expect(price()).toBe('10');
+  expect(await saveAfterDate()).toMatchObject({
+    serviceId: 'flix',
+    planId: null,
+    amountCents: 1000,
+  });
 });
 
 it('a refresh that ends after the screen closed reads nothing', async () => {
