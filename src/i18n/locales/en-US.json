@@ -24,7 +24,8 @@
     "subscriptions": {
       "empty": "No subscriptions yet.",
       "add": "Add subscription",
-      "added": "Subscription added."
+      "added": "Subscription added.",
+      "changed": "Changes saved."
     },
     "savings": {
       "empty": "Suggestions appear here once you track a few subscriptions."

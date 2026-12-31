@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { renderRouter, screen } from 'expo-router/testing-library';
 import { Platform } from 'react-native';
 
-import { useSubscriptionAdded } from '@/hooks/use-subscription-added';
+import { useSubscriptionSaved } from '@/hooks/use-subscription-saved';
 import i18n from '@/i18n';
 import { refreshCatalogAtLaunch, type CatalogRefresh } from '@/state/db/catalog';
 import { getLocalDb, initLocalDb, type LocalDb } from '@/state/db/client';
@@ -29,7 +29,7 @@ jest.mock('@/state/db/catalog', () => ({
 const os = Platform.OS;
 let db: LocalDb;
 beforeEach(() => {
-  useSubscriptionAdded.setState(false);
+  useSubscriptionSaved.setState(null);
   Platform.OS = 'android';
   db = initLocalDb(openTestDb());
   jest.mocked(refreshCatalogAtLaunch).mockResolvedValue({ status: 'failed', skipped: 0 });

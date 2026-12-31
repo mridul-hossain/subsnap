@@ -24,7 +24,8 @@
     "subscriptions": {
       "empty": "Aucun abonnement pour l’instant.",
       "add": "Ajouter un abonnement",
-      "added": "Abonnement ajouté."
+      "added": "Abonnement ajouté.",
+      "changed": "Modifications enregistrées."
     },
     "savings": {
       "empty": "Les suggestions s’afficheront ici dès que vous suivrez quelques abonnements."
