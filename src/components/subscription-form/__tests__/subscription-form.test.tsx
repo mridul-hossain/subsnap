@@ -1,6 +1,6 @@
 import { DateTimePicker } from '@expo/ui/community/datetime-picker';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { Platform } from 'react-native';
+import { AccessibilityInfo, Platform } from 'react-native';
 
 import { goToField } from '@/components/subscription-form/form-screen';
 import { SubscriptionForm } from '@/components/subscription-form/subscription-form';
@@ -165,7 +165,9 @@ it('says what a plan filled in, and what a change cleared', async () => {
   expect(region).toBeEmptyElement();
 
   await choose('Bare, Every year');
-  expect(screen.getByText('Currency set to US dollar (USD), every year.')).toBeTruthy();
+  expect(
+    screen.getByText('Currency and billing cycle set: USD, every year. Enter the price.'),
+  ).toBeTruthy();
   await type(/^Price/, '12');
   await choose('Canadian dollar (CAD)'); // the typed price stays
   expect(screen.getByText('Plan cleared.')).toBeTruthy();
@@ -175,13 +177,16 @@ it('says what a plan filled in, and what a change cleared', async () => {
 });
 
 it('never says "set to" after the plan or its price is gone', async () => {
-  const note = () => screen.queryByText(/^(Price|Currency) set to|cleared/)?.props.children;
+  const note = () => screen.queryByText(/^Price set to|^Currency and|cleared/)?.props.children;
   await open();
   await type(/^Service/, 'testf');
   await suggest('Testflix');
   await choose('Silver, Every year');
   await choose('Bare, Every year');
-  expect([note(), price()]).toEqual(['Currency set to US dollar (USD), every year.', '']);
+  expect([note(), price()]).toEqual([
+    'Currency and billing cycle set: USD, every year. Enter the price.',
+    '',
+  ]);
   await choose('Not sure or another plan');
   expect(note()).toBe('Plan cleared.');
 
@@ -199,6 +204,30 @@ it('never says "set to" after the plan or its price is gone', async () => {
   expect(note()).toBe(cleared); // still true
   await type(/^Price/, '7');
   expect(note()).toBeUndefined();
+});
+
+it('shows and speaks only the error while the price has one', async () => {
+  Platform.OS = 'ios'; // announces each text it shows
+  const speak = jest.spyOn(AccessibilityInfo, 'announceForAccessibilityWithOptions');
+  const spoken = () => speak.mock.calls.map(([text]) => text);
+  const invalid = 'Enter a price like 9.99 or 1299.00.';
+  await open();
+  await type(/^Service/, 'testf');
+  await suggest('Testflix');
+  await choose('Bare, Every year');
+  const region = screen.getByText(/^Currency and/).parent!;
+  await save();
+  expect(await screen.findByText(invalid)).toBeTruthy();
+  expect(region).toBeEmptyElement();
+
+  await choose('Silver, Every year');
+  await waitFor(() => expect(region).toHaveTextContent(/^Price set to/));
+  expect(screen.queryByText(invalid)).toBeNull();
+  speak.mockClear();
+  await choose('Every month'); // clears the price, which is an error now
+  expect(await screen.findByText(invalid)).toBeTruthy();
+  expect(region).toBeEmptyElement();
+  expect(spoken()).toEqual([invalid]);
 });
 
 it('shows every error and goes to the first invalid field, in screen order', async () => {

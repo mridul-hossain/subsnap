@@ -224,6 +224,57 @@ it('a refresh that removes only the plan just before Save keeps the service and 
   });
 });
 
+it.each([{ cycle: 'yearly' }, { currency: 'USD' }] as const)(
+  'a refresh that changes the picked plan to %j drops the plan, not what the form shows',
+  async (changed) => {
+    addPlan('basic', 'Basic', 1205);
+    await open();
+    await pickService();
+    await choose('Basic, Every month');
+    await pickDate(/^Next renewal/, 10);
+    db.update(catalogPlans).set(changed).run();
+    await refreshed();
+    expect(screen.getByRole('radio', { name: /^Not sure/, checked: true })).toBeTruthy();
+    // Still true: it says what the fields show.
+    expect(screen.getByText('Price set to $12.05, every month.')).toBeTruthy();
+    expect(await saveRow()).toMatchObject({
+      ...{ serviceId: 'flix', planId: null, amountCents: 1205, currency: 'CAD', cycle: 'monthly' },
+    });
+  },
+);
+
+it('a refresh that only changes the price keeps the plan', async () => {
+  addPlan('basic', 'Basic', 1205);
+  await open();
+  await pickService();
+  await choose('Basic, Every month');
+  await pickDate(/^Next renewal/, 10);
+  db.update(catalogPlans).set({ amountCents: 1500 }).run();
+  await refreshed();
+  expect(await saveRow()).toMatchObject({ planId: 'basic', amountCents: 1205 });
+});
+
+it.each([
+  ['the announcement', AccessibilityInfo, 'announceForAccessibility'],
+  ['leaving the screen', router, 'dismissTo'],
+])('a failure of %s after the insert is not a failed save', async (_, target, method) => {
+  await open();
+  const step = jest.spyOn(target as typeof router, method as 'dismissTo');
+  step.mockImplementationOnce(() => {
+    throw new Error('native module');
+  });
+  await type(/^Service/, 'Gym');
+  await type(/^Price/, '5');
+  await pickDate(/^Next renewal/, 10);
+  const { onClick } = screen.getByRole('button', { name: 'Save' }).props;
+  await act(async () => onClick({}));
+  await waitFor(() => expect(step).toHaveBeenCalled());
+  expect(screen.queryByRole('alert')).toBeNull();
+  await act(async () => onClick({})); // a retry adds nothing
+  expect(listSubscriptions(db)).toHaveLength(1);
+  expect(screen).toHavePathname(method === 'dismissTo' ? '/add' : '/subscriptions');
+});
+
 it('a refresh that ends after the screen closed reads nothing', async () => {
   await renderRouter('src/app', { initialUrl: '/subscriptions' });
   await fireEvent.press(screen.getByRole('button', { name: 'Add subscription' }));

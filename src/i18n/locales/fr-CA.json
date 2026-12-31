@@ -88,8 +88,8 @@
       "yearly": "Prix fixé à {{price}}, chaque année."
     },
     "planFilledNoPrice": {
-      "monthly": "Devise : {{currency}}, chaque mois.",
-      "yearly": "Devise : {{currency}}, chaque année."
+      "monthly": "Devise et fréquence : {{currency}}, chaque mois. Entrez le prix.",
+      "yearly": "Devise et fréquence : {{currency}}, chaque année. Entrez le prix."
     },
     "planCleared": "Forfait effacé.",
     "priceCleared": "Forfait et prix effacés. Entrez le nouveau prix.",
