@@ -74,10 +74,12 @@
   "subscriptionForm": {
     "service": "Service",
     "servicePlaceholder": "Type a name",
-    "serviceSelected": "Service selected.",
+    "serviceSelected": "{{name}} selected.",
     "matches_one": "{{count}} match",
     "matches_other": "{{count}} matches",
+    "noMatches": "No matches. You can keep this name.",
     "keepTyped": "Keep the name I typed",
+    "keptTyped": "Using the name you typed.",
     "plan": "Plan",
     "otherPlan": "Not sure or another plan",
     "price": "Price",

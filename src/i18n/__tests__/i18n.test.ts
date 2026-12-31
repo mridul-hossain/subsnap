@@ -23,6 +23,12 @@ describe('translations', () => {
   });
 });
 
+it('French form texts keep numbers and colons on one line with a non-breaking space', () => {
+  const texts = JSON.stringify(resources['fr-CA'].translation.subscriptionForm);
+  expect(texts).not.toMatch(/\d (\d|mois)|\{\{count\}\} | \{\{maxDays\}\}| : /);
+  expect(texts.match(/\u00a0/g)?.length).toBeGreaterThanOrEqual(8);
+});
+
 describe('resolveLocale', () => {
   it.each([
     [['fr-CA'], 'fr-CA'],

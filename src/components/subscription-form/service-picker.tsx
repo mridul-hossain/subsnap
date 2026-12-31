@@ -27,18 +27,26 @@ type Props = {
 // Service ids are never empty.
 const KEEP_TYPED = '';
 
+/** At least 2 characters without spaces and ASCII punctuation, like the search itself; other scripts count too. */
+const isSearchable = (text: string) => text.replace(/[\s!-/:-@[-`{-~]/g, '').length >= 2;
+
 /** Name field with catalog suggestions from 2 letters. A name that is not in the catalog is fine as typed. */
 export function ServicePicker(props: Props) {
   const { services, region, serviceId, customName, onPick, onType, error, ref } = props;
   const { t } = useTranslation();
   const theme = useTheme();
   // Suggestions open by typing only, not for a name that was already there.
-  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState<'closed' | 'open' | 'kept'>('closed');
   const picked = services.find((s) => s.id === serviceId);
-  const matches = open && !picked ? searchCatalog(services, customName, region) : [];
-  const summary = matches.length
-    ? t('subscriptionForm.matches', { count: matches.length })
-    : undefined;
+  const matches = search === 'open' && !picked ? searchCatalog(services, customName, region) : [];
+  const status = () => {
+    if (picked) return t('subscriptionForm.serviceSelected', { name: picked.name });
+    if (search === 'kept') return t('subscriptionForm.keptTyped');
+    if (matches.length) return t('subscriptionForm.matches', { count: matches.length });
+    return search === 'open' && isSearchable(customName)
+      ? t('subscriptionForm.noMatches')
+      : undefined;
+  };
 
   return (
     <View>
@@ -48,15 +56,15 @@ export function ServicePicker(props: Props) {
         placeholder={t('subscriptionForm.servicePlaceholder')}
         value={picked?.name ?? customName}
         onChangeText={(name) => {
-          setOpen(true);
+          setSearch('open');
           onType(name);
         }}
         maxLength={200}
         returnKeyType="done"
         error={error}
       />
-      <StatusText text={picked ? t('subscriptionForm.serviceSelected') : summary} />
-      {summary && (
+      <StatusText text={status()} />
+      {matches.length > 0 && (
         <View
           style={[
             formStyles.box,
@@ -64,15 +72,13 @@ export function ServicePicker(props: Props) {
             { backgroundColor: theme.backgroundElement, borderColor: theme.textSecondary },
           ]}>
           <ChoiceRows
-            label={summary}
             options={[
               ...matches.map((s) => ({ value: s.id, label: s.name })),
               { value: KEEP_TYPED, label: t('subscriptionForm.keepTyped') },
             ]}
-            value={null}
             onChange={(id) => {
               Keyboard.dismiss();
-              setOpen(false);
+              setSearch(id === KEEP_TYPED ? 'kept' : 'closed');
               if (id !== KEEP_TYPED) onPick(id);
             }}
           />

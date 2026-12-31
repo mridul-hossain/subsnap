@@ -90,7 +90,7 @@ it('shows every error in French, and in English after a language change', async 
     expect(alerts()).toEqual([
       'Choisissez un service ou entrez un nom.',
       'Le prix ne peut pas être négatif.',
-      'Entrez un nombre de jours de 1 à 3660.',
+      'Entrez un nombre de jours de 1 à\u00a03660.',
       'Choisissez la date du prochain renouvellement.',
       'Choisissez la date de fin de l’essai.',
     ]),
@@ -144,7 +144,9 @@ it('Save is busy during a slow save, and a retry after a failure saves once', as
   await open();
   await startSave();
   await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
-  expect(screen.getByRole('button', { name: 'Save', disabled: true, busy: true })).toBeTruthy();
+  expect(
+    await screen.findByRole('button', { name: 'Save', disabled: true, busy: true }),
+  ).toBeTruthy();
   await act(async () => fail(new Error('disk full')));
   expect(alerts()).toEqual(['Your subscription wasn’t saved. Try again.']);
   await startSave(2);

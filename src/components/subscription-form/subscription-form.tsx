@@ -37,6 +37,9 @@ const CYCLES = ['weekly', 'monthly', 'quarterly', 'yearly', 'custom'] as const;
 // Top to bottom on screen. The form library's own order is mount order, which puts fields shown later last.
 const FOCUS_ORDER = ['customName', 'price', 'cycleDays', 'nextRenewal', 'trialEnds'] as const;
 
+// A quick save closes the screen before this, so screen readers do not hear the button turn disabled and busy.
+const BUSY_AFTER_MS = 500;
+
 /** The add (and later edit) subscription form. */
 export function SubscriptionForm(props: Props) {
   const { initialValues, services, plansFor, region, onSave } = props;
@@ -57,7 +60,7 @@ export function SubscriptionForm(props: Props) {
   );
   const [saveFailed, setSaveFailed] = useState(false);
   const [busy, setBusy] = useState(false);
-  const locked = useRef(false); // `busy` disables the button one render too late for a double tap
+  const locked = useRef(false); // blocks a double tap; `busy` only shows a slow save
   const filledPrice = useRef<string | null>(null); // the price a plan filled in
   // What the last plan choice did to the fields below it: the plan that filled them, or what was cleared.
   const [planNote, setPlanNote] = useState<FormPlan | 'planCleared' | 'priceCleared' | null>(null);
@@ -141,7 +144,7 @@ export function SubscriptionForm(props: Props) {
   const submit = async () => {
     if (locked.current) return;
     locked.current = true;
-    setBusy(true);
+    const slow = setTimeout(() => setBusy(true), BUSY_AFTER_MS);
     setSaveFailed(false);
     let saved = false;
     try {
@@ -152,6 +155,8 @@ export function SubscriptionForm(props: Props) {
     } catch {
       // Not logged: the error could hold what the user typed.
       setSaveFailed(true);
+    } finally {
+      clearTimeout(slow);
     }
     if (saved) return; // stays locked while the screen closes
     locked.current = false;

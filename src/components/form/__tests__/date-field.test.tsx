@@ -111,6 +111,21 @@ it.each(['OK', 'Cancel'])(
   },
 );
 
+it.each(['unmounting', 'opening again'])(
+  'Android: %s before the delay ends moves no focus',
+  async (how) => {
+    Platform.OS = 'android';
+    const send = jest.spyOn(AccessibilityInfo, 'sendAccessibilityEvent').mockReturnValue();
+    await render(<DateField {...dateField} value="2027-01-15" />);
+    await fireEvent.press(screen.getByRole('button'));
+    await act(() => picker().onDismiss?.());
+    if (how === 'unmounting') await screen.unmount();
+    else await fireEvent.press(screen.getByRole('button'));
+    await act(() => new Promise((done) => setTimeout(done, REFOCUS_AFTER_CLOSE_MS + 100)));
+    expect(send).not.toHaveBeenCalled();
+  },
+);
+
 it('iOS: folding the calendar leaves screen-reader focus alone', async () => {
   Platform.OS = 'ios';
   const send = jest.spyOn(AccessibilityInfo, 'sendAccessibilityEvent').mockReturnValue();

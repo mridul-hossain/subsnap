@@ -4,25 +4,27 @@ import { Field, formStyles, spokenName } from '@/components/form/field';
 import { useTheme } from '@/hooks/use-theme';
 
 type RowsProps<T extends string> = {
-  label: string;
+  /** The radio group's name. Without it the rows are plain buttons: a tap acts at once and nothing stays checked. */
+  label?: string;
   options: readonly { value: T; label: string }[];
-  value: T | null;
+  value?: T | null;
   onChange: (value: T) => void;
 };
 
-/** iOS-style checkmark rows announced as a radio group. Labels wrap at large text sizes. */
+/** iOS-style checkmark rows announced as a radio group, or as buttons. Labels wrap at large text sizes. */
 export function ChoiceRows<T extends string>({ label, options, value, onChange }: RowsProps<T>) {
   const theme = useTheme();
+  const radio = label !== undefined;
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel={label}>
+    <View accessibilityRole={radio ? 'radiogroup' : undefined} accessibilityLabel={label}>
       {options.map((option, i) => {
         const checked = option.value === value;
         return (
           <Pressable
             key={option.value}
-            accessibilityRole="radio"
+            accessibilityRole={radio ? 'radio' : 'button'}
             accessibilityLabel={option.label}
-            accessibilityState={{ checked }}
+            accessibilityState={radio ? { checked } : undefined}
             onPress={() => onChange(option.value)}
             style={[
               formStyles.row,
@@ -51,7 +53,7 @@ export function ChoiceRows<T extends string>({ label, options, value, onChange }
 export function ChoiceField<T extends string>({
   error,
   ...rows
-}: RowsProps<T> & { error?: string }) {
+}: RowsProps<T> & { label: string; error?: string }) {
   const theme = useTheme();
   return (
     <Field group label={rows.label} error={error}>
