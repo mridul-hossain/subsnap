@@ -191,6 +191,39 @@ it('a typed price outlives a removed plan and a new cycle', async () => {
   });
 });
 
+it.each([
+  ['US dollar (USD)', { currency: 'USD', cycle: 'monthly' }],
+  ['Every year', { currency: 'CAD', cycle: 'yearly' }],
+])('%s, then a refresh removes the service just before Save', async (to, expected) => {
+  addPlan('basic', 'Basic', 1205);
+  await open();
+  await pickService();
+  await choose('Basic, Every month');
+  await choose(to);
+  await type(/^Price/, '8');
+  await pickDate(/^Next renewal/, 10);
+  db.delete(catalogServices).where(eq(catalogServices.id, 'flix')).run(); // its plans go too
+  await refreshed();
+  expect(await saveRow()).toMatchObject({
+    ...{ serviceId: null, planId: null, customName: 'Testflix', amountCents: 800 },
+    ...expected,
+  });
+});
+
+it('a refresh that removes only the plan just before Save keeps the service and the price', async () => {
+  addPlan('basic', 'Basic', 1205);
+  await open();
+  await pickService();
+  await choose('Basic, Every month');
+  await pickDate(/^Next renewal/, 10);
+  db.update(catalogPlans).set({ active: false }).run();
+  await refreshed();
+  expect(await saveRow()).toMatchObject({
+    ...{ serviceId: 'flix', planId: null, customName: null },
+    ...{ amountCents: 1205, currency: 'CAD', cycle: 'monthly' },
+  });
+});
+
 it('a refresh that ends after the screen closed reads nothing', async () => {
   await renderRouter('src/app', { initialUrl: '/subscriptions' });
   await fireEvent.press(screen.getByRole('button', { name: 'Add subscription' }));
