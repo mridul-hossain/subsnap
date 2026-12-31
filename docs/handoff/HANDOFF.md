@@ -61,23 +61,21 @@
      `parseDate` errors contain the raw date (fix before Sentry); a stored price over 99,999.99 blocks every edit
      (S2-8); disabled state and hints on choice, switch and date fields; a title for the `(tabs)` group; French "1er".
      Before iOS ships: an empty date field takes today on opening (add a Done button).
-   - **c, add screen: built, not merged** (`feat/s2-6c-add-screen`, 835492e, worktree `s2-6c`; 1226 Jest pass). Ship as
-     six PRs in order, each under 400 lines: `59c8b5f` switch thumb; `cce4b21` + `835492e` service picker; `0c87c7f`
-     form screen and helpers; `63e2c31` plan picker and controls; `8a59e60` form (354); `ed4a616` route and button.
-     **Next:** the fixes below, then tester, security and a11y/i18n reviews, TalkBack on the emulator, observer.
-     - **Stopped mid-fix:** the worktree `s2-6c` has uncommitted, untested changes to `subscription-form.tsx` and its
-       test (only local). Read `git diff` there first, then finish or redo the fixes below. 835492e is on GitHub.
-     - Code review at 835492e: no blockers. **Fix before merging:** (1) changing the cycle or currency by hand keeps
-       `planId`, so a yearly plan's 99.50 can be saved as monthly: call `choosePlan()` first when the new value differs
-       from the plan's (`subscription-form.tsx:145,155`; in `8a59e60`'s PR). (2) `add.tsx:25` reads the services once
-       at mount: await `refreshCatalogAtLaunch()`, then re-read them (in `ed4a616`'s PR). Small: memoize `plansFor`;
-       type `onSave` as `void | Promise<void>` and await it.
-     - Seen on the emulator (main session, 2026-12-29, at ed4a616): all tabs, language picker, offline cold start and
-       save, date dialog OK/Cancel, trial dates, "9,99", failed submit, suggestions, plan prefill, French + dark + 200%.
-     - Not seen yet: TalkBack (first error, match count, "Service selected", saved message, focus after the date
-       dialog), double taps, a deep link to `/add`, custom day count, the new switch thumb (light and dark) and the
-       shorter placeholder at 200%.
-     - After a save the Subscriptions tab still says "No subscriptions yet": release c together with S2-7.
+   - **c, add screen: built, not merged** (`feat/s2-6c-add-screen`, worktree `s2-6c`). Ship in this order, each under
+     400 lines: `59c8b5f` switch thumb; `cce4b21` + `835492e` service picker; `0c87c7f` form screen and helpers;
+     `63e2c31` plan picker and controls; `8a59e60` + `c4f1776` form (380); `ed4a616` + `af86740` route and button;
+     `fb02298` tester's tests (397); then the fix commits after it.
+     - Reviews at af86740: tester PASS (1252 Jest), code no blockers, security GO, a11y/i18n no blockers.
+     - **Running (2026-12-30, late evening):** a developer fixes the findings in new commits after `fb02298`: a refresh
+       that removes the picked service or plan; TalkBack focus after the date dialog; spoken and visible text when a
+       plan fills or clears the price; "Subscription added." on the tab; suggestion rows as buttons; French fixes.
+     - **Next:** tester and reviewers recheck the fix commits, last emulator pass, observer, then the PRs.
+     - TalkBack checked on the emulator at fb02298: tabs, suggestions, errors on Price and the date, and the match count
+       are fine. Also seen: plan cleared when the currency changes, day limit, double tap on Add, `/add` link ignores
+       parameters.
+     - Last emulator pass still needs: the fixes above, a double tap on Save, a custom cycle saved, the French
+       placeholder at 200%, the switch in dark mode, and the date error at 200% with TalkBack.
+     - After a save the Subscriptions tab shows no list yet: release c together with S2-7.
      - CHANGELOG line for the last PR: "Add a subscription, free trial or bill by hand, even offline: pick a service or
        type any name, then set the price, billing cycle and renewal date (English and French)."
    - **d, edit screen,** after c: reuse `SubscriptionForm`; `toFormValues`, `toSubscriptionInput`, stored row passed as
@@ -86,8 +84,10 @@
    - **Rule (owner asked on 2026-12-29):** every UI change is seen on the emulator before it merges.
    - **Emulator how-to:** start Metro with `CI=1 npx expo start --dev-client` from the main checkout on a detached
      feature commit (the file watcher times out with this many worktrees). Turn off the keyboard's stylus sheet with
-     `adb shell settings put secure stylus_handwriting_enabled 0` (delete the setting afterwards). The app on it is
-     still set to French.
+     `adb shell settings put secure stylus_handwriting_enabled 0` (delete the setting afterwards). TalkBack is
+     installed; "Display speech output" is on in its developer settings. It ignores `adb shell input`: send touches with
+     `adb emu event mouse x y 0 1` and `... 0 0`. The app holds two fake services (t1, t2) and test rows: remove them.
+   - Follow-up: 20 moderate `npm audit` advisories in test and build tooling (none high); don't use `--force`.
    - Choices told to the owner: renewal today or later (an unchanged old date may stay on edit), trial ends on or
      before the renewal, price up to 99,999.99, "1,299" rejected as ambiguous, no new dependency (`@expo/ui` picker).
      Cancel links and logos (US-01) wait for catalog data and the US-04 guide.
