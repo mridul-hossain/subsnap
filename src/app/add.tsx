@@ -43,9 +43,18 @@ export default function AddScreen() {
 
   const save = (values: FormValues) => {
     createSubscription(getLocalDb(), toCreateInput(values));
-    useSubscriptionAdded.setState(true);
-    AccessibilityInfo.announceForAccessibility(t('screens.subscriptions.added'));
-    router.dismissTo('/subscriptions');
+    // Saved. A throw from here on would read as a failed save, and a retry would add a second row.
+    for (const step of [
+      () => useSubscriptionAdded.setState(true),
+      () => AccessibilityInfo.announceForAccessibility(t('screens.subscriptions.added')),
+      () => router.dismissTo('/subscriptions'),
+    ]) {
+      try {
+        step();
+      } catch {
+        // The other steps still run.
+      }
+    }
   };
 
   return (

@@ -65,17 +65,19 @@ export function SubscriptionForm(props: Props) {
   // What the last plan choice did to the fields below it: the plan that filled them, or what was cleared.
   const [planNote, setPlanNote] = useState<FormPlan | 'planCleared' | 'priceCleared' | null>(null);
 
-  // A catalog refresh can remove the picked service or plan. The name and price stay as if typed, the ids go.
+  // A catalog refresh can remove the picked service or plan, or give the plan another currency or cycle. What the
+  // form shows stays as if typed, the ids go. The plan note stays too: it says what the fields still show.
   const picked = services.find((s) => s.id === serviceId);
   const pickedName = useRef('');
   useLayoutEffect(() => {
     if (picked) pickedName.current = picked.name;
-    const planId = getValues('planId');
+    const { planId, currency, cycle } = getValues();
+    const fits = (p: FormPlan) => p.id === planId && p.currency === currency && p.cycle === cycle;
     if (serviceId !== null && !picked) {
       setValue('customName', pickedName.current, { shouldDirty: true });
       setValue('serviceId', null, { shouldDirty: true });
       setValue('planId', null, { shouldDirty: true });
-    } else if (planId !== null && !plans.some((p) => p.id === planId)) {
+    } else if (planId !== null && !plans.some(fits)) {
       setValue('planId', null, { shouldDirty: true });
     }
   }, [picked, serviceId, plans, getValues, setValue]);
@@ -112,7 +114,7 @@ export function SubscriptionForm(props: Props) {
   // A plan has one currency and cycle: with another one it is no longer that plan, and its price is wrong. The price
   // is also wrong when a refresh already removed the plan.
   const change = (name: 'currency' | 'cycle', value: FormValues['currency' | 'cycle']) => {
-    if (values[name] === value) return;
+    if (getValues(name) === value) return;
     choosePlan();
     set(name, value);
   };
@@ -125,13 +127,12 @@ export function SubscriptionForm(props: Props) {
   };
 
   const planNoteText = () => {
-    if (planNote === null) return undefined;
+    // The price error says enough. After a first Save an empty price gets one, but only a moment later.
+    if (planNote === null || errors.price || (isSubmitted && !values.price)) return undefined;
     if (typeof planNote === 'string') return t(`subscriptionForm.${planNote}`);
     const { amountCents, currency, cycle } = planNote;
     return amountCents === null
-      ? t(`subscriptionForm.planFilledNoPrice.${cycle}`, {
-          currency: t(`subscriptionForm.currencies.${currency}`),
-        })
+      ? t(`subscriptionForm.planFilledNoPrice.${cycle}`, { currency })
       : t(`subscriptionForm.planFilled.${cycle}`, {
           price: formatMoney({ cents: amountCents, currency }, i18n.language),
         });

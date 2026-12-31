@@ -88,8 +88,8 @@
       "yearly": "Price set to {{price}}, every year."
     },
     "planFilledNoPrice": {
-      "monthly": "Currency set to {{currency}}, every month.",
-      "yearly": "Currency set to {{currency}}, every year."
+      "monthly": "Currency and billing cycle set: {{currency}}, every month. Enter the price.",
+      "yearly": "Currency and billing cycle set: {{currency}}, every year. Enter the price."
     },
     "planCleared": "Plan cleared.",
     "priceCleared": "Plan and price cleared. Enter the new price.",

@@ -1,9 +1,10 @@
-import { useState, type Ref } from 'react';
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Keyboard, StyleSheet, View, type TextInputInstance } from 'react-native';
 
 import { ChoiceRows } from '@/components/form/choice-field';
 import { formStyles, StatusText } from '@/components/form/field';
+import { moveScreenReaderFocus } from '@/components/form/screen-reader-focus';
 import { TextField } from '@/components/form/text-field';
 import { Spacing } from '@/constants/theme';
 import { searchCatalog } from '@/domain/catalog';
@@ -27,6 +28,9 @@ type Props = {
 // Service ids are never empty.
 const KEEP_TYPED = '';
 
+// Android reports removed views to TalkBack at most this much later (its interval for content-change events).
+const ROWS_GONE_MS = 100;
+
 /** At least 2 characters without spaces and ASCII punctuation, like the search itself; other scripts count too. */
 const isSearchable = (text: string) => text.replace(/[\s!-/:-@[-`{-~]/g, '').length >= 2;
 
@@ -36,7 +40,20 @@ export function ServicePicker(props: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
   // Suggestions open by typing only, not for a name that was already there.
-  const [search, setSearch] = useState<'closed' | 'open' | 'kept'>('closed');
+  const [search, setSearch] = useState<'closed' | 'open' | 'picked' | 'kept'>('closed');
+
+  // The chosen row disappears with the list, and TalkBack would land on the header. Back to the input, without
+  // giving it keyboard focus.
+  const input = useRef<TextInputInstance>(null);
+  useImperativeHandle(ref, () => input.current as TextInputInstance);
+  useEffect(() => {
+    if (search !== 'picked' && search !== 'kept') return;
+    const timer = setTimeout(() => {
+      if (input.current) moveScreenReaderFocus(input.current);
+    }, ROWS_GONE_MS);
+    return () => clearTimeout(timer);
+  }, [search]);
+
   const picked = services.find((s) => s.id === serviceId);
   const matches = search === 'open' && !picked ? searchCatalog(services, customName, region) : [];
   const status = () => {
@@ -51,7 +68,7 @@ export function ServicePicker(props: Props) {
   return (
     <View>
       <TextField
-        ref={ref}
+        ref={input}
         label={t('subscriptionForm.service')}
         placeholder={t('subscriptionForm.servicePlaceholder')}
         value={picked?.name ?? customName}
@@ -78,7 +95,7 @@ export function ServicePicker(props: Props) {
             ]}
             onChange={(id) => {
               Keyboard.dismiss();
-              setSearch(id === KEEP_TYPED ? 'kept' : 'closed');
+              setSearch(id === KEEP_TYPED ? 'kept' : 'picked');
               if (id !== KEEP_TYPED) onPick(id);
             }}
           />
