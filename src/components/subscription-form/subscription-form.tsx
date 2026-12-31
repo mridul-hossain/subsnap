@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Controller, useForm, useFormState, useWatch, type FieldErrors } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View, type ScrollViewInstance } from 'react-native';
@@ -27,8 +27,8 @@ type Props = {
   services: readonly CatalogService[];
   plansFor: (serviceId: string) => readonly FormPlan[];
   region: 'CA' | 'US';
-  /** Stores the valid values and leaves the screen. If it throws, the form shows an error and stays as typed. */
-  onSave: (values: FormValues) => void;
+  /** Stores the valid values and leaves the screen. If it throws or rejects, the form shows an error and stays as typed. */
+  onSave: (values: FormValues) => void | Promise<void>;
 };
 
 const CURRENCIES = ['CAD', 'USD'] as const;
@@ -48,7 +48,12 @@ export function SubscriptionForm(props: Props) {
   });
   const { errors, isSubmitted } = useFormState({ control });
   const values = useWatch({ control }) as FormValues; // complete: every field has a default
-  const plans = values.serviceId === null ? [] : plansFor(values.serviceId);
+  const { serviceId } = values;
+  // A database read, so not on every keystroke.
+  const plans = useMemo(
+    () => (serviceId === null ? [] : plansFor(serviceId)),
+    [serviceId, plansFor],
+  );
   const [saveFailed, setSaveFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const locked = useRef(false); // `busy` disables the button one render too late for a double tap
@@ -76,6 +81,12 @@ export function SubscriptionForm(props: Props) {
     if (price || getValues('price') === filledPrice.current) set('price', price);
     filledPrice.current = price || null;
   };
+  // A plan has one currency and cycle: with another one it is no longer that plan, and its price is wrong.
+  const change = (name: 'currency' | 'cycle', value: FormValues['currency' | 'cycle']) => {
+    const plan = plans.find((p) => p.id === values.planId);
+    if (plan && plan[name] !== value) choosePlan();
+    set(name, value);
+  };
   const chooseService = (serviceId: string | null, customName: string) => {
     if (serviceId !== getValues('serviceId')) {
       set('serviceId', serviceId);
@@ -95,8 +106,8 @@ export function SubscriptionForm(props: Props) {
     setSaveFailed(false);
     let saved = false;
     try {
-      await handleSubmit((valid) => {
-        onSave(valid);
+      await handleSubmit(async (valid) => {
+        await onSave(valid);
         saved = true;
       }, focusFirstError)();
     } catch {
@@ -142,7 +153,7 @@ export function SubscriptionForm(props: Props) {
               label: t(`subscriptionForm.currencies.${value}`),
             }))}
             value={values.currency}
-            onChange={(value) => set('currency', value)}
+            onChange={(value) => change('currency', value)}
             error={error('currency')}
           />
           <ChoiceField
@@ -152,7 +163,7 @@ export function SubscriptionForm(props: Props) {
               label: t(`subscriptionForm.cycles.${value}`),
             }))}
             value={values.cycle}
-            onChange={(value) => set('cycle', value)}
+            onChange={(value) => change('cycle', value)}
             error={error('cycle')}
           />
           {values.cycle === 'custom' && <NumberControl {...bind('cycleDays')} />}

@@ -126,6 +126,23 @@ it('changing the service clears the plan and its price; a typed price stays', as
   expect(onSave.mock.lastCall[0]).toMatchObject({ serviceId: 'gym', planId: null, price: '12' });
 });
 
+it.each(['Every month', 'Canadian dollar (CAD)'])('%s drops a plan it does not fit', async (to) => {
+  await open();
+  await type(/^Service/, 'testf');
+  await choose('Testflix');
+  await choose('Silver, Every year');
+  await choose('Every year'); // the plan's own cycle keeps it
+  expect(price()).toBe('99,50');
+  await choose(to);
+  expect(price()).toBe('');
+  expect(screen.getByRole('radio', { name: /^Not sure/, checked: true })).toBeTruthy();
+  await choose('Silver, Every year');
+  await type(/^Price/, '12');
+  await choose(to);
+  expect(price()).toBe('12');
+  expect(screen.getByRole('radio', { name: to, checked: true })).toBeTruthy();
+});
+
 it('shows every error and goes to the first invalid field, in screen order', async () => {
   await open();
   await choose('Custom');
@@ -163,9 +180,7 @@ it('a failed save says so in French, keeps the text and can be retried', async (
   await open();
   await fill();
   await act(() => i18n.changeLanguage('fr-CA'));
-  onSave.mockImplementationOnce(() => {
-    throw new Error('CHECK constraint failed');
-  });
+  onSave.mockRejectedValueOnce(new Error('CHECK constraint failed'));
   const button = () => screen.getByRole('button', { name: 'Enregistrer' });
   await fireEvent.press(button());
   expect(await screen.findByRole('alert')).toHaveTextContent(
