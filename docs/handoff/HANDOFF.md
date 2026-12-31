@@ -3,13 +3,13 @@
 > Read this first in every session. Update it before you stop (and whenever the usage guard fires).
 > Completed sprints: `docs/handoff/archive/sprint-NN.md` (frozen). Each sprint runs in a new conversation.
 
-- **Status:** PAUSED (owner stopped work, 2026-12-29 evening; S2-6 parts a and b merged, add screen fixes half done; resume at "Next" 0, part c)  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
-- **Updated:** 2026-12-29 (S2-4 code: #71, #73, #74, #75; S2-1 done: PRs #48–#50; S2-2 done: #45; v0.1.0 released; backup off: #54; S2-3 done: #57–#61; S2-5 code: #63–#66, #68)
+- **Status:** ACTIVE (resumed 2026-12-30 evening; S2-6 parts a, b and c (add screen) merged; edit screen in progress, see "Next" 0, part d)  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
+- **Updated:** 2026-12-31 (S2-4 code: #71, #73, #74, #75; S2-1 done: PRs #48–#50; S2-2 done: #45; v0.1.0 released; backup off: #54; S2-3 done: #57–#61; S2-5 code: #63–#66, #68)
 - **Sprint:** 2 — Core tracking and catalog (weeks 5–6). Goal: add, edit and list subscriptions offline. Exit: 10
   subscriptions added offline sync to a second device. Board: `docs/sprints/sprint-02.md` (S2-1 to S2-9).
-- **Branches in flight:** the six S2-6 PR branches (worktrees `s2-6a-ship`, `s2-6b-ship`), copied from
-  `feat/s2-6a-form-logic` (735c870, worktree `s2-6a`) and `feat/s2-6b-form-foundation`
-  (b2f058c, worktree `s2-6b`), see "Next" 0. Keep, never merge: `feat/s2-3-local-db` (0346175)
+- **Branches in flight:** `feat/s2-6d-edit-screen` (worktree `s2-6d`). Merged and kept: the six S2-6 a/b PR branches
+  and the ten `*/s2-6c-*` ones, with their sources `feat/s2-6a-form-logic`, `feat/s2-6b-form-foundation` and
+  `feat/s2-6c-add-screen`. Keep, never merge: `feat/s2-3-local-db` (0346175)
   and `feat/s2-3-local-db-access` (f864db3), the S2-3 history the PRs copy their files from, plus `feat/s2-1-billing` (tests-only round the owner approved),
   `test/s2-1-billing-properties` (superseded by `chore/s2-1-billing-properties`, PR #50), local
   `test/s2-1-billing-properties-draft` and `tester/*` branches (incl. `tester/s2-3-*`, `tester/s2-5-a`, `tester/s2-5-b`),
@@ -61,33 +61,27 @@
      `parseDate` errors contain the raw date (fix before Sentry); a stored price over 99,999.99 blocks every edit
      (S2-8); disabled state and hints on choice, switch and date fields; a title for the `(tabs)` group; French "1er".
      Before iOS ships: an empty date field takes today on opening (add a Done button).
-   - **c, add screen: built, not merged** (`feat/s2-6c-add-screen`, 835492e, worktree `s2-6c`; 1226 Jest pass). Ship as
-     six PRs in order, each under 400 lines: `59c8b5f` switch thumb; `cce4b21` + `835492e` service picker; `0c87c7f`
-     form screen and helpers; `63e2c31` plan picker and controls; `8a59e60` form (354); `ed4a616` route and button.
-     **Next:** the fixes below, then tester, security and a11y/i18n reviews, TalkBack on the emulator, observer.
-     - **Stopped mid-fix:** the worktree `s2-6c` has uncommitted, untested changes to `subscription-form.tsx` and its
-       test (only local). Read `git diff` there first, then finish or redo the fixes below. 835492e is on GitHub.
-     - Code review at 835492e: no blockers. **Fix before merging:** (1) changing the cycle or currency by hand keeps
-       `planId`, so a yearly plan's 99.50 can be saved as monthly: call `choosePlan()` first when the new value differs
-       from the plan's (`subscription-form.tsx:145,155`; in `8a59e60`'s PR). (2) `add.tsx:25` reads the services once
-       at mount: await `refreshCatalogAtLaunch()`, then re-read them (in `ed4a616`'s PR). Small: memoize `plansFor`;
-       type `onSave` as `void | Promise<void>` and await it.
-     - Seen on the emulator (main session, 2026-12-29, at ed4a616): all tabs, language picker, offline cold start and
-       save, date dialog OK/Cancel, trial dates, "9,99", failed submit, suggestions, plan prefill, French + dark + 200%.
-     - Not seen yet: TalkBack (first error, match count, "Service selected", saved message, focus after the date
-       dialog), double taps, a deep link to `/add`, custom day count, the new switch thumb (light and dark) and the
-       shorter placeholder at 200%.
-     - After a save the Subscriptions tab still says "No subscriptions yet": release c together with S2-7.
-     - CHANGELOG line for the last PR: "Add a subscription, free trial or bill by hand, even offline: pick a service or
-       type any name, then set the price, billing cycle and renewal date (English and French)."
+   - **c, add screen: merged 2026-12-31** as #87 to #96, each on green CI, after an emulator pass with TalkBack in
+     English and French, dark mode and 200% text. Observer GO. 1279 Jest tests.
+     - Follow-ups: when the text under Price is off screen (200% text), TalkBack does not speak it, likely also when a
+       currency or cycle change clears the plan (fix idea: `announceForAccessibility` instead of the live region on
+       Android). Texts for plans without a price have two small gaps, but such plans can't occur today. Refresh and
+       save in the same instant can store a dropped service id: S2-7 needs a fallback name.
+     - After a save the Subscriptions tab shows no list yet: release c together with S2-7.
    - **d, edit screen,** after c: reuse `SubscriptionForm`; `toFormValues`, `toSubscriptionInput`, stored row passed as
      `original` (the form needs an `original` prop for `makeSubscriptionSchema`, or an unchanged past date fails). Show a
      fallback name when the saved service is missing from the catalog. Same emulator check before merging.
+     The form's layout effect drops ids that are not in the catalog: on a stored row that would blank the name and lose
+     `planId` just by opening it, so only drop ids that were in the catalog earlier in the session.
+     Observer: the tester starts part d with the last two fix rounds of c (`027ae32`, `80a86ac`), whose tests the
+     developer wrote.
    - **Rule (owner asked on 2026-12-29):** every UI change is seen on the emulator before it merges.
    - **Emulator how-to:** start Metro with `CI=1 npx expo start --dev-client` from the main checkout on a detached
      feature commit (the file watcher times out with this many worktrees). Turn off the keyboard's stylus sheet with
-     `adb shell settings put secure stylus_handwriting_enabled 0` (delete the setting afterwards). The app on it is
-     still set to French.
+     `adb shell settings put secure stylus_handwriting_enabled 0` (delete the setting afterwards). TalkBack is
+     installed; "Display speech output" is on in its developer settings. It ignores `adb shell input`: send touches with
+     `adb emu event mouse x y 0 1` and `... 0 0`. If the whole emulator goes black, reboot it (low memory).
+   - Follow-up: 20 moderate `npm audit` advisories in test and build tooling (none high); don't use `--force`.
    - Choices told to the owner: renewal today or later (an unchanged old date may stay on edit), trial ends on or
      before the renewal, price up to 99,999.99, "1,299" rejected as ambiguous, no new dependency (`@expo/ui` picker).
      Cancel links and logos (US-01) wait for catalog data and the US-04 guide.
