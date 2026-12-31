@@ -3,7 +3,7 @@
 > Read this first in every session. Update it before you stop (and whenever the usage guard fires).
 > Completed sprints: `docs/handoff/archive/sprint-NN.md` (frozen). Each sprint runs in a new conversation.
 
-- **Status:** PAUSED (owner stopped work, 2026-12-29 evening; S2-6 parts a and b merged, add screen fixes half done; resume at "Next" 0, part c)  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
+- **Status:** ACTIVE (resumed 2026-12-30 evening; S2-6 parts a and b merged, add screen fixes being finished, see "Next" 0, part c)  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
 - **Updated:** 2026-12-29 (S2-4 code: #71, #73, #74, #75; S2-1 done: PRs #48–#50; S2-2 done: #45; v0.1.0 released; backup off: #54; S2-3 done: #57–#61; S2-5 code: #63–#66, #68)
 - **Sprint:** 2 — Core tracking and catalog (weeks 5–6). Goal: add, edit and list subscriptions offline. Exit: 10
   subscriptions added offline sync to a second device. Board: `docs/sprints/sprint-02.md` (S2-1 to S2-9).
