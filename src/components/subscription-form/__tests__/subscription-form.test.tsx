@@ -174,6 +174,33 @@ it('says what a plan filled in, and what a change cleared', async () => {
   expect(screen.getByText('Prix fixé à 99,50 $ US, chaque année.')).toBeTruthy();
 });
 
+it('never says "set to" after the plan or its price is gone', async () => {
+  const note = () => screen.queryByText(/^(Price|Currency) set to|cleared/)?.props.children;
+  await open();
+  await type(/^Service/, 'testf');
+  await suggest('Testflix');
+  await choose('Silver, Every year');
+  await choose('Bare, Every year');
+  expect([note(), price()]).toEqual(['Currency set to US dollar (USD), every year.', '']);
+  await choose('Not sure or another plan');
+  expect(note()).toBe('Plan cleared.');
+
+  await choose('Silver, Every year');
+  await type(/^Price/, '12');
+  expect(note()).toBeUndefined();
+  await choose('Canadian dollar (CAD)');
+  expect([note(), price()]).toEqual(['Plan cleared.', '12']);
+
+  await choose('Silver, Every year');
+  await type(/^Service/, 'test g');
+  const cleared = 'Plan and price cleared. Enter the new price.';
+  expect([note(), price()]).toEqual([cleared, '']);
+  await suggest('Test Gym');
+  expect(note()).toBe(cleared); // still true
+  await type(/^Price/, '7');
+  expect(note()).toBeUndefined();
+});
+
 it('shows every error and goes to the first invalid field, in screen order', async () => {
   await open();
   await choose('Custom');
