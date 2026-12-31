@@ -81,6 +81,16 @@
     "plan": "Plan",
     "otherPlan": "Not sure or another plan",
     "price": "Price",
+    "planFilled": {
+      "monthly": "Price set to {{price}}, every month.",
+      "yearly": "Price set to {{price}}, every year."
+    },
+    "planFilledNoPrice": {
+      "monthly": "Currency set to {{currency}}, every month.",
+      "yearly": "Currency set to {{currency}}, every year."
+    },
+    "planCleared": "Plan cleared.",
+    "priceCleared": "Plan and price cleared. Enter the new price.",
     "currency": "Currency",
     "currencies": {
       "CAD": "Canadian dollar (CAD)",
