@@ -25,7 +25,10 @@
       "empty": "No subscriptions yet.",
       "add": "Add subscription",
       "added": "Subscription added.",
-      "changed": "Changes saved."
+      "changed": "Changes saved.",
+      "edit": "Edit subscription",
+      "notFound": "We couldn’t find this subscription. It may have been deleted.",
+      "goTo": "Go to Subscriptions"
     },
     "savings": {
       "empty": "Suggestions appear here once you track a few subscriptions."

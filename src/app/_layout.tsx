@@ -35,6 +35,10 @@ export default function RootLayout() {
             name="add"
             options={{ presentation: 'modal', title: t('screens.subscriptions.add') }}
           />
+          <Stack.Screen
+            name="edit/[id]"
+            options={{ presentation: 'modal', title: t('screens.subscriptions.edit') }}
+          />
         </Stack>
       </ThemeProvider>
     </QueryClientProvider>

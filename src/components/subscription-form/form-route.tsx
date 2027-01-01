@@ -1,5 +1,5 @@
 import { router, Stack } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, Platform } from 'react-native';
 
@@ -39,9 +39,10 @@ export function CloseButton() {
   );
 }
 
-type Props = {
-  initialValues: FormValues;
-  region: 'CA' | 'US';
+type Props = Pick<
+  ComponentProps<typeof SubscriptionForm>,
+  'initialValues' | 'original' | 'region'
+> & {
   /** Writes the valid values to the local database. A throw means that nothing was saved. */
   write: (values: FormValues) => void;
   /** What a save did, for the text on the Subscriptions tab. */

@@ -25,7 +25,10 @@
       "empty": "Aucun abonnement pour l’instant.",
       "add": "Ajouter un abonnement",
       "added": "Abonnement ajouté.",
-      "changed": "Modifications enregistrées."
+      "changed": "Modifications enregistrées.",
+      "edit": "Modifier l’abonnement",
+      "notFound": "Nous n’avons pas trouvé cet abonnement. Il a peut-être été supprimé.",
+      "goTo": "Aller à Abonnements"
     },
     "savings": {
       "empty": "Les suggestions s’afficheront ici dès que vous suivrez quelques abonnements."
