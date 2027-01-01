@@ -55,9 +55,13 @@ export function ServicePicker(props: Props) {
   }, [search]);
 
   const picked = services.find((s) => s.id === serviceId);
+  // A stored service that the catalog does not list (now). The fallback name is only a placeholder: as the input's text
+  // it would become a custom name with the first letter typed.
+  const unnamed = serviceId !== null && !picked && !customName;
   const matches = search === 'open' && !picked ? searchCatalog(services, customName, region) : [];
   const status = () => {
     if (picked) return t('subscriptionForm.serviceSelected', { name: picked.name });
+    if (unnamed) return t('subscriptionForm.savedServiceKept');
     if (search === 'kept') return t('subscriptionForm.keptTyped');
     if (matches.length) return t('subscriptionForm.matches', { count: matches.length });
     return search === 'open' && isSearchable(customName)
@@ -70,7 +74,7 @@ export function ServicePicker(props: Props) {
       <TextField
         ref={input}
         label={t('subscriptionForm.service')}
-        placeholder={t('subscriptionForm.servicePlaceholder')}
+        placeholder={t(`subscriptionForm.${unnamed ? 'savedService' : 'servicePlaceholder'}`)}
         value={picked?.name ?? customName}
         onChangeText={(name) => {
           setSearch('open');

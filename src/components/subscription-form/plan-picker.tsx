@@ -22,14 +22,17 @@ type Props = {
 
 const NO_PLAN = '';
 
-/** Plans of the picked service; nothing while it has none. */
+/** Plans of the picked service; nothing while it has none and no plan is stored. */
 export function PlanPicker({ plans, planId, onChange, error }: Props) {
   const { t } = useTranslation();
-  if (!plans.length) return null;
+  // A stored plan that is not offered (any more): still shown as the choice, so it is not lost unseen.
+  const unlisted = planId !== null && !plans.some((p) => p.id === planId);
+  if (!plans.length && !unlisted) return null;
   return (
     <ChoiceField
       label={t('subscriptionForm.plan')}
       options={[
+        ...(unlisted ? [{ value: planId, label: t('subscriptionForm.currentPlan') }] : []),
         // The cycle tells apart the monthly and yearly versions of a plan.
         ...plans.map((p) => ({
           value: p.id,
@@ -38,7 +41,10 @@ export function PlanPicker({ plans, planId, onChange, error }: Props) {
         { value: NO_PLAN, label: t('subscriptionForm.otherPlan') },
       ]}
       value={planId ?? NO_PLAN}
-      onChange={(id) => onChange(plans.find((p) => p.id === id))}
+      onChange={(id) => {
+        if (unlisted && id === planId) return;
+        onChange(plans.find((p) => p.id === id));
+      }}
       error={error}
     />
   );

@@ -21,10 +21,17 @@ import { ServicePicker, type CatalogService } from '@/components/subscription-fo
 import { GlassCard } from '@/components/tab-screen';
 import { Spacing } from '@/constants/theme';
 import { formatMoney } from '@/domain/money';
-import { makeSubscriptionSchema, toPriceText, type FormValues } from '@/domain/subscription-form';
+import {
+  makeSubscriptionSchema,
+  toPriceText,
+  type FormValues,
+  type SubscriptionFields,
+} from '@/domain/subscription-form';
 
 type Props = {
   initialValues: FormValues;
+  /** Edits only, the stored row: its past dates stay valid, and its service and plan may be missing from the catalog. */
+  original?: Pick<SubscriptionFields, 'serviceId' | 'planId' | 'nextRenewal' | 'trialEnds'>;
   services: readonly CatalogService[];
   plansFor: (serviceId: string) => readonly FormPlan[];
   region: 'CA' | 'US';
@@ -40,15 +47,16 @@ const FOCUS_ORDER = ['customName', 'price', 'cycleDays', 'nextRenewal', 'trialEn
 // A quick save closes the screen before this, so screen readers do not hear the button turn disabled and busy.
 const BUSY_AFTER_MS = 500;
 
-/** The add (and later edit) subscription form. */
+/** The add and edit subscription form. */
 export function SubscriptionForm(props: Props) {
-  const { initialValues, services, plansFor, region, onSave } = props;
+  const { initialValues, original, services, plansFor, region, onSave } = props;
   const { t, i18n } = useTranslation();
   const scroll = useRef<ScrollViewInstance>(null);
   const { control, handleSubmit, setValue, getValues, setFocus } = useForm<FormValues>({
     defaultValues: initialValues,
     shouldFocusError: false,
-    resolver: (...args) => zodResolver(makeSubscriptionSchema({ today: deviceToday() }))(...args),
+    resolver: (...args) =>
+      zodResolver(makeSubscriptionSchema({ today: deviceToday(), original }))(...args),
   });
   const { errors, isSubmitted } = useFormState({ control });
   const values = useWatch({ control }) as FormValues; // complete: every field has a default
@@ -67,26 +75,35 @@ export function SubscriptionForm(props: Props) {
 
   // A catalog refresh can remove the picked service or plan, or give the plan another currency or cycle. What the
   // form shows stays as if typed, the ids go. The plan note stays too: it says what the fields still show.
+  // Stored ids that this form never saw in the catalog stay: a retired plan, another region or an empty cache is no
+  // reason to change what the user saved.
   const picked = services.find((s) => s.id === serviceId);
   const pickedName = useRef('');
+  const seen = useRef<{ serviceId?: string; planId?: string }>({}); // last found in the catalog
   useLayoutEffect(() => {
-    if (picked) pickedName.current = picked.name;
-    const { planId, currency, cycle } = getValues();
-    const fits = (p: FormPlan) => p.id === planId && p.currency === currency && p.cycle === cycle;
-    if (serviceId !== null && !picked) {
-      setValue('customName', pickedName.current, { shouldDirty: true });
+    if (picked) {
+      pickedName.current = picked.name;
+      seen.current.serviceId = picked.id;
+    }
+    const { planId, customName, currency, cycle } = getValues();
+    const plan = plans.find((p) => p.id === planId && p.currency === currency && p.cycle === cycle);
+    if (plan) seen.current.planId = plan.id;
+    const keeps = (name: 'serviceId' | 'planId', id: string) =>
+      id === original?.[name] && id !== seen.current[name];
+    if (serviceId !== null && !picked && !keeps('serviceId', serviceId)) {
+      // A stored row can have both a service and a name of its own.
+      setValue('customName', customName || pickedName.current, { shouldDirty: true });
       setValue('serviceId', null, { shouldDirty: true });
       setValue('planId', null, { shouldDirty: true });
-    } else if (planId !== null && !plans.some(fits)) {
+    } else if (planId !== null && !plan && (serviceId === null || !keeps('planId', planId))) {
       setValue('planId', null, { shouldDirty: true });
     }
-  }, [picked, serviceId, plans, getValues, setValue]);
+  }, [picked, serviceId, plans, original, getValues, setValue]);
 
   const error = (name: keyof FormValues) => errorText(t, errors[name]?.message);
   const bind = <K extends keyof FormValues>(name: K) => ({
     control,
     name,
-    scroll,
     error: error(name),
   });
   const set = <K extends keyof FormValues>(name: K, value: FormValues[K]) =>
@@ -193,6 +210,7 @@ export function SubscriptionForm(props: Props) {
           <View>
             <NumberControl
               {...bind('price')}
+              scroll={scroll}
               suffix={values.currency}
               onType={() => setPlanNote(null)}
             />
@@ -218,14 +236,14 @@ export function SubscriptionForm(props: Props) {
             onChange={(value) => change('cycle', value)}
             error={error('cycle')}
           />
-          {values.cycle === 'custom' && <NumberControl {...bind('cycleDays')} />}
-          <DateControl {...bind('nextRenewal')} />
+          {values.cycle === 'custom' && <NumberControl {...bind('cycleDays')} scroll={scroll} />}
+          <DateControl {...bind('nextRenewal')} scroll={scroll} />
           <SwitchField
             label={t('subscriptionForm.isTrial')}
             value={values.isTrial}
             onChange={(value) => set('isTrial', value)}
           />
-          {values.isTrial && <DateControl {...bind('trialEnds')} />}
+          {values.isTrial && <DateControl {...bind('trialEnds')} scroll={scroll} />}
           <View>
             <PillButton filled label={t('common.save')} busy={busy} onPress={submit} />
             <StatusText error text={saveFailed ? t('subscriptionForm.saveFailed') : undefined} />

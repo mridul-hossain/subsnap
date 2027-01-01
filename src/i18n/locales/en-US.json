@@ -75,6 +75,8 @@
   "subscriptionForm": {
     "service": "Service",
     "servicePlaceholder": "Type a name",
+    "savedService": "Saved service",
+    "savedServiceKept": "The name of your saved service isn’t available right now. The service stays the same unless you enter another name.",
     "serviceSelected": "{{name}} selected.",
     "matches_one": "{{count}} match",
     "matches_other": "{{count}} matches",
@@ -82,6 +84,7 @@
     "keepTyped": "Keep the name I typed",
     "keptTyped": "Using the name you typed.",
     "plan": "Plan",
+    "currentPlan": "Your current plan",
     "otherPlan": "Not sure or another plan",
     "price": "Price",
     "planFilled": {

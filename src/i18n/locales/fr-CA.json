@@ -75,6 +75,8 @@
   "subscriptionForm": {
     "service": "Service",
     "servicePlaceholder": "Entrez un nom",
+    "savedService": "Service enregistré",
+    "savedServiceKept": "Le nom de votre service enregistré n’est pas disponible pour le moment. Le service reste le même, sauf si vous entrez un autre nom.",
     "serviceSelected": "Service sélectionné : {{name}}",
     "matches_one": "{{count}} résultat",
     "matches_other": "{{count}} résultats",
@@ -82,6 +84,7 @@
     "keepTyped": "Garder le nom entré",
     "keptTyped": "Le nom entré sera utilisé.",
     "plan": "Forfait",
+    "currentPlan": "Votre forfait actuel",
     "otherPlan": "Autre forfait ou je ne sais pas",
     "price": "Prix",
     "planFilled": {
