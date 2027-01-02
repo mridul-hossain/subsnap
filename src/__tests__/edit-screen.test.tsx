@@ -70,6 +70,23 @@ const field = (label: RegExp) => screen.getByLabelText(label);
 const save = (name = 'Save') => fireEvent.press(screen.getByRole('button', { name }));
 const closed = () => waitFor(() => expect(screen).toHavePathname('/subscriptions'));
 const queued = () => db.select().from(syncQueue).all().length;
+/** Testflix with a Canadian and an American plan, both dearer than the stored rows. */
+const addFlix = () => {
+  const fetchedAt = CREATED.toISOString();
+  const service = { category: 'other', usageMeasurable: 'partial' } as const;
+  db.insert(catalogServices)
+    .values({ ...service, id: 'flix', name: 'Testflix', regions: ['CA', 'US'], fetchedAt })
+    .run();
+  const plan = { serviceId: 'flix', cycle: 'monthly', tierRank: 1, fetchedAt } as const;
+  const price = { amountCents: 1500, lastVerifiedAt: '2026-01-01' };
+  db.insert(catalogPlans)
+    .values([
+      { ...plan, ...price, id: 'ca', name: 'Basic', region: 'CA', currency: 'CAD' },
+      { ...plan, ...price, id: 'us', name: 'American', region: 'US', currency: 'USD' },
+    ])
+    .run();
+};
+const flix = { serviceId: 'flix', planId: 'ca', customName: null, amountCents: 1000 };
 const NOT_FOUND = 'We couldn’t find this subscription. It may have been deleted.';
 
 it('opens filled in; an unchanged save keeps every column, says so and goes back', async () => {
@@ -120,23 +137,11 @@ it('keeps a stored service and plan without a catalog, and never saves the fallb
 });
 
 it('keeps the stored amount and a plan of another region', async () => {
-  const fetchedAt = CREATED.toISOString();
-  const service = { category: 'other', usageMeasurable: 'partial' } as const;
-  db.insert(catalogServices)
-    .values({ ...service, id: 'flix', name: 'Testflix', regions: ['CA', 'US'], fetchedAt })
-    .run();
-  const plan = { serviceId: 'flix', cycle: 'monthly', tierRank: 1, fetchedAt } as const;
-  const price = { amountCents: 1500, lastVerifiedAt: '2026-01-01' };
-  db.insert(catalogPlans)
-    .values([
-      { ...plan, ...price, id: 'ca', name: 'Basic', region: 'CA', currency: 'CAD' },
-      { ...plan, ...price, id: 'us', name: 'American', region: 'US', currency: 'USD' },
-    ])
-    .run();
-  const flix = { serviceId: 'flix', customName: null, amountCents: 1000 };
+  addFlix();
   const rows = [
-    create({ ...flix, planId: 'ca' }),
+    create(flix),
     create({ ...flix, planId: 'us', currency: 'USD' }),
+    create({ ...flix, customName: 'Family TV' }), // a name of its own next to the service
   ];
   for (const row of rows) {
     await open(row.id);
@@ -147,6 +152,43 @@ it('keeps the stored amount and a plan of another region', async () => {
     expect(getSubscription(db, row.id)).toEqual({ ...row, updatedAt: expect.any(String) });
     await screen.unmount();
   }
+});
+
+describe('a catalog refresh while the form is open', () => {
+  const noPlan = { planId: null };
+  const noService = { serviceId: null, planId: null, customName: 'Testflix' };
+  const removeService = () => db.delete(catalogServices).run(); // its plans go too
+  const removePlan = () => db.delete(catalogPlans).run();
+  const toUsd = () => db.update(catalogPlans).set({ currency: 'USD' }).run();
+  const toYearly = () => db.update(catalogPlans).set({ cycle: 'yearly' }).run();
+
+  it.each<[string, boolean, () => unknown, string, Partial<SubscriptionInput>]>([
+    ['never lists the ids: they stay', false, () => {}, '', {}],
+    ['lists them only now: the stored amount stays', false, addFlix, 'Testflix', {}],
+    ['removes the service: its name stays', true, removeService, 'Testflix', noService],
+    ['removes the plan', true, removePlan, 'Testflix', noPlan],
+    ['gives the plan another currency', true, toUsd, 'Testflix', noPlan],
+    ['gives the plan another cycle', true, toYearly, 'Testflix', noPlan],
+  ])('%s', async (_, listed, change, name, expected) => {
+    let finish!: () => void;
+    jest
+      .mocked(refreshCatalogAtLaunch)
+      .mockReturnValue(new Promise((r) => (finish = () => r({ status: 'refreshed', skipped: 0 }))));
+    if (listed) addFlix();
+    const row = create(flix);
+    await open(row.id);
+    expect(field(/^Service/)).toHaveProp('value', listed ? 'Testflix' : '');
+    change();
+    await act(async () => finish());
+    expect(field(/^Service/)).toHaveProp('value', name);
+    expect(field(/^Price/)).toHaveProp('value', '10,00');
+    await save();
+    await closed();
+    expect(getSubscription(db, row.id)).toEqual({
+      ...{ ...row, ...expected },
+      updatedAt: expect.any(String),
+    });
+  });
 });
 
 it('a row deleted while the form was open is a failed save, and stays deleted', async () => {
@@ -173,9 +215,13 @@ it.each([
   step.mockImplementationOnce(() => {
     throw new Error('native module');
   });
-  await save();
+  const before = queued();
+  const { onClick } = screen.getByRole('button', { name: 'Save' }).props;
+  await act(async () => onClick({}));
   await waitFor(() => expect(step).toHaveBeenCalled());
   expect(screen.queryByRole('alert')).toBeNull();
+  await act(async () => onClick({})); // a retry writes nothing
+  expect(queued()).toBe(before + 1);
   expect(getSubscription(db, row.id)!.updatedAt).not.toBe(row.updatedAt);
 });
 
@@ -230,9 +276,36 @@ it('a link to another subscription while one is open shows and saves the other o
   await act(() => router.navigate(`/edit/${other.id}`));
   expect(field(/^Service/)).toHaveProp('value', 'Pool');
   expect(field(/^Price/)).toHaveProp('value', '25,99');
+  await fireEvent.changeText(field(/^Price/), '2');
   await save();
   await closed();
   expect(getSubscription(db, row.id)).toEqual(row);
+  expect(getSubscription(db, other.id)).toMatchObject({ customName: 'Pool', amountCents: 200 });
+});
+
+it('another id in the same open screen replaces the form; a list of ids finds nothing', async () => {
+  const [row, other] = [create(), create({ customName: 'Pool' })];
+  await open(row.id);
+  await fireEvent.changeText(field(/^Service/), 'Typed');
+  await act(() => router.setParams({ id: other.id }));
+  expect(field(/^Service/)).toHaveProp('value', 'Pool');
+  await act(() => router.setParams({ id: [row.id, other.id] }));
+  expect(screen.getByText(NOT_FOUND)).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
+});
+
+it('saves and announces in French', async () => {
+  const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+  announce.mockClear();
+  const row = create({ amountCents: 129905 });
+  await open(row.id);
+  await act(() => i18n.changeLanguage('fr-CA'));
+  expect(field(/^Prix/)).toHaveProp('value', '1299,05');
+  await save('Enregistrer');
+  await closed();
+  expect(screen.getByText('Modifications enregistrées.')).toBeTruthy();
+  expect(announce.mock.calls).toEqual([['Modifications enregistrées.']]);
+  expect(getSubscription(db, row.id)).toEqual({ ...row, updatedAt: expect.any(String) });
 });
 
 it('has French titles and texts, and a Close button on iOS', async () => {

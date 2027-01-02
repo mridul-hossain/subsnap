@@ -121,6 +121,13 @@ it.each(['US dollar (USD)', 'Every year', 'Not sure or another plan'])(
   },
 );
 
+it.each(['US dollar (USD)', 'Every year'])('%s clears a listed plan, not the price', async (to) => {
+  await open({}, [flix], [basic]);
+  await choose(to);
+  expect(screen.getByRole('radio', { name: /^Not sure/, checked: true })).toBeTruthy();
+  expect(await saved()).toMatchObject({ serviceId: 'flix', planId: null, price: '10.00' });
+});
+
 it('another service clears a plan that is not listed', async () => {
   await open({}, [gym]);
   await type('test g');
@@ -149,7 +156,10 @@ it('a removed service does not overwrite the stored name of its own', async () =
   expect(await saved()).toMatchObject({ serviceId: null, customName: 'Family TV' });
 });
 
-it('accepts unchanged past dates, but not another past date', async () => {
+it.each([
+  ['nextRenewal', '2027-05-11', 'The next renewal must be today or later.'],
+  ['trialEnds', '2027-05-02', 'The trial must end today or later.'],
+])('accepts unchanged past dates, but not another past %s', async (name, date, message) => {
   const past = { nextRenewal: '2027-05-10', isTrial: true, trialEnds: '2027-05-01' };
   await open(past);
   expect(await saved()).toMatchObject(past);
@@ -158,7 +168,7 @@ it('accepts unchanged past dates, but not another past date', async () => {
   const row = { ...stored, ...past };
   await render(
     <SubscriptionForm
-      initialValues={{ ...toFormValues(row), nextRenewal: '2027-05-11' }}
+      initialValues={{ ...toFormValues(row), [name]: date }}
       original={row}
       services={[]}
       plansFor={() => []}
@@ -167,6 +177,6 @@ it('accepts unchanged past dates, but not another past date', async () => {
     />,
   );
   await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
-  expect(await screen.findByText('The next renewal must be today or later.')).toBeTruthy();
+  expect(await screen.findByText(message)).toBeTruthy();
   expect(onSave).not.toHaveBeenCalled();
 });
