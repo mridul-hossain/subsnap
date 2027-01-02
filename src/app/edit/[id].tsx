@@ -8,6 +8,7 @@ import { CloseButton, SubscriptionFormRoute } from '@/components/subscription-fo
 import { FormScreen } from '@/components/subscription-form/form-screen';
 import { BodyText, GlassCard } from '@/components/tab-screen';
 import { toFormValues, toSubscriptionInput } from '@/domain/subscription-form';
+import { useSubscriptionSaved } from '@/hooks/use-subscription-saved';
 import { getLocalDb } from '@/state/db/client';
 import { getSubscription, updateSubscription } from '@/state/db/subscriptions';
 
@@ -45,7 +46,10 @@ function EditSubscription({ id }: { id: unknown }) {
             <PillButton
               filled
               label={t('screens.subscriptions.goTo')}
-              onPress={() => router.dismissTo('/subscriptions')}
+              onPress={() => {
+                router.dismissTo('/subscriptions');
+                useSubscriptionSaved.setState(null); // no old "Changes saved." there
+              }}
             />
           </GlassCard>
         </FormScreen>

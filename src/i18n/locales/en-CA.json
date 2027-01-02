@@ -78,7 +78,7 @@
   "subscriptionForm": {
     "service": "Service",
     "servicePlaceholder": "Type a name",
-    "savedService": "Saved service",
+    "savedService": "Name unavailable",
     "savedServiceKept": "The name of your saved service isn’t available right now. The service stays the same unless you enter another name.",
     "serviceSelected": "{{name}} selected.",
     "matches_one": "{{count}} match",

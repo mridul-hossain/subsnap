@@ -126,7 +126,7 @@ it('saves changes once for a double tap', async () => {
 it('keeps a stored service and plan without a catalog, and never saves the fallback', async () => {
   const row = create({ serviceId: 'gone', planId: 'retired', customName: null });
   await open(row.id);
-  expect(screen.getByPlaceholderText('Saved service')).toBeTruthy();
+  expect(screen.getByPlaceholderText('Name unavailable')).toBeTruthy();
   await fireEvent.changeText(field(/^Price/), '9');
   await save();
   await closed();
@@ -275,12 +275,14 @@ it.each([
     },
   ],
 ])('%s shows "not found" with a way back', async (_, path) => {
+  useSubscriptionSaved.setState('changed'); // an earlier save
   await open(path());
   expect(screen.getByText(NOT_FOUND)).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: 'Go to Subscriptions' }));
   await closed();
   expect(router.canDismiss()).toBe(false);
+  expect(screen.queryByText('Changes saved.')).toBeNull();
   expect(screen.getByText('No subscriptions yet.')).toBeTruthy();
 });
 
@@ -343,5 +345,5 @@ it('has French titles and texts, and a Close button on iOS', async () => {
   expect(tree).toContain('Modifier l’abonnement');
   expect(tree).toContain('"Fermer"');
   expect(screen.getByText(/^Nous n’avons pas trouvé cet abonnement/)).toBeTruthy();
-  expect(screen.getByRole('button', { name: 'Aller à Abonnements' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Aller aux abonnements' })).toBeTruthy();
 });

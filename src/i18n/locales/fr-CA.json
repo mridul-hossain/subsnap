@@ -28,7 +28,7 @@
       "changed": "Modifications enregistrées.",
       "edit": "Modifier l’abonnement",
       "notFound": "Nous n’avons pas trouvé cet abonnement. Il a peut-être été supprimé.",
-      "goTo": "Aller à Abonnements"
+      "goTo": "Aller aux abonnements"
     },
     "savings": {
       "empty": "Les suggestions s’afficheront ici dès que vous suivrez quelques abonnements."
@@ -78,8 +78,8 @@
   "subscriptionForm": {
     "service": "Service",
     "servicePlaceholder": "Entrez un nom",
-    "savedService": "Service enregistré",
-    "savedServiceKept": "Le nom de votre service enregistré n’est pas disponible pour le moment. Le service reste le même, sauf si vous entrez un autre nom.",
+    "savedService": "Nom non disponible",
+    "savedServiceKept": "Le nom de votre service enregistré n’est pas disponible pour le moment. Ce service sera conservé, sauf si vous entrez un autre nom.",
     "serviceSelected": "Service sélectionné : {{name}}",
     "matches_one": "{{count}} résultat",
     "matches_other": "{{count}} résultats",

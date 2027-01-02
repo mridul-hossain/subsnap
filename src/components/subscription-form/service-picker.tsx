@@ -75,6 +75,7 @@ export function ServicePicker(props: Props) {
         ref={input}
         label={t('subscriptionForm.service')}
         placeholder={t(`subscriptionForm.${unnamed ? 'savedService' : 'servicePlaceholder'}`)}
+        accessibilityHint={unnamed ? t('subscriptionForm.savedServiceKept') : undefined}
         value={picked?.name ?? customName}
         onChangeText={(name) => {
           setSearch('open');

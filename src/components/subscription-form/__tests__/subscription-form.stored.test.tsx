@@ -74,11 +74,15 @@ it.each<[string, CatalogService[], FormPlan[]]>([
 it('shows a fallback for a service without a name, never as text to save', async () => {
   await open();
   expect(service()).toHaveProp('value', '');
-  expect(service()).toHaveProp('placeholder', 'Saved service');
+  expect(service()).toHaveProp('placeholder', 'Name unavailable');
   expect(screen.getByText(/^The name of your saved service/)).toBeTruthy();
+  expect(service()).toHaveProp(
+    'accessibilityHint',
+    expect.stringMatching(/^The name of your saved service/),
+  );
   expect(currentPlan()).toBeTruthy();
   await i18n.changeLanguage('fr-CA');
-  await waitFor(() => expect(service()).toHaveProp('placeholder', 'Service enregistré'));
+  await waitFor(() => expect(service()).toHaveProp('placeholder', 'Nom non disponible'));
   expect(screen.getByRole('radio', { name: 'Votre forfait actuel' })).toBeTruthy();
   expect((await saved('Enregistrer')).customName).toBe('');
 });
@@ -86,6 +90,7 @@ it('shows a fallback for a service without a name, never as text to save', async
 it('shows the stored name of its own instead of the fallback', async () => {
   await open({ customName: 'Family TV' });
   expect(service()).toHaveProp('value', 'Family TV');
+  expect(service().props.accessibilityHint).toBeUndefined();
   expect(screen.queryByText(/^The name of your saved service/)).toBeNull();
 });
 
@@ -160,11 +165,6 @@ it.each<[string, FormPlan[]]>([
   expect(await saved()).toMatchObject({ planId: null, cycle: 'yearly' });
 });
 
-it.each<[string, Partial<FormPlan>, string]>([
-  ['cycle', { cycle: 'yearly' }, 'Basic, Every year'],
-  ['currency', { currency: 'USD' }, 'Basic, Every month'],
-])(
-  'a listed plan with another %s is not the stored one, but can be picked',
 it('a tap on the plan that is already the choice changes nothing', async () => {
   await open({}, [flix], [basic]);
   await choose('Basic, Every month');
@@ -188,6 +188,11 @@ it('keeps the plan choices after the only one is cleared, also for a late refres
   expect(await saved()).toMatchObject({ serviceId: null, planId: null, price: '15.00' });
 });
 
+it.each<[string, Partial<FormPlan>, string]>([
+  ['cycle', { cycle: 'yearly' }, 'Basic, Every year'],
+  ['currency', { currency: 'USD' }, 'Basic, Every month'],
+])(
+  'a listed plan with another %s is not the stored one, but can be picked',
   async (_, now, name) => {
     await open({}, [flix], [{ ...basic, ...now }]);
     expect(screen.getByRole('radio', { name: 'Every month', checked: true })).toBeTruthy();
