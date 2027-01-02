@@ -122,6 +122,18 @@ it('reads the plans of a picked service again after a late refresh, and saves th
   });
 });
 
+it('moves screen-reader focus to the Service input after a suggestion is chosen', async () => {
+  const send = jest.spyOn(AccessibilityInfo, 'sendAccessibilityEvent').mockReturnValue();
+  send.mockClear();
+  await open();
+  await pickService();
+  await waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+  const [target, event] = send.mock.lastCall!;
+  // Not toEqual: printing a host instance is slow.
+  const { props } = target as unknown as { props: { accessibilityLabel?: string } };
+  expect([props.accessibilityLabel, event]).toEqual(['Service', 'viewHoverEnter']);
+});
+
 it('a late refresh keeps the chosen plan and everything typed', async () => {
   addPlan('basic', 'Basic', 1205);
   await open();
