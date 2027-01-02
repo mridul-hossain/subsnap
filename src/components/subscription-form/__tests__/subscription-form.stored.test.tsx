@@ -150,6 +150,38 @@ it.each<[string, CatalogService[], FormPlan[], object]>([
   expect(await saved()).toMatchObject({ ...expected, price: '10.00' });
 });
 
+it.each<[string, FormPlan[]]>([
+  ['removes it', [plus]],
+  ['changes its currency', [{ ...basic, cycle: 'yearly', currency: 'USD' }]],
+])('drops a stored plan id picked again with a new cycle once a refresh %s', async (_, plans) => {
+  await open({}, [flix], [{ ...basic, cycle: 'yearly' }]);
+  await choose('Basic, Every year');
+  await refresh([flix], plans);
+  expect(await saved()).toMatchObject({ planId: null, cycle: 'yearly' });
+});
+
+it.each<[string, Partial<FormPlan>, string]>([
+  ['cycle', { cycle: 'yearly' }, 'Basic, Every year'],
+  ['currency', { currency: 'USD' }, 'Basic, Every month'],
+])(
+  'a listed plan with another %s is not the stored one, but can be picked',
+  async (_, now, name) => {
+    await open({}, [flix], [{ ...basic, ...now }]);
+    expect(screen.getByRole('radio', { name: 'Every month', checked: true })).toBeTruthy();
+    expect(currentPlan()).toBeTruthy();
+    expect(screen.getByRole('radio', { name, checked: false })).toBeTruthy();
+    await choose('Your current plan'); // already the choice: nothing happens
+    expect(await saved()).toEqual(toFormValues(stored));
+    await screen.unmount();
+    onSave.mockReset();
+    await open({}, [flix], [{ ...basic, ...now }]);
+    await choose(name);
+    expect(screen.getByRole('radio', { name, checked: true })).toBeTruthy();
+    expect(screen.queryByRole('radio', { name: 'Your current plan' })).toBeNull();
+    expect(await saved()).toMatchObject({ planId: 'basic', price: '15.00', ...now });
+  },
+);
+
 it('a removed service does not overwrite the stored name of its own', async () => {
   await open({ customName: 'Family TV' }, [flix]);
   await refresh([gym], []);

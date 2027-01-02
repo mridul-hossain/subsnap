@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 
 import { ChoiceField } from '@/components/form/choice-field';
 import type { Currency } from '@/domain/money';
+import type { FormValues } from '@/domain/subscription-form';
 
 export type FormPlan = {
   id: string;
@@ -12,27 +13,36 @@ export type FormPlan = {
   amountCents: number | null;
 };
 
-type Props = {
+type Choice = Pick<FormValues, 'planId' | 'currency' | 'cycle'>;
+
+type Props = Choice & {
   plans: readonly FormPlan[];
-  planId: string | null;
   /** Undefined: not sure, or a plan that is not listed. */
   onChange: (plan: FormPlan | undefined) => void;
   error?: string;
 };
 
 const NO_PLAN = '';
+const CURRENT_PLAN = 'current plan'; // never a plan id: those have no spaces
+
+/** The listed plan the form holds. The same id with another currency or cycle is not that plan. */
+export const findPlan = (plans: readonly FormPlan[], { planId, currency, cycle }: Choice) =>
+  plans.find((p) => p.id === planId && p.currency === currency && p.cycle === cycle);
 
 /** Plans of the picked service; nothing while it has none and no plan is stored. */
-export function PlanPicker({ plans, planId, onChange, error }: Props) {
+export function PlanPicker({ plans, onChange, error, ...choice }: Props) {
   const { t } = useTranslation();
+  const { planId } = choice;
   // A stored plan that is not offered (any more): still shown as the choice, so it is not lost unseen.
-  const unlisted = planId !== null && !plans.some((p) => p.id === planId);
+  const unlisted = planId !== null && !findPlan(plans, choice);
+  // Its own id while that is free, so the row stays the same one (and keeps focus) when a refresh lists the plan.
+  const value = unlisted && plans.some((p) => p.id === planId) ? CURRENT_PLAN : (planId ?? NO_PLAN);
   if (!plans.length && !unlisted) return null;
   return (
     <ChoiceField
       label={t('subscriptionForm.plan')}
       options={[
-        ...(unlisted ? [{ value: planId, label: t('subscriptionForm.currentPlan') }] : []),
+        ...(unlisted ? [{ value, label: t('subscriptionForm.currentPlan') }] : []),
         // The cycle tells apart the monthly and yearly versions of a plan.
         ...plans.map((p) => ({
           value: p.id,
@@ -40,9 +50,9 @@ export function PlanPicker({ plans, planId, onChange, error }: Props) {
         })),
         { value: NO_PLAN, label: t('subscriptionForm.otherPlan') },
       ]}
-      value={planId ?? NO_PLAN}
+      value={value}
       onChange={(id) => {
-        if (unlisted && id === planId) return;
+        if (unlisted && id === value) return;
         onChange(plans.find((p) => p.id === id));
       }}
       error={error}

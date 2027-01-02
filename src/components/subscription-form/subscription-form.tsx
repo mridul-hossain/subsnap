@@ -16,7 +16,7 @@ import {
   NumberControl,
 } from '@/components/subscription-form/form-controls';
 import { FormScreen } from '@/components/subscription-form/form-screen';
-import { PlanPicker, type FormPlan } from '@/components/subscription-form/plan-picker';
+import { findPlan, PlanPicker, type FormPlan } from '@/components/subscription-form/plan-picker';
 import { ServicePicker, type CatalogService } from '@/components/subscription-form/service-picker';
 import { GlassCard } from '@/components/tab-screen';
 import { Spacing } from '@/constants/theme';
@@ -85,8 +85,8 @@ export function SubscriptionForm(props: Props) {
       pickedName.current = picked.name;
       seen.current.serviceId = picked.id;
     }
-    const { planId, customName, currency, cycle } = getValues();
-    const plan = plans.find((p) => p.id === planId && p.currency === currency && p.cycle === cycle);
+    const { planId, customName } = getValues();
+    const plan = findPlan(plans, getValues());
     if (plan) seen.current.planId = plan.id;
     const keeps = (name: 'serviceId' | 'planId', id: string) =>
       id === original?.[name] && id !== seen.current[name];
@@ -114,6 +114,7 @@ export function SubscriptionForm(props: Props) {
     const hadItsPrice = getValues('price') === filledPrice.current;
     set('planId', plan?.id ?? null);
     if (plan) {
+      seen.current.planId = plan.id; // the effect does not run for a pick
       set('currency', plan.currency);
       set('cycle', plan.cycle);
     }
@@ -204,6 +205,8 @@ export function SubscriptionForm(props: Props) {
           <PlanPicker
             plans={plans}
             planId={values.planId}
+            currency={values.currency}
+            cycle={values.cycle}
             onChange={choosePlan}
             error={error('planId')}
           />

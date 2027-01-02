@@ -49,11 +49,12 @@ const plan: FormPlan = {
   cycle: 'monthly',
   amountCents: null,
 };
+const choice = { planId: null, currency: 'CAD', cycle: 'monthly' } as const;
 const plans = [plan, { ...plan, id: 'y', cycle: 'yearly' as const }];
 
 it('PlanPicker tells monthly and yearly apart, and offers no plan', async () => {
   const onChange = jest.fn();
-  await render(<PlanPicker plans={plans} planId={null} onChange={onChange} />);
+  await render(<PlanPicker plans={plans} {...choice} onChange={onChange} />);
   expect(
     screen.getByRole('radio', { name: 'Not sure or another plan', checked: true }),
   ).toBeTruthy();
@@ -64,9 +65,9 @@ it('PlanPicker tells monthly and yearly apart, and offers no plan', async () => 
 });
 
 it('PlanPicker is hidden without plans, and speaks French', async () => {
-  await render(<PlanPicker plans={[]} planId={null} onChange={jest.fn()} />);
+  await render(<PlanPicker plans={[]} {...choice} onChange={jest.fn()} />);
   expect(screen.queryByRole('radio')).toBeNull();
   await i18n.changeLanguage('fr-CA');
-  await screen.rerender(<PlanPicker plans={plans} planId="m" onChange={jest.fn()} />);
+  await screen.rerender(<PlanPicker plans={plans} {...choice} planId="m" onChange={jest.fn()} />);
   expect(screen.getByRole('radio', { name: 'Basic, Chaque mois', checked: true })).toBeTruthy();
 });
