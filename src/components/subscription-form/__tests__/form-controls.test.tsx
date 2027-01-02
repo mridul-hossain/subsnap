@@ -60,6 +60,8 @@ it('PlanPicker tells monthly and yearly apart, and offers no plan', async () => 
   ).toBeTruthy();
   await fireEvent.press(screen.getByRole('radio', { name: 'Basic, Every year' }));
   expect(onChange).toHaveBeenLastCalledWith(plans[1]);
+  const yearly = { ...choice, planId: 'y', cycle: 'yearly' } as const;
+  await screen.rerender(<PlanPicker plans={plans} {...yearly} onChange={onChange} />);
   await fireEvent.press(screen.getByRole('radio', { name: 'Not sure or another plan' }));
   expect(onChange).toHaveBeenLastCalledWith(undefined);
 });

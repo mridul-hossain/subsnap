@@ -165,6 +165,29 @@ it.each<[string, Partial<FormPlan>, string]>([
   ['currency', { currency: 'USD' }, 'Basic, Every month'],
 ])(
   'a listed plan with another %s is not the stored one, but can be picked',
+it('a tap on the plan that is already the choice changes nothing', async () => {
+  await open({}, [flix], [basic]);
+  await choose('Basic, Every month');
+  expect(screen.getByLabelText(/^Price/)).toHaveProp('value', '10.00');
+  expect(screen.queryByText(/^Price set to/)).toBeNull();
+  expect(await saved()).toEqual(toFormValues(stored));
+});
+
+it('keeps the plan choices after the only one is cleared, also for a late refresh', async () => {
+  await open({}, [flix]);
+  const notSure = () => screen.queryByRole('radio', { name: /^Not sure/, checked: true });
+  await choose('Not sure or another plan');
+  expect(notSure()).toBeTruthy();
+  await refresh([flix], [basic]);
+  expect(notSure()).toBeTruthy();
+  await choose('Basic, Every month');
+  await refresh([flix], []);
+  expect(notSure()).toBeTruthy();
+  await refresh([gym], []); // the service goes, and its plan choices with it
+  expect(screen.queryByText('Plan')).toBeNull();
+  expect(await saved()).toMatchObject({ serviceId: null, planId: null, price: '15.00' });
+});
+
   async (_, now, name) => {
     await open({}, [flix], [{ ...basic, ...now }]);
     expect(screen.getByRole('radio', { name: 'Every month', checked: true })).toBeTruthy();

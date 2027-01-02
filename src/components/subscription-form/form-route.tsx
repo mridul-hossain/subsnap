@@ -9,20 +9,27 @@ import { useSubscriptionSaved } from '@/hooks/use-subscription-saved';
 import { listCatalogServices, listServicePlans, refreshCatalogAtLaunch } from '@/state/db/catalog';
 import { getLocalDb, type LocalDb } from '@/state/db/client';
 
-/** Without a readable catalog the form still takes a custom name. */
-const readCatalog = <T,>(read: (db: LocalDb) => T[]): T[] => {
-  try {
-    return read(getLocalDb());
-  } catch {
-    return [];
-  }
+/**
+ * Reads services and their plans together: a new object makes the form read the plans again too. A failed read returns
+ * what was read before, since an empty list means "removed" to the form. Without any readable catalog the form still
+ * takes a custom name.
+ */
+const catalogLoader = (region: 'CA' | 'US') => {
+  const last = new Map<string, unknown[]>();
+  const read = <T,>(key: string, query: (db: LocalDb) => T[]): T[] => {
+    try {
+      last.set(key, query(getLocalDb()));
+    } catch {
+      // Keeps the last rows.
+    }
+    return (last.get(key) ?? []) as T[];
+  };
+  return () => ({
+    services: read('services', listCatalogServices),
+    plansFor: (serviceId: string) =>
+      read(`plans:${serviceId}`, (db) => listServicePlans(db, serviceId, region)),
+  });
 };
-
-/** Services and their plans, read together: a new object makes the form read the plans again too. */
-const loadCatalog = (region: 'CA' | 'US') => ({
-  services: readCatalog(listCatalogServices),
-  plansFor: (serviceId: string) => readCatalog((db) => listServicePlans(db, serviceId, region)),
-});
 
 /** iOS only: Android has the header's back arrow and the system back. */
 export function CloseButton() {
@@ -52,17 +59,18 @@ type Props = Pick<
 /** The add and edit screens: the form with the local catalog; a save goes back to Subscriptions and says so. */
 export function SubscriptionFormRoute({ write, saved, region, ...form }: Props) {
   const { t } = useTranslation();
-  const [catalog, setCatalog] = useState(() => loadCatalog(region));
+  const [loadCatalog] = useState(() => catalogLoader(region)); // the screens never change the region
+  const [catalog, setCatalog] = useState(loadCatalog);
   // The launch refresh may still be running, e.g. on the first start. Shared, and it never rejects.
   useEffect(() => {
     let mounted = true;
     void refreshCatalogAtLaunch().then(() => {
-      if (mounted) setCatalog(loadCatalog(region));
+      if (mounted) setCatalog(loadCatalog());
     });
     return () => {
       mounted = false;
     };
-  }, [region]);
+  }, [loadCatalog]);
 
   const save = (values: FormValues) => {
     write(values);

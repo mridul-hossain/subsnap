@@ -203,6 +203,7 @@ export function SubscriptionForm(props: Props) {
             )}
           />
           <PlanPicker
+            key={values.serviceId}
             plans={plans}
             planId={values.planId}
             currency={values.currency}

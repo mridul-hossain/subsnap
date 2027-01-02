@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ChoiceField } from '@/components/form/choice-field';
@@ -29,7 +30,7 @@ const CURRENT_PLAN = 'current plan'; // never a plan id: those have no spaces
 export const findPlan = (plans: readonly FormPlan[], { planId, currency, cycle }: Choice) =>
   plans.find((p) => p.id === planId && p.currency === currency && p.cycle === cycle);
 
-/** Plans of the picked service; nothing while it has none and no plan is stored. */
+/** Plans of the picked service (its key); nothing until it has one or a plan is stored. */
 export function PlanPicker({ plans, onChange, error, ...choice }: Props) {
   const { t } = useTranslation();
   const { planId } = choice;
@@ -37,7 +38,11 @@ export function PlanPicker({ plans, onChange, error, ...choice }: Props) {
   const unlisted = planId !== null && !findPlan(plans, choice);
   // Its own id while that is free, so the row stays the same one (and keeps focus) when a refresh lists the plan.
   const value = unlisted && plans.some((p) => p.id === planId) ? CURRENT_PLAN : (planId ?? NO_PLAN);
-  if (!plans.length && !unlisted) return null;
+  // Once shown it stays: clearing or removing the only plan must not take the focused row away.
+  const [shown, setShown] = useState(false);
+  const hasPlans = plans.length > 0 || unlisted;
+  if (hasPlans && !shown) setShown(true);
+  if (!hasPlans && !shown) return null;
   return (
     <ChoiceField
       label={t('subscriptionForm.plan')}
@@ -52,7 +57,7 @@ export function PlanPicker({ plans, onChange, error, ...choice }: Props) {
       ]}
       value={value}
       onChange={(id) => {
-        if (unlisted && id === value) return;
+        if (id === value) return; // also keeps a stored price that differs from the catalog's
         onChange(plans.find((p) => p.id === id));
       }}
       error={error}

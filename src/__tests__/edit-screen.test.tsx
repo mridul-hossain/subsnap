@@ -191,6 +191,33 @@ describe('a catalog refresh while the form is open', () => {
   });
 });
 
+it.each([
+  ['services', ['listCatalogServices']],
+  ['plans', ['listServicePlans']],
+  ['services and plans', ['listCatalogServices', 'listServicePlans']],
+] as const)('a failed second read of the %s removes nothing', async (_, reads) => {
+  let finish!: () => void;
+  jest
+    .mocked(refreshCatalogAtLaunch)
+    .mockReturnValue(new Promise((r) => (finish = () => r({ status: 'refreshed', skipped: 0 }))));
+  addFlix();
+  const row = create(flix);
+  await open(row.id);
+  const catalog = jest.requireMock<typeof import('@/state/db/catalog')>('@/state/db/catalog');
+  const failed = reads.map((read) =>
+    jest.spyOn(catalog, read).mockImplementation(() => {
+      throw new Error('cannot read');
+    }),
+  );
+  await act(async () => finish());
+  failed.forEach((read) => expect(read).toHaveBeenCalled());
+  expect(field(/^Service/)).toHaveProp('value', 'Testflix');
+  expect(screen.getByRole('radio', { name: 'Basic, Every month', checked: true })).toBeTruthy();
+  await save();
+  await closed();
+  expect(getSubscription(db, row.id)).toEqual({ ...row, updatedAt: expect.any(String) });
+});
+
 it('a row deleted while the form was open is a failed save, and stays deleted', async () => {
   const row = create();
   await open(row.id);
