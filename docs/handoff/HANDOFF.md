@@ -3,8 +3,8 @@
 > Read this first in every session. Update it before you stop (and whenever the usage guard fires).
 > Completed sprints: `docs/handoff/archive/sprint-NN.md` (frozen). Each sprint runs in a new conversation.
 
-- **Status:** ACTIVE (resumed 2026-12-30 evening; S2-6 parts a, b and c (add screen) merged; edit screen in progress, see "Next" 0, part d)  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
-- **Updated:** 2026-12-31 (S2-4 code: #71, #73, #74, #75; S2-1 done: PRs #48–#50; S2-2 done: #45; v0.1.0 released; backup off: #54; S2-3 done: #57–#61; S2-5 code: #63–#66, #68)
+- **Status:** ACTIVE (resumed 2026-12-30 evening; S2-6 parts a, b and c (add screen) merged; edit screen built and reviewed, last fixes running, see "Next" 0, part d)  <!-- ACTIVE | PAUSED (usage limit) | BLOCKED (needs owner) -->
+- **Updated:** 2027-01-01 (S2-4 code: #71, #73, #74, #75; S2-1 done: PRs #48–#50; S2-2 done: #45; v0.1.0 released; backup off: #54; S2-3 done: #57–#61; S2-5 code: #63–#66, #68)
 - **Sprint:** 2 — Core tracking and catalog (weeks 5–6). Goal: add, edit and list subscriptions offline. Exit: 10
   subscriptions added offline sync to a second device. Board: `docs/sprints/sprint-02.md` (S2-1 to S2-9).
 - **Branches in flight:** `feat/s2-6d-edit-screen` (worktree `s2-6d`). Merged and kept: the six S2-6 a/b PR branches
@@ -68,13 +68,22 @@
        Android). Texts for plans without a price have two small gaps, but such plans can't occur today. Refresh and
        save in the same instant can store a dropped service id: S2-7 needs a fallback name.
      - After a save the Subscriptions tab shows no list yet: release c together with S2-7.
-   - **d, edit screen,** after c: reuse `SubscriptionForm`; `toFormValues`, `toSubscriptionInput`, stored row passed as
-     `original` (the form needs an `original` prop for `makeSubscriptionSchema`, or an unchanged past date fails). Show a
-     fallback name when the saved service is missing from the catalog. Same emulator check before merging.
-     The form's layout effect drops ids that are not in the catalog: on a stored row that would blank the name and lose
-     `planId` just by opening it, so only drop ids that were in the catalog earlier in the session.
-     Observer: the tester starts part d with the last two fix rounds of c (`027ae32`, `80a86ac`), whose tests the
-     developer wrote.
+   - **d, edit screen: built, not merged.** Branch `feat/s2-6d-edit-screen` (worktree `s2-6d`), route
+     `src/app/edit/[id].tsx`, shared route code in `form-route.tsx`. At dfe6a1b: 1451 Jest tests, tester PASS (two
+     plan bugs found and fixed there), security GO, code and a11y/i18n no blockers. Left, in order:
+     1. Fix round from the reviews (developer, started 2027-01-01): re-tapping the selected plan must not change the
+        price; the plan picker must not vanish; a failed catalog re-read must not count as a removal; clearer texts for
+        a service without a name; not-found button clears an old "Changes saved.".
+     2. Tester recheck (covers dfe6a1b too) and short review rechecks of the fix round.
+     3. Emulator pass by the main session, with and without TalkBack, EN/FR, dark, 200% text. Open it with
+        `subsnap-dev://edit/<id>`; no screen links to it yet. Decide there whether the not-found text needs focus or an
+        announcement. Then the observer and the PRs in order, each under 400 lines.
+     - **For S2-7:** a link that opens a second edit over a changed form loses the first one's typing when the second is
+       saved or not-found is left (ask before discarding). Local rows are not scoped to an account, so settle that
+       before the list shows them (S2-8 blocker; also close an open edit and reset `useSubscriptionSaved` when the
+       account changes). A row deleted while its edit is open only says "try again".
+     - By design: a row with both a service and its own name shows its own name if the service is removed.
+     - When Sentry is added: scrub URLs and route params, drop console breadcrumbs (Expo Router can print them).
    - **Rule (owner asked on 2026-12-29):** every UI change is seen on the emulator before it merges.
    - **Emulator how-to:** start Metro with `CI=1 npx expo start --dev-client` from the main checkout on a detached
      feature commit (the file watcher times out with this many worktrees). Turn off the keyboard's stylus sheet with
